@@ -286,6 +286,9 @@ test('a MIDI file and a score name the drums of the Latin and 808 kits', async (
     // What is sent to a connected instrument is the same.
     run("($('sound2').value = 'Latin percussion', globalThis.sent = [], midiPort = { send: m => sent.push(m) }, 1)");
     run("(ctx = c, sendMidi({ sound: 'Drums', p: 37, v: 1, l: .1 }, 0), 1)");
+    assert.deepEqual(run('sent.map(m => m[1])'), [0, 75]);
+    // The end is sent when it is due, or when the music stops.
+    run('(midiQuiet(), 1)');
     assert.deepEqual(run('sent.map(m => m[1])'), [0, 75, 75])
 });
 

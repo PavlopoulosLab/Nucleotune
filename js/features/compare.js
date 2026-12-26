@@ -67,9 +67,7 @@ function restoreMix() {
     $('ref').value = before.ref;
     sounds.beforePair = null;
     $('ref').onchange();
-    mixer();
-    // This button is off now, so the keyboard goes on from the first one.
-    $('p9').querySelector('[data-hear]').focus()
+    mixer()
 }
 
 for (const id of ['cmpA', 'cmpB']) $(id).onchange = showComparison;

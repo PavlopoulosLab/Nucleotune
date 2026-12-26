@@ -205,7 +205,7 @@ function endTour() {
     tab(open);
     if (at >= A && at <= B) seek(at);
     remember();
-    $('tourOpen').focus();
+    if (fromKeyboard()) $('tourOpen').focus();
     tell('Your work is back as it was.')
 }
 $('tourNext').onclick = () => {

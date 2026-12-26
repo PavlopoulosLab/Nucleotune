@@ -256,7 +256,8 @@
         if (on) return done.focus();
         // On a narrow page the button is in a menu that has closed again.
         const from = $('explain');
-        (from.getClientRects().length ? from : $('menuOpen') ?? from).focus()
+        // The Explorer page has no such function.
+        if (globalThis.fromKeyboard?.() !== false) (from.getClientRects().length ? from : $('menuOpen') ?? from).focus()
     }
     over.onclick = e => {
         look(e);

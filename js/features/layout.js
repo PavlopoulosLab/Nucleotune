@@ -32,7 +32,7 @@ function foldPanel(on) {
 }
 $('foldPanel').onclick = () => {
     foldPanel(true);
-    $('tabs').children[menuOf(page)].focus()
+    if (fromKeyboard()) $('tabs').children[menuOf(page)].focus()
 };
 
 // Brings the open section to the top of the panel. Nothing else on the page moves.

@@ -5,20 +5,19 @@ const GLIDE_SECONDS = 8,
     KEPT_SHARE = .9,
     KEPT_LEAST = 5;
 let gliding = null;
-// The share of all rows that have the most common letter. A gap counts against it.
-const keptShare = c => (c.c[c.top] || 0) / rows.length;
+// The share of all rows that have the most common known letter. A gap counts against it.
+const keptShare = c => SS.agreeing(c, rows.length, kind);
 // The same for the rows that are heard, column by column. The preview plays this.
 function heardShares() {
     const heard = heardRows();
     if (heard.length === rows.length) return cols.map(keptShare);
     return cols.map((_, i) => {
         const tally = {};
-        let most = 0;
         for (const j of heard) {
             const x = rows[j].seq[i];
-            if (!gap(x)) most = Math.max(most, tally[x] = (tally[x] || 0) + 1)
+            if (!gap(x)) tally[x] = (tally[x] || 0) + 1
         }
-        return most / heard.length
+        return SS.agreeing({ c: tally }, heard.length, kind)
     })
 }
 

@@ -442,6 +442,11 @@ test('columns that nobody knows are conserved nowhere, in the Studio or in the E
     assert.deepEqual(run("cols.filter(c => test(c, 'Conserved')).map(c => c.index)"), columns);
     assert.match(run("$('stats').textContent"), /Conserved\D*3|3\D*Conserved/);
     assert.deepEqual(run('regionsList'), []);
+    assert.deepEqual(run('conservedRuns()'), []);
+    assert.equal(run('heardShares()[5]'), 0);
+    run('rows[2].mute = true; 1');
+    assert.equal(run('heardShares()[5]'), 0, 'with some rows heard');
+    run('rows[2].mute = false; 1');
     assert.deepEqual(regions(.9, 5), []);
     assert.equal(shares()[5], 0);
     const summary = page.run('SS.summary(al, rule())').join(' ');
