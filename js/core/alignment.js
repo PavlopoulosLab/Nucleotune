@@ -8,6 +8,12 @@
         return n ? -a.reduce((s, x) => s + x / n * Math.log2(x / n), 0) : 0
     };
 
+    // Letters that say something about a column. X, and N in DNA or RNA, stand for any residue, so a row of them is no agreement.
+    const known = (x, kind) => kind === 'Protein' ? x !== 'X' : 'ACGTU'.includes(x);
+    SS.hasKnown = (c, kind) => Object.keys(c.c).some(x => known(x, kind));
+    // The share of all rows that have the most common known letter. A gap counts against it. Everything that calls a column conserved goes by this.
+    SS.agreeing = (c, rows, kind) => Math.max(0, ...Object.keys(c.c).filter(x => known(x, kind)).map(x => c.c[x])) / rows;
+
     SS.readAlignment = (source, type = 'Auto') => {
         const { text, format, note } = SS.toFasta(source),
             rows = [],
@@ -48,7 +54,7 @@
                 share: n ? c[top] / n : 0,
                 h: SS.entropy(Object.values(c)),
                 variable: letters.length > 1,
-                conserved: n === rows.length && letters.length === 1
+                conserved: n === rows.length && letters.length === 1 && known(top, kind)
             }
         });
         return { text, format, note, rows, length, kind, padded, columns }

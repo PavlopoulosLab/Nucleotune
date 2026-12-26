@@ -133,9 +133,7 @@ $('branchBack').onclick = () => {
     rows.forEach((r, j) => Object.assign(r, sounds.beforeBranch[j]));
     sounds.beforeBranch = null;
     mixer();
-    refresh();
-    // This button is off now, so the keyboard goes on from the first one.
-    $('branchOnly').focus()
+    refresh()
 };
 $('branch').onchange = () => draw();
 $('treeShow').onclick = () => {

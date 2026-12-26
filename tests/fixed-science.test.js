@@ -72,7 +72,7 @@ test('a column without a known residue has no conservation score, wherever it is
     assert.deepEqual(lane(6), [1, '*']);
     // Neither do bases that nobody knows look conserved.
     show(run, 'DNA', ['ANR', 'ANR', 'ANA']);
-    assert.deepEqual(run("[0, 1, 2].map(i => SS.shadeOf('Stronger where conserved', cols[i].top, cols[i], rows.length, kind))"), [1, 0, 2 / 3])
+    assert.deepEqual(run("[0, 1, 2].map(i => SS.shadeOf('Stronger where conserved', cols[i].top, cols[i], rows.length, kind))"), [1, 0, 1 / 3])
 });
 
 /* motifs */

@@ -75,8 +75,6 @@
     // The ten properties of Livingstone and Barton 1993, Figure 1b. A gap, X or any other sign has them all.
     const PROPERTIES = [['hydrophobic', 'ILVCAGMFYWHKT'], ['polar', 'YWHKREQDNSTBZ'], ['small', 'VCAGDNSTP'], ['proline', 'P'], ['tiny', 'AGS'], ['aliphatic', 'ILV'], ['aromatic', 'FYWH'], ['positive', 'HKR'], ['negative', 'ED'], ['charged', 'HKRED']],
         KNOWN = 'ILVCAGMFYWHKREQDNSTPBZ';
-    // Whether any row has a residue here that says something. X, N or a gap in every row is no agreement.
-    SS.hasKnown = (c, kind) => Object.keys(c.c).some(x => (kind === 'Protein' ? KNOWN : 'ACGTU').includes(x));
     // One point for each property that every row has or that no row has. The same letter in every row scores 11.
     // Without a known residue there is nothing to count: 0, and no lists.
     SS.conservation = (c, rows) => {
@@ -94,8 +92,7 @@
         const least = { [SS.SHADES[2]]: 50, [SS.SHADES[3]]: 80, [SS.SHADES[4]]: 100 }[how];
         if (least) return part(c, x, rows) >= least - 1e-9 ? 1 : 0;
         if (how !== SS.SHADES[1]) return 1;
-        if (!SS.hasKnown(c, kind)) return 0;
-        return kind === 'Protein' ? SS.conservation(c, rows).score / 11 : Math.max(0, ...Object.values(c.c)) / rows
+        return kind === 'Protein' ? SS.conservation(c, rows).score / 11 : SS.agreeing(c, rows, kind)
     };
 
     // Okabe and Ito's set, chosen to stay apart in the common forms of color blindness.

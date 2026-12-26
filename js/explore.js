@@ -95,7 +95,8 @@ function jump(kind, step) {
         [one, many] = KINDS[kind];
     if (!list.length) return say(EMPTY[kind] ?? 'No ' + many + ' in this alignment.');
     // Findings may share a column, so the way goes on from the one reached last. Without one, those of this column come first.
-    const at = list.indexOf(reached),
+    // Saving a range leaves the position at its end, so there the position counts.
+    const at = reached?.from === pos ? list.indexOf(reached) : -1,
         next = kind === 'finding' && step > 0 ? p => p.from >= pos : p => p.from > pos,
         i = at >= 0 ? at + step : step > 0 ? list.findIndex(next) : list.findLastIndex(p => p.from < pos);
     if (!list[i]) return say(step > 0 ? 'No later ' + one + '. The last one starts at column ' + (list.at(-1).from + 1) + '.' : 'No earlier ' + one + '. The first one starts at column ' + (list[0].from + 1) + '.');
