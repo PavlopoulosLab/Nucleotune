@@ -149,6 +149,8 @@ async function recordVideo(from) {
         clearInterval(video?.timer);
         video = null;
         $('loop').checked = looped;
+        // After a jump the music goes on, and was told that its first pass is the last.
+        chain?.fadeAgain?.();
         $('videoBar').hidden = true;
         if (!pieces.some(p => p.size)) {
             silence();

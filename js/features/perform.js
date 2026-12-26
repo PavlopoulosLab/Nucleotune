@@ -28,31 +28,40 @@ function fitKey(p) {
     return p
 }
 
-// Where the listener is in the piece, in columns. What is heard lags a little behind what is sent.
-const columnNow = () => (ctx.currentTime - (ctx.outputLatency || 0) - start) / timing().dt;
+// Where the listener is in the piece, in columns. What is heard lags a little behind what is sent, so it may still be
+// the end of the pass before.
+function columnNow() {
+    const heard = ctx.currentTime - (ctx.outputLatency || 0);
+    return (heard - (passes.findLast(t => t <= heard) ?? passes[0])) / timing().dt
+}
 
-// `input` is the MIDI keyboard it was played on, if it was one.
-async function holdKey(p, v = .8, input) {
+// `fromMidi` tells that it was played on a MIDI keyboard.
+async function holdKey(p, v = .8, fromMidi = false) {
     // The piano belongs to the musician view, and so does a MIDI keyboard.
     if (view !== 'music') return;
     if (held.has(p)) letKey(p);
     const note = $('takeFit').checked ? fitKey(p) : p,
-        entry = { note, v, input: input?.id, from: playing && ctx ? columnNow() : null, since: ctx?.currentTime };
+        entry = { note, v, from: playing && ctx ? columnNow() : null, since: ctx?.currentTime };
     held.set(p, entry);
     await audio([{ sound: liveSound() }]);
     // The key may be up again before the browser lets sound start.
     entry.gain = sound(liveOut(), { sound: liveSound(), p: note, l: 6, v, pan: 0 }, ctx.currentTime);
     entry.keep = recording && playing;
-    toInstrument(entry, input);
+    if (!fromMidi) toInstrument(entry);
     light(note, 0, 250);
     // It may also be down again already, as another entry.
     if (held.get(p) !== entry) quiet(entry)
 }
-// Played keys go to the connected instrument too, but not back to the one they were played on: it sounds them itself.
-function toInstrument(entry, input) {
-    if (!midiPort || input?.name === midiPort.name) return;
+// Keys of the page and of the computer go to the connected instrument too. What comes in by MIDI is never sent on:
+// it may be what was sent out, returned by a port or a program under any name, and would then go round without end.
+function toInstrument(entry) {
+    if (!midiPort) return;
     const message = SS.midiMessages({ sound: liveSound(), p: entry.note, v: entry.v }, voices, midiChannels);
-    if (!message || !midiSend(message.on.map(bytes => [bytes]))) return;
+    if (!message) return;
+    const when = midiClear(message.off);
+    if (!midiSend(message.on.map(bytes => [bytes, when]))) return;
+    // Let go at once, it still ends after it began.
+    midiFree.set(message.off.join(), when);
     entry.port = midiPort;
     entry.off = message.off
 }
@@ -60,7 +69,7 @@ function quiet({ gain, port, off }) {
     if (!gain) return;
     gain.cancelScheduledValues(ctx.currentTime);
     gain.setTargetAtTime(0, ctx.currentTime, .06);
-    if (off && port === midiPort) midiSend([[off]])
+    if (off && port === midiPort) midiSend([[off, midiClear(off)]])
 }
 function letKey(p) {
     const entry = held.get(p);
@@ -77,13 +86,19 @@ let fresh = [],
     // Recorded notes on their way into the piece.
     ended = [];
 function keepNote(p, v, from, length) {
-    if (val('takeGrid') === 'On the beat grid') {
-        from = Math.round(from);
-        length = Math.max(1, Math.round(length))
-    }
     // Pressed just before the first note means on it.
     if (from < 0 && from > -1) from = 0;
-    if (from < 0 || from >= plan.length || fresh.length >= 5000) return;
+    const end = plan.length,
+        looped = $('loop').checked;
+    // The player may not have noticed yet that the next pass has begun.
+    if (looped) from %= end;
+    if (from < 0 || from >= end || fresh.length >= 5000) return;
+    if (val('takeGrid') === 'On the beat grid') {
+        from = Math.round(from);
+        // Early for the first column of the next pass, if there is one.
+        if (from === end) from = looped ? 0 : end - 1;
+        length = Math.max(1, Math.round(length))
+    }
     fresh.push({ at: A + from, length: Math.max(.1, Math.min(64, length)), p, v: Math.round(v * 100) / 100, sound: liveSound() });
     $('takeStatus').textContent = 'Recording. ' + fresh.length + (fresh.length === 1 ? ' note' : ' notes') + ' so far.'
 }
@@ -206,10 +221,10 @@ function hearMidi({ data }, input) {
     const [status, p, strength] = data,
         kind = status & 0xf0;
     if (kind === 0x90 && strength) {
-        // Some ports return what is sent to them. A key that is already down is not played a second time.
-        if ([...held.values()].some(h => h.off && h.note === p && h.input !== input.id)) return;
+        // Some ports return what is sent to them. It sounds already.
+        if (isReturned(data) || [...held.values()].some(h => h.off && h.note === p)) return;
         midiHeld.set(p, input.id);
-        holdKey(p, Math.max(.15, strength / 127), input)
+        holdKey(p, Math.max(.15, strength / 127), true)
     } else if ((kind === 0x80 || kind === 0x90) && midiHeld.get(p) === input.id) {
         midiHeld.delete(p);
         letKey(p)
