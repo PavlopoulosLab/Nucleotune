@@ -107,22 +107,18 @@ for (let [id, dest] of [
     if (!f) return;
     if (f.size > 5000000) return tell('Choose a plain text file under 5 MB.');
     let txt = await f.text();
+    this.value = '';
+    // A saved session is opened as one. It says itself how that went.
     if (id === 'fasta' && txt.trim().startsWith('{')) {
-        try {
-            let x = JSON.parse(txt);
-            if (!x.sequence) throw Error();
-            txt = '>' + String(x.rnacentral_id || 'RNAcentral') + '\n' + x.sequence;
-            $('type').value = 'RNA'
-        } catch {
-            return tell('Expected RNAcentral JSON with a sequence.')
-        }
+        openSession(txt);
+        return
     }
     $(dest).value = txt;
-    this.value = '';
     if (id === 'fasta') {
-        if (!txt.trim().startsWith('{') && !f.name.endsWith('.json')) $('type').value = 'Auto';
+        $('type').value = 'Auto';
         $('load').click();
-    } else $('apply').click()
+    } else $('apply').click();
+    return true
 };
 $('apply').onclick = () => {
     variants();
@@ -140,13 +136,9 @@ for (let id of ['ref', 'origin', 'contig']) $(id).onchange = () => {
 $('demo').onclick = () => demo($('example').selectedIndex);
 $('style').onchange = () => preset($('style').selectedIndex);
 $('recommend').onclick = () => {
-    let index = hits.length ? 14 : cols.filter(c => c.low).length > L * .15 ? 3 : L > 300 ? 6 : rows.length > 7 ? 1 : kind === 'RNA' ? 8 : kind === 'DNA' ? 0 : 2;
+    let index = cols.filter(c => c.low).length > L * .15 ? 3 : L > 300 ? 6 : rows.length > 7 ? 1 : kind === 'RNA' ? 8 : kind === 'DNA' ? 0 : 2;
     preset(index);
-    if (hits.length) {
-        $('mode').value = 'Imported SNVs';
-        refresh()
-    }
-    tell(hits.length ? 'Mapped alternate bases only' : styles[index][7])
+    tell(styles[index][7])
 };
 $('unmute').onclick = () => {
     rows.forEach(x => x.mute = x.solo = false);
@@ -266,7 +258,8 @@ $('panes').addEventListener('change', e => {
 });
 window.onkeydown = e => {
     if (/INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY/.test(e.target.tagName)) return;
-    if (e.code === 'KeyB') mark();
+    // The list of bookmarks is in the scientist view only.
+    if (e.code === 'KeyB' && view === 'science') mark();
     if (e.code === 'Space') {
         e.preventDefault();
         $('play').click()

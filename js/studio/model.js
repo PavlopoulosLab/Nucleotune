@@ -20,7 +20,6 @@ let rows = [],
     timer, ctx, chain, playing = false,
     start = 0,
     last = 0,
-    epoch = 0,
     anchor = null;
 const rnd = (x) => {
     x = Math.imul(x ^ x >>> 16, 0x45d9f3b);
@@ -252,6 +251,8 @@ function presetValues(i) {
 }
 
 function preset(i) {
+    // A file or a link may ask for a style that is not here.
+    if (!styles[i]) return;
     $('style').selectedIndex = i;
     let v = presetValues(i);
     for (let k in v) typeof v[k] === 'boolean' ? $(k).checked = v[k] : $(k).value = v[k];

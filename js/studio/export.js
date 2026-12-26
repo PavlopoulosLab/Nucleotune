@@ -30,7 +30,8 @@ const projectState = () => ({
     variantText,
     A,
     B,
-    settings: Object.fromEntries(controls().map(e => [e.id, e.type === 'checkbox' ? e.checked : e.value])),
+    // The alphabet the sequences were read with. The menu may already be set for the next ones.
+    settings: { ...Object.fromEntries(controls().map(e => [e.id, e.type === 'checkbox' ? e.checked : e.value])), type: kind },
     map,
     rows: rows.map(({
         seq,
@@ -59,17 +60,24 @@ $('project').onclick = () => {
     tell('Session saved. The file contains your sequences.')
 };
 
+const isProject = x => x?.version === 1 && Array.isArray(x.rows) && typeof x.raw === 'string' && !!x.settings,
+    knownAlphabet = type => Array.from($('type').options).some(o => o.value === type),
+    styleNamed = name => styles.findIndex(s => s[0] === name);
+
+// Saved work in which only the alphabet or the style is unknown still opens, with a default in its place.
 function openProject(x) {
-    if (x?.version !== 1 || !Array.isArray(x.rows) || !x.rows.every(r => instruments.includes(r.sound) && roles.includes(r.role) && ['octave', 'level', 'pan'].every(k => Number.isFinite(r[k]) && Math.abs(r[k]) <= 100)) || !SS.safeMap(x.map) || typeof x.raw !== 'string' || !x.settings) throw Error('Invalid project');
-    const settings = oneEcho(x.settings);
+    if (!isProject(x)) throw Error('It is not a Nucleotune session.');
+    if (!x.rows.every(r => r && instruments.includes(r.sound) && roles.includes(r.role) && ['octave', 'level', 'pan'].every(k => Number.isFinite(r[k]) && Math.abs(r[k]) <= 100))) throw Error('Its mixer settings are damaged.');
+    if (!SS.safeMap(x.map)) throw Error('Its note map is damaged.');
+    const settings = { ...oneEcho(x.settings), type: knownAlphabet(x.settings.type) ? x.settings.type : 'Auto' };
     // Files saved before the two views had their own sound carry no view.
     let home = ['music', 'science'].includes(x.view) ? x.view : x.settings.mode === 'Arranged' ? 'music' : bioModes.includes(x.settings.mode) ? 'science' : view;
     setView(home, false);
-    $('type').value = x.settings.type;
+    $('type').value = settings.type;
     plainMapping();
-    load(x.raw, String(x.label).slice(0, 200));
-    if (x.rows.length !== rows.length) throw Error('Invalid project');
-    preset(styles.findIndex(s => s[0] === x.settings.style));
+    load(x.raw, typeof x.label === 'string' ? x.label.slice(0, 200) : 'Unnamed');
+    if (x.rows.length !== rows.length) throw Error('Its mixer does not match its sequences.');
+    preset(Math.max(0, styleNamed(x.settings.style)));
     controls().forEach(e => {
         if (settings[e.id] != null) putControl(e, settings[e.id])
     });
@@ -85,12 +93,13 @@ function openProject(x) {
     edits = SS.safeEdits(x.edits, L, ROW_MODES);
     marks = (Array.isArray(x.marks) ? x.marks : []).filter(i => Number.isInteger(i) && i >= 0 && i < L);
     map = SS.safeMap(x.map);
-    $('variants').value = x.variantText;
+    $('variants').value = typeof x.variantText === 'string' ? x.variantText : '';
     variants();
     renderMap();
     mixer();
-    $('from').value = x.A + 1;
-    $('to').value = x.B + 1;
+    const [from, to] = within(x.A, cols) && within(x.B, cols) && x.A <= x.B ? [x.A, x.B] : [0, L - 1];
+    $('from').value = from + 1;
+    $('to').value = to + 1;
     range();
     setView(home)
 }
@@ -100,24 +109,29 @@ function openSession(text) {
     try {
         data = JSON.parse(text)
     } catch {
-        return tell('That is not a session file. Choose a JSON file made with Save session.')
+        data = null
     }
+    if (!isProject(data)) return tell('That is not a session file. Choose a JSON file made with Save session.');
     // A recording ends here, and what was played belongs to the work before.
     if (recording) silence();
     keepTake();
     remember();
-    const before = present;
     try {
-        openProject(data);
-        source = safeSource(data.source);
-        if (within(data.pos, cols)) seek(clamp(data.pos, A, B));
+        attempt(() => {
+            openProject(data);
+            source = safeSource(data.source);
+            if (within(data.pos, cols)) seek(clamp(data.pos, A, B))
+        }, 'Its settings are damaged.');
         remember();
-        tell('Session loaded: ' + label);
+        const guessed = [
+            ...knownAlphabet(data.settings.type) ? [] : ['Its alphabet is not known here, so it was read from the letters.'],
+            ...styleNamed(data.settings.style) >= 0 ? [] : ['Its style is not known here, so the menu shows ' + val('style') + '.']
+        ];
+        tell('Session loaded: ' + label + (guessed.length ? '. ' + guessed.join(' ') : ''));
         return true
-    } catch {
-        if (!same(snapshot(), before)) bringBack(before);
+    } catch (e) {
         clearTimeout(undoTimer);
-        tell('That session could not be loaded, so nothing was changed.')
+        tell('That session could not be loaded, so nothing was changed. ' + e.message)
     }
 }
 $('restore').onchange = async function() {
@@ -127,16 +141,66 @@ $('restore').onchange = async function() {
     this.value = ''
 };
 
+// What a part is called in a file with separate tracks.
+const partTitle = (id, sound) => {
+    const row = /^Row (\d+)/.exec(id)?.[1];
+    return row ? rows[row - 1].name + ' ' + sound : { Harmony: 'Chords', Kit: 'Drums', Marker: 'Bells', You: 'Your part' }[id] ?? id
+};
+
+// Gives each part a channel of its own while there are any left. After that, parts share one with others on
+// the same instrument, since a channel plays one instrument at a time. Drums are always on the tenth.
+function shareChannels(tracks) {
+    const free = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15],
+        groups = new Map();
+    for (const t of tracks) {
+        if (t.sound === 'Drums') t.ch = 9;
+        else groups.has(t.sound) ? groups.get(t.sound).parts.push(t) : groups.set(t.sound, { parts: [t], channels: [] })
+    }
+    if (groups.size > free.length) throw Error('MIDI limit of 15 pitched sounds. Reduce the number of instruments.');
+    const list = [...groups.values()],
+        crowding = g => g.parts.length / g.channels.length;
+    for (const g of list) g.channels.push(free.shift());
+    while (free.length) {
+        const fullest = list.reduce((a, g) => !a || crowding(g) > crowding(a) ? g : a, null);
+        if (!fullest || crowding(fullest) <= 1) break;
+        fullest.channels.push(free.shift())
+    }
+    for (const { parts, channels } of list) parts.forEach((t, i) => t.ch = channels[i % channels.length])
+}
+
+// A channel knows only one note of each pitch, and the first note-off ends it. So a pitch that is struck again
+// ends just before, and then lasts as long as the longer of the two would have.
+function untangle(tracks) {
+    const pitches = new Map();
+    for (const { ch, notes } of tracks)
+        for (const n of notes) {
+            const key = ch * 128 + n.p;
+            pitches.has(key) ? pitches.get(key).push(n) : pitches.set(key, [n])
+        }
+    for (const notes of pitches.values()) {
+        notes.sort((a, b) => a.on - b.on);
+        // Notes that start together, and end together.
+        let chord = [];
+        for (const n of notes) {
+            const end = chord[0]?.off ?? -1;
+            if (n.on > end) chord = [n];
+            else if (n.on - chord.at(-1).on <= 1) chord.push(n);
+            else {
+                for (const x of chord) x.off = n.on - 1;
+                chord = [n]
+            }
+            const off = Math.max(n.off, end);
+            for (const x of chord) x.off = off
+        }
+    }
+}
+
 function midiBytes() {
-    let tracks = new Map(),
+    const parts = new Map(),
         ppq = 480,
         tempo = bioID() >= 0 ? 30 * num('bioSpeed') : num('tempo'),
         unit = ppq * tempo / 60,
-        free = [0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13, 14, 15],
-        {
-            n,
-            d
-        } = timing();
+        { n, d } = timing();
 
     function word(a, k) {
         return Array.from({
@@ -153,34 +217,25 @@ function midiBytes() {
     function chunk(t, a) {
         return [...t.split('').map(c => c.charCodeAt(0)), ...word(a.length, 4), ...a]
     }
-    for (let e of events()) {
-        let key = e.sound;
-        if (!tracks.has(key)) {
-            let ch = key === 'Drums' ? 9 : free.shift();
-            if (ch == null) throw Error('MIDI limit of 15 pitched sounds. Reduce the number of instruments.');
-            tracks.set(key, {
-                ch,
-                notes: [
-                    [0, [192 + ch, voices[key]]]
-                ]
-            })
-        }
-        let {
-            ch,
-            notes
-        } = tracks.get(key);
-        notes.push([Math.round(e.at * unit), [144 + ch, e.p, clamp(Math.round(e.v * 110), 1, 127)]], [Math.round((e.at + e.l) * unit), [128 + ch, e.p, 0]])
+    for (const e of events()) {
+        const id = scorePart(e),
+            key = id + '|' + e.sound,
+            on = Math.round(e.at * unit);
+        if (!parts.has(key)) parts.set(key, { title: partTitle(id, e.sound), sound: e.sound, notes: [] });
+        parts.get(key).notes.push({ on, off: Math.max(on + 1, Math.round((e.at + e.l) * unit)), p: e.p, v: clamp(Math.round(e.v * 110), 1, 127) })
     }
+    const tracks = [...parts.values()];
+    shareChannels(tracks);
+    untangle(tracks);
     let tail = [0, 255, 47, 0],
-        out = [...chunk('MThd', [0, 1, ...word(tracks.size + 1, 2), 1, 224]), ...chunk('MTrk', [0, 255, 81, 3, ...word(Math.round(60000000 / tempo), 3), 0, 255, 88, 4, n, Math.log2(d), 24, 8, ...tail])];
-    for (let {
-            notes
-        }
-        of tracks.values()) {
-        notes.sort((a, b) => a[0] - b[0]);
+        out = [...chunk('MThd', [0, 1, ...word(tracks.length + 1, 2), 1, 224]), ...chunk('MTrk', [0, 255, 81, 3, ...word(Math.round(60000000 / tempo), 3), 0, 255, 88, 4, n, Math.log2(d), 24, 8, ...tail])];
+    for (const { title, sound, ch, notes } of tracks) {
+        const name = new TextEncoder().encode(title.slice(0, 80)),
+            // At the same moment a note ends before the next one starts.
+            list = notes.flatMap(({ on, off, p, v }) => [[on, 1, [144 + ch, p, v]], [off, 0, [128 + ch, p, 0]]]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
         let l = 0,
-            bytes = [];
-        for (let [t, v] of notes) {
+            bytes = [0, 255, 3, ...variable(name.length), ...name, 0, 192 + ch, voices[sound]];
+        for (let [t, , v] of list) {
             bytes.push(...variable(t - l), ...v);
             l = t
         }
@@ -267,8 +322,7 @@ $('stems').onclick = async function() {
         const files = [];
         for (const [id, list] of parts) {
             $('progress').textContent = 'Rendering track ' + (files.length + 1) + ' of ' + parts.size + '…';
-            const row = /^Row (\d+)/.exec(id)?.[1],
-                name = String(files.length + 1).padStart(2, '0') + ' ' + (row ? rows[row - 1].name + ' ' + rows[row - 1].sound : { Harmony: 'Chords', Kit: 'Drums', Marker: 'Bells', You: 'Your part' }[id] ?? id);
+            const name = String(files.length + 1).padStart(2, '0') + ' ' + partTitle(id, rows[/^Row (\d+)/.exec(id)?.[1] - 1]?.sound);
             files.push({ name: name.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim().slice(0, 80) + '.wav', data: new Uint8Array(wavBytes(await renderRange(soundTail(), list))) })
         }
         if (!files.length) throw Error('Nothing sounds in this range.');

@@ -15,7 +15,7 @@ $('p14').innerHTML = card('', '<p>Click a note to choose it. Drag it up or down 
         '<canvas id="editor" tabindex="0" height="320" role="application" aria-label="Piano roll. Left and right choose a note, up and down change its pitch, with Shift by an octave. Shift with left and right moves it. Plus and minus change its length, Delete removes it, Enter plays it." aria-describedby="editSaid"></canvas>' +
         '<p id="editSaid" role="status"></p><div id="editTools">' + EDIT_STEPS.map(g => '<div class="row">' + g.map(([k, t]) => '<button data-step="' + k + '">' + t + '</button>').join('') + '</div>').join('') + '<div class="row">' + button('editReset', 'Restore all notes') + '</div></div>' +
         '<p class="hint">Edits go into WAV, MIDI, sheet music and saved sessions. A share link does not carry them. They belong to the listening mode you made them in. The scientist view plays the data as it is, without them.</p>') +
-    card('All notes', '<p>The whole range at a glance. Pitch rises upward. Green marks sequence notes and violet marks accompaniment. Click to go there.</p><canvas id="roll" height="140"></canvas>');
+    card('All notes', '<p>The whole range at a glance. Pitch rises upward. Green marks sequence notes and violet marks accompaniment. Click to go there.</p><canvas id="roll" height="140" role="img" aria-label="All notes of the range from left to right, higher notes further up"></canvas>');
 
 let chosen = null,
     // The empty place that was clicked last, where Add a note puts it.
@@ -263,6 +263,7 @@ function drawEditor() {
     if (page !== EDITOR || !plan.length) return;
     roll();
     if (view !== 'music') return;
+    // While other sequences are loading, the part in the menu may be a row that is no longer there.
     const f = editFrame(),
         [g, w] = surface('editor', EDIT_HEIGHT),
         drum = onDrums(),
@@ -281,7 +282,7 @@ function drawEditor() {
     for (let c = 0; c <= f.count; c++) {
         const i = f.from + c, x = EDIT_LEFT + c * f.cell;
         rect(g, (i - A) % ticks === 0 ? P.text : P.grid, x, EDIT_TOP, 1, EDIT_HEIGHT);
-        if (c < f.count && i <= B) text(g, row ? rows[row - 1].seq[i] : (i - A) % ticks === 0 ? i + 1 : '', x + f.cell / 2 - 4, 16)
+        if (c < f.count && i <= B) text(g, row ? rows[row - 1]?.seq[i] ?? '' : (i - A) % ticks === 0 ? i + 1 : '', x + f.cell / 2 - 4, 16)
     }
     const box = (e, color, alpha, hollow) => {
         if (e.i < f.from || e.i >= f.from + f.count || !f.lines.includes(e.p)) return;

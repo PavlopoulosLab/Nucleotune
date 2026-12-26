@@ -3,41 +3,76 @@
 tab(LISTEN);
 demo(0);
 setView('music');
+// What a link starts from, whatever was open before.
+const CLEAN = snapshot();
+
+const ADDRESS = new URLSearchParams(location.search),
+    // A number in the address, or null when it is missing or stands for nothing here.
+    fromAddress = (name, list) => {
+        const i = ADDRESS.has(name) ? Number(ADDRESS.get(name)) : -1;
+        return within(i, list) ? i : null
+    };
 
 function openSampleLink() {
-    const q = new URLSearchParams(location.search),
-        index = (name, list) => {
-            const i = q.has(name) ? Number(q.get(name)) : -1;
-            return within(i, list) ? i : null
-        };
     let i;
-    if ((i = index('demo', demos)) !== null) demo(i);
-    if ((i = index('lib', shelf)) !== null) pick(i);
-    if ((i = index('style', styles)) !== null) preset(i);
-    const pair = q.get('pair');
+    if ((i = fromAddress('demo', demos)) !== null) demo(i);
+    if ((i = fromAddress('lib', shelf)) !== null) pick(i);
+    if ((i = fromAddress('style', styles)) !== null) preset(i);
+    const pair = ADDRESS.get('pair');
     if (pair && Object.hasOwn(ensCache, pair)) openPair(ensCache[pair], pair.includes('DNA') ? 1 : pair.includes('RNA') ? 2 : 0, pair);
-    if (q.get('view') === 'science') setView('science');
-    const mode = q.get('mode');
+    if (Object.hasOwn(VIEW_TABS, ADDRESS.get('view'))) setView(ADDRESS.get('view'));
+    const mode = ADDRESS.get('mode');
     if (mode && Array.from($('mode').options).some(o => o.value === mode)) {
         $('mode').value = mode;
         $('mode').onchange()
     }
-    if ((i = index('method', bioModes)) !== null) chooseBio(i);
-    if ((i = index('tab', pages)) !== null) tab(i)
+    if ((i = fromAddress('method', bioModes)) !== null) chooseBio(i);
+    if ((i = fromAddress('tab', pages)) !== null) tab(i)
 }
 
+// Returns false when there was a link and it could not be read.
 function openShareLink() {
-    if (!location.hash.startsWith('#s=')) return;
-    if (!applyState(SS.decodeSettings(location.hash.slice(3)))) tell('That share link is damaged, so the current settings are kept.')
+    if (!location.hash.startsWith('#s=')) return true;
+    let opened = false;
+    try {
+        opened = applyState(SS.decodeSettings(location.hash.slice(3)))
+    } catch (e) {
+        console.error(e)
+    }
+    if (!opened) tell('That share link is damaged, so the current settings are kept.');
+    return opened
 }
-if (!restoreWork()) {
+
+// An example sounds as it does in an empty studio. Settings alone are put on the work that is open.
+function openLinkOverWork() {
+    if (fromAddress('demo', demos) !== null || fromAddress('lib', shelf) !== null || Object.hasOwn(ensCache, ADDRESS.get('pair')) || SS.decodeSettings(location.hash.slice(3))?.s) {
+        bringBack(CLEAN);
+        tab(LISTEN)
+    }
     openSampleLink();
-    openShareLink()
+    if (!openShareLink()) throw Error($('notice').textContent)
 }
-startUndo();
+
+// Whatever fails to open from here on leaves the work as it was.
+const orAsBefore = f => (...a) => attempt(() => f(...a));
+load = orAsBefore(load);
+demo = orAsBefore(demo);
+pick = orAsBefore(pick);
+openPair = orAsBefore(openPair);
+applyState = orAsBefore(applyState);
+
+if (!restoreWork(openLinkOverWork)) {
+    openSampleLink();
+    openShareLink();
+    startUndo();
+    untouched = present
+}
 {
-    const asked = Number(new URLSearchParams(location.search).get('tour') ?? 0);
+    const tour = Number(ADDRESS.get('tour') ?? 0);
     // Not after a refresh: the visitor has already moved on. Earlier work comes back when the tour ends.
-    if (within(asked - 1, TOURS) && performance.getEntriesByType('navigation')[0]?.type !== 'reload') startTour(asked - 1)
+    if (within(tour - 1, TOURS) && performance.getEntriesByType('navigation')[0]?.type !== 'reload') startTour(tour - 1)
 }
-window.addEventListener('hashchange', openShareLink);
+window.addEventListener('hashchange', () => {
+    $('notice').textContent = '';
+    overLink(openShareLink)
+});

@@ -9,22 +9,25 @@ let past = [],
     undoTimer;
 
 // Sequences are kept apart: they can be large, and steps that do not change them share one copy.
+// The menu of alphabets goes along, but on its own it is no step: it is about the next sequences.
 function snapshot() {
     const { raw, variantText, shapes, known, ...rest } = projectState();
     rest.settings = Object.fromEntries(Object.entries(rest.settings).filter(([id]) => !NOT_UNDONE.includes(id)));
-    return { raw, variantText, shapes, known, source, text: JSON.stringify(rest) }
+    return { raw, variantText, shapes, known, source, menu: val('type'), text: JSON.stringify(rest) }
 }
 const same = (a, b) => a.text === b.text && a.raw === b.raw && a.variantText === b.variantText && a.shapes === b.shapes && a.known === b.known;
 
 // What changed between two steps, in the words used on screen.
 function changed(a, b) {
     if (a.raw !== b.raw) return 'Sequence';
+    const x = JSON.parse(a.text),
+        y = JSON.parse(b.text);
+    // The same letters read as another alphabet.
+    if (x.settings.type !== y.settings.type) return 'Alphabet';
     if (a.variantText !== b.variantText) return 'Variants';
     if (a.shapes !== b.shapes) return 'Structures';
     if (a.known !== b.known) return 'Annotations';
-    const x = JSON.parse(a.text),
-        y = JSON.parse(b.text),
-        differs = k => JSON.stringify(x[k]) !== JSON.stringify(y[k]),
+    const differs = k => JSON.stringify(x[k]) !== JSON.stringify(y[k]),
         ids = Object.keys(y.settings).filter(id => x.settings[id] !== y.settings[id]);
     if (differs('view')) return 'View';
     if (ids.includes('style')) return 'Style';
@@ -52,6 +55,7 @@ function remember() {
         future = []
     }
     present = state;
+    forgetUnder(state);
     showUndo()
 }
 
@@ -72,14 +76,50 @@ function bringBack(state) {
     const wasPlaying = playing && !ringing,
         at = place(),
         draft = val('input') === raw ? null : val('input'),
-        table = val('variants') === variantText ? null : val('variants');
-    openProject({ ...JSON.parse(state.text), raw: state.raw, variantText: state.variantText, shapes: state.shapes, known: state.known });
+        table = val('variants') === variantText ? null : val('variants'),
+        project = JSON.parse(state.text),
+        menu = draft !== null || state.raw === raw && project.settings.type === kind ? val('type') : state.menu;
+    openProject({ ...project, raw: state.raw, variantText: state.variantText, shapes: state.shapes, known: state.known });
     // Steps are told apart by these very lists, and opening a project makes new ones.
     ({ shapes, known, source } = state);
+    $('type').value = menu;
     if (draft !== null) $('input').value = draft;
     if (table !== null) $('variants').value = table;
     seek(clamp(at, A, B));
     if (wasPlaying) play().catch(e => tell(e.message))
+}
+
+// Does something that replaces the work. When it stops halfway, the work from before is put back, with what was
+// typed and not yet loaded, and the error goes on. `why` is said in place of an error nobody expected.
+let attempting = false;
+function attempt(f, why = 'This could not be opened, so nothing was changed.') {
+    if (attempting || !rows.length) return f();
+    const before = snapshot(),
+        toured = touring,
+        typed = { input: val('input') === raw ? null : val('input'), variants: val('variants') === variantText ? null : val('variants') };
+    attempting = true;
+    try {
+        return f()
+    } catch (e) {
+        // Whoever left a tour on the way is back at their own work, not at the tour.
+        const back = toured && !touring ? present : before;
+        try {
+            if (!same(snapshot(), back)) {
+                // The setting that caused the trouble goes first, or it would stop the way back as well.
+                const { settings } = JSON.parse(back.text);
+                for (const e of controls()) if (settings[e.id] != null) putControl(e, settings[e.id]);
+                bringBack(back)
+            }
+            $('type').value = back.menu
+        } catch (e) {
+            console.error(e)
+        }
+        for (const id in typed)
+            if (typed[id] !== null) $(id).value = typed[id];
+        throw e.name === 'Error' ? e : Error(why, { cause: e })
+    } finally {
+        attempting = false
+    }
 }
 
 function step(from, to, word) {
@@ -88,10 +128,17 @@ function step(from, to, word) {
     keepTake();
     remember();
     if (!from().length || document.querySelector('dialog[open]')) return;
-    const state = from().pop(),
+    const state = from().at(-1),
+        was = present,
         what = word === 'Undone' ? changed(state, present) : changed(present, state);
-    to().push(present);
-    bringBack(state);
+    try {
+        attempt(() => bringBack(state))
+    } catch {
+        clearTimeout(undoTimer);
+        return tell('That step could not be brought back, so nothing was changed.')
+    }
+    from().pop();
+    to().push(was);
     clearTimeout(undoTimer);
     // The page may write a value back in its own way, so the restored state is read again.
     present = snapshot();

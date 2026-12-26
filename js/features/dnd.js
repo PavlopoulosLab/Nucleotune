@@ -7,20 +7,13 @@ async function openFile(file, all = [file]) {
     const name = file.name.toLowerCase();
     let target = 'fasta';
     if (/\.(vcf|csv|tsv)$/.test(name)) target = 'vcf';
-    else if (name.endsWith('.json')) {
-        try {
-            const data = JSON.parse(await file.text());
-            if (data.version === 1 && data.rows) target = 'restore'
-        } catch {
-            return tell('That JSON file could not be read.')
-        }
-    }
-    await $(target).onchange.call({
+    else if (name.endsWith('.json')) target = 'restore';
+    const read = await $(target).onchange.call({
         files: [file],
         value: ''
     });
-    if (target === 'fasta') tell($('msg').textContent);
-    if (target === 'vcf') tell($('report').textContent)
+    // A file that was refused, or was a session, has said so itself.
+    if (read) tell($(target === 'vcf' ? 'report' : 'msg').textContent)
 }
 const hasFiles = e => Array.from(e.dataTransfer?.types || []).includes('Files');
 window.addEventListener('dragover', e => {
