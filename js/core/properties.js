@@ -33,7 +33,8 @@
         },
         PAIR = { A: 'T', C: 'G', G: 'C', T: 'A' },
         CODE = 'FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG';
-    SS.blosum62 = (a, b) => BLOSUM[AMINO.indexOf(a)][AMINO.indexOf(b)];
+    // Undefined for letters outside the twenty, such as X, B or U.
+    SS.blosum62 = (a, b) => BLOSUM[AMINO.indexOf(a)]?.[AMINO.indexOf(b)];
     SS.volume = x => VOLUME[x];
     // 0 for the smallest amino acid, 1 for the largest.
     SS.size = x => x in VOLUME ? (VOLUME[x] - VOLUME.G) / (VOLUME.W - VOLUME.G) : undefined;

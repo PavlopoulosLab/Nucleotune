@@ -15,7 +15,10 @@ const LANES = {
         color: () => purple,
         height: c => SS.conservation(c, rows.length).score / 11,
         // As in Jalview: * for one letter in every row, + when every property is kept.
-        sign: c => ({ 11: '*', 10: '+' })[SS.conservation(c, rows.length).score] ?? String(SS.conservation(c, rows.length).score)
+        sign: c => {
+            const { score } = SS.conservation(c, rows.length);
+            return SS.hasKnown(c, kind) ? { 11: '*', 10: '+' }[score] ?? String(score) : ''
+        }
     },
     Consensus: { color: () => teal, height: c => c.n ? Math.max(...Object.values(c.c)) / rows.length : 0, sign: c => leaders(c).length > 1 ? '+' : leaders(c)[0] ?? '' },
     Occupancy: { color: () => P.text, height: c => c.n / rows.length }
@@ -63,7 +66,7 @@ function columnFacts(i) {
     if (kind === 'Protein') {
         const { score, always, never } = SS.conservation(c, n),
             why = [always.length && 'always ' + always.join(', '), never.length && 'never ' + never.join(', ')].filter(Boolean);
-        out.push('Conservation ' + score + ' of 11' + (score < 11 && why.length ? ': ' + why.join('; ') : ''))
+        out.push(!SS.hasKnown(c, kind) ? 'No known residue, so no conservation score' : 'Conservation ' + score + ' of 11' + (score < 11 && why.length ? ': ' + why.join('; ') : ''))
     }
     if (c.n) out.push(lead.join(' and ') + ' in ' + c.c[lead[0]] + ' of ' + n + ' rows' + (lead.length > 1 ? ' each' : ''));
     out.push(gaps ? gaps + (gaps === 1 ? ' gap' : ' gaps') : 'No gaps');

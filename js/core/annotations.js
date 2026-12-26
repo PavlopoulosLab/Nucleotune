@@ -31,13 +31,16 @@
             features = [],
             variants = [];
         for (const f of json.features ?? []) {
+            // Positions of another isoform, such as P12345-2, count along a sequence that is not this one.
+            if ((f.location?.sequence ?? accession) !== accession) continue;
             const from = f.location?.start?.value,
                 to = f.location?.end?.value;
             if (!Number.isInteger(from) || !Number.isInteger(to) || from < 1 || to < from || to > seq.length) continue;
             if (f.type === 'Natural variant') {
                 const { originalSequence: a, alternativeSequences: list = [] } = f.alternativeSequence ?? {},
                     disease = illness(f.description ?? '');
-                if (disease && a?.length === 1)
+                // The letter that changes must be the one the sequence has there.
+                if (disease && a === seq[from - 1])
                     for (const b of list)
                         if (b.length === 1) variants.push({ at: from, from: a, to: b, disease: words(disease), text: words((f.description ?? '').replace(/;?\s*dbSNP:rs\d+/g, '')) });
                 continue

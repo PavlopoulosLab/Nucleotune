@@ -33,6 +33,9 @@ function shapeValue(what, j, i) {
 }
 const shapeShare = (what, value) => value === null ? null : ['Exposure', 'Uncertainty'].includes(what) ? value : clamp(value / num('shapeFar'), 0, 1);
 
+// The structures that give no uncertainty, by file name.
+const withoutTrust = () => [...new Set(shapes.filter(s => s && !s.trust?.some(x => x !== null)).map(s => s.name))];
+
 // Buried is low and exposed is high (after Bywater and Middleton, 2016), on the notes of the chosen key.
 // Steps near zero are widened, because most residues inside a protein are nearly dry.
 function shapePitch(j, i) {

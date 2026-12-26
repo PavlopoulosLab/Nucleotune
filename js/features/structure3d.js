@@ -134,10 +134,14 @@ function paintShapes(g, w, h) {
     return markers
 }
 
+// What the two ends of the color scale mean.
+const SHAPE_ENDS = { Exposure: () => ['Buried', 'Exposed'], 'Distance from reference': () => ['0 Å', num('shapeFar') + ' Å or more'], Uncertainty: () => ['Certain', 'Uncertain'] };
+
 function shapeKey() {
     const what = val('shapeColor'),
+        [least, most] = SHAPE_ENDS[what]?.() ?? [],
         name = j => '<span><i style="background:' + rowColor(j) + '"></i>' + esc(rows[j].name) + '</span>';
-    $('shapeKey').innerHTML = shapes.map((s, j) => s ? name(j) : '').join('') + (what === 'Rows' ? '' : '<span class="ramp" style="' + ['low', 'high'].map((k, i) => '--shape-' + k + ':' + css(shapeRamp()[i])).join(';') + '">' + (what === 'Exposure' ? 'Buried' : '0 Å') + '<b></b>' + (what === 'Exposure' ? 'Exposed' : num('shapeFar') + ' Å or more') + '</span>')
+    $('shapeKey').innerHTML = shapes.map((s, j) => s ? name(j) : '').join('') + (what === 'Rows' ? '' : '<span class="ramp" style="' + ['low', 'high'].map((k, i) => '--shape-' + k + ':' + css(shapeRamp()[i])).join(';') + '">' + least + '<b></b>' + most + '</span>') + (what === 'Uncertainty' && withoutTrust().length ? '<span>Gray: unknown</span>' : '')
 }
 
 const shapesShown = () => page === 10 && shapes.some(Boolean);

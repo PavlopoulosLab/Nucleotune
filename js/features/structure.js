@@ -10,11 +10,22 @@ $('p10').innerHTML = card('', '<p>Add the structures of the proteins in this ali
 
 /* loading */
 let loose = [];
-const stem = name => name.replace(/\.(pdb|ent|cif|mmcif)$/i, '');
+const shortName = j => rows[j].name.slice(0, 40),
+    stem = name => name.replace(/\.(pdb|ent|cif|mmcif)$/i, '');
 
 function forgetLoose() {
     loose = [];
     $('shapeAlone').hidden = $('shapeLoad').hidden = true
+}
+
+// Names in a sentence, the first three of many.
+const fewNames = names => names.length < 2 ? names.join() : names.length > 3 ? names.slice(0, 3).join(', ') + ' and ' + (names.length - 3) + ' more' : names.slice(0, -1).join(', ') + ' and ' + names.at(-1);
+
+// How well a structure suits a row. Of equal ones, the one the row is named after goes first.
+function shapeWorth(shape, row) {
+    const id = stem(shape.name).toUpperCase(),
+        title = row.name.toUpperCase();
+    return shape.identity + (title.includes(id) ? .002 : 0) + (title.includes(id + '_' + shape.chain.toUpperCase()) ? .001 : 0)
 }
 
 // Gives every row the chain that fits it best. Files: [{ name, text }].
@@ -23,32 +34,50 @@ function addStructures(files) {
         problems = [];
     for (const { name, text } of files) {
         try {
-            chains.push(...SS.readStructure(text).map(chain => ({ name, chain, used: false })))
+            chains.push(...SS.readStructure(text).map(chain => ({ name, chain, fits: [] })))
         } catch (e) {
             problems.push(name + ': ' + e.message)
         }
     }
-    let found = 0;
     const next = rows.map((r, j) => {
         let best = shapes[j] ?? null,
-            score = best?.identity ?? 0;
+            score = best ? shapeWorth(best, r) : 0;
         for (const c of chains) {
             const fit = SS.fitChain(c.chain, r.seq);
             if (!fit) continue;
-            c.used = true;
-            // Of equal chains, the one the row is named after goes first. A new file replaces an old one.
-            const id = stem(c.name).toUpperCase(),
-                title = r.name.toUpperCase(),
-                worth = fit.identity + (title.includes(id) ? .002 : 0) + (title.includes(id + '_' + c.chain.id.toUpperCase()) ? .001 : 0);
+            const shape = { ...fit, name: c.name },
+                worth = shapeWorth(shape, r);
+            c.fits.push({ j, shape, worth });
+            // A new file replaces an old one that is no better.
             if (worth > score || best === shapes[j] && worth >= score) {
-                best = { ...fit, name: c.name };
+                best = shape;
                 score = worth
             }
         }
-        if (best && best !== shapes[j]) found++;
         return best
     });
-    const unused = files.map(f => f.name).filter(n => chains.some(c => c.name === n) && !chains.some(c => c.name === n && c.used));
+    // A file is added to be used. A mutant or another conformation that no row took therefore goes to the row it
+    // fits best, in place of a closer structure from before, and the message below says so.
+    const waiting = [];
+    for (const { name, fits } of chains) {
+        const { j, shape } = fits.reduce((a, b) => b.worth > a.worth ? b : a, fits[0] ?? {});
+        if (!shape || next[j] !== shapes[j] && next[j].name === name) continue;
+        if (next[j] === shapes[j]) next[j] = shape;
+        else waiting.push({ name, row: shortName(j) })
+    }
+    const changed = rows.map((_, j) => j).filter(j => next[j] && next[j] !== shapes[j]),
+        found = changed.length,
+        unused = files.map(f => f.name).filter(n => chains.some(c => c.name === n) && !chains.some(c => c.name === n && c.fits.length)),
+        notes = changed.filter(j => shapes[j] && (shapes[j].name !== next[j].name || shapes[j].identity > next[j].identity)).map(j =>
+            shortName(j) + ' now has ' + next[j].name + ' in place of ' + shapes[j].name + '.' +
+            (shapes[j].identity > next[j].identity ? ' Fewer letters agree, ' + pct(next[j].identity) + ' and not ' + pct(shapes[j].identity) + '. To go back, add ' + shapes[j].name + ' again.' : ''));
+    if (notes.length > 3) notes.splice(3, notes.length, 'And ' + (notes.length - 3) + ' more rows have a new structure.');
+    if (waiting.length) {
+        const names = [...new Set(waiting.map(w => w.name))],
+            one = names.length === 1;
+        notes.push(fewNames(names) + (one ? ' also fits ' : ' also fit ') + fewNames([...new Set(waiting.map(w => w.row))]) + '. A row holds one structure, so add ' + (one ? 'this file' : 'one of them') + ' on its own to use it.')
+    }
+    problems.unshift(...notes);
     if (unused.length) problems.push('No row here is the protein in ' + unused.join(', ') + '. At least 95% of the letters must agree.');
     if (found) {
         shapes = next;
@@ -256,8 +285,10 @@ function showShapes() {
     }));
     const mode = val('mode'),
         chosen = val('shapeLoud') !== 'Nothing' || val('shapeRough') !== 'Nothing' || val('shapePitch') !== 'Letters',
-        distance = [val('shapeLoud'), val('shapeRough')].includes(SHAPE_KINDS[2]);
-    $('shapeWorks').textContent = (chosen && !ROW_MODES.includes(mode) ? 'The ' + mode + ' listening mode does not play single letters of each row, so the structure is not heard there. Choose Direct. ' : chosen && mode === 'Arranged' ? 'Arranged leaves notes out and moves them. Choose Direct to hear every residue. ' : '') + (distance && !shapes[ref] ? 'The reference row has no structure, so there are no distances. Choose another reference row under Variants. ' : '') + (distance && shapes.filter(Boolean).length < 2 ? 'Distance needs the structures of at least two rows.' : '');
+        distance = [val('shapeLoud'), val('shapeRough')].includes(SHAPE_KINDS[2]),
+        doubt = [val('shapeLoud'), val('shapeRough')].includes(SHAPE_KINDS[3]),
+        silent = withoutTrust();
+    $('shapeWorks').textContent = (chosen && !ROW_MODES.includes(mode) ? 'The ' + mode + ' listening mode does not play single letters of each row, so the structure is not heard there. Choose Direct. ' : chosen && mode === 'Arranged' ? 'Arranged leaves notes out and moves them. Choose Direct to hear every residue. ' : '') + (distance && !shapes[ref] ? 'The reference row has no structure, so there are no distances. Choose another reference row under Rows you hear. ' : '') + (distance && shapes.filter(Boolean).length < 2 ? 'Distance needs the structures of at least two rows. ' : '') + (doubt && silent.length ? 'The uncertainty is unknown for ' + fewNames(silent) + ', where the B-factors are missing or all the same. Those notes are left as they are.' : '');
     showColumn()
 }
 
