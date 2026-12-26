@@ -96,7 +96,7 @@ function showKit() {
 function kitStop() {
     clearInterval(kitTimer);
     kitTimer = null;
-    kitBus?.vol.disconnect();
+    if (kitBus) drop(kitBus);
     kitBus = null;
     if ($('kxPlay')) $('kxPlay').textContent = '▶︎ Play'
 }

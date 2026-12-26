@@ -206,12 +206,12 @@ function hearNote() {
     const e = chosenEvent();
     if (!e || playing) return false;
     audio().then(() => {
-        editChain?.vol.disconnect();
+        if (editChain) drop(editChain);
         editChain = routing(ctx);
         sound(editChain, { ...e, l: Math.min(e.l, 1.5) }, ctx.currentTime);
         clearTimeout(editTimer);
         editTimer = setTimeout(() => {
-            editChain?.vol.disconnect();
+            if (editChain) drop(editChain);
             editChain = null
         }, 1000 * Math.min(e.l, 1.5) + 1500)
     }).catch(() => {});

@@ -348,7 +348,7 @@ let set = [],
 function endTrial() {
     clearInterval(trialInterval);
     if (trialBus) {
-        trialBus.vol.disconnect();
+        drop(trialBus);
         trialBus = null
     }
 }

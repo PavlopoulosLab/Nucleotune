@@ -33,7 +33,8 @@ function sendMidi(event, at) {
     if (!message) return;
     const when = performance.now() + Math.max(0, at - ctx.currentTime) * 1000;
     if (!midiSend([...message.on.map(bytes => [bytes, when]), [message.off, when + event.l * 1000]])) return;
-    if ($('midiOnly').checked) return false
+    // Only the musician view has this box, so only there does it count.
+    if (view === 'music' && $('midiOnly').checked) return false
 }
 
 function midiQuiet() {

@@ -47,11 +47,12 @@ function drawSummary(end) {
         for (let i = first; i < end; i++) {
             const x = left + (i - first) * cell,
                 h = lane.height(cols[i]) * LANE_BAR;
-            g.globalAlpha = i < A || i > B ? .25 : 1;
+            const outside = i < A || i > B;
+            g.globalAlpha = outside ? .25 : 1;
             rect(g, lane.color(), signs ? x + 1 : x, base - h, signs ? cell - 2 : cell, h);
-            if (signs && lane.sign) text(g, lane.sign(cols[i]), x + cell / 2 - 4, base + LANE_LETTER - 2, P.label)
+            g.globalAlpha = 1;
+            if (signs && lane.sign) text(g, lane.sign(cols[i]), x + cell / 2 - 4, base + LANE_LETTER - 2, outside ? legible(P.bg, P.bg, READ) : P.label)
         }
-        g.globalAlpha = 1;
         y += tall(lane)
     }
 }

@@ -75,7 +75,7 @@ function draw() {
     let c = cols[pos],
         cur = plan[pos - A];
     $('now').textContent = cur?.name || '';
-    $('info').textContent = 'Ref ' + (c.coord ?? 'gap') + ' · ' + (kind === 'Protein' ? 'conservation ' + SS.conservation(c, rows.length).score + ' of 11 · ' : '') + Object.entries(c.c).map(([k, v]) => k + '×' + v).join(' ') + ' · H ' + c.h.toFixed(2) + ' bits · ' + (c.low ? 'low complexity · ' : '') + c.v.map(x => x.r + '→' + x.a + ' · ').join('') + (cur?.a.filter(e => e.sound !== 'Drums').slice(0, 5).map(e => pitch(e.p) + ' ' + hz(e.p).toFixed(0) + ' Hz').join(' / ') || 'No pitched onset');
+    $('info').textContent = 'Ref ' + (c.coord ?? 'gap') + ' · ' + (kind !== 'Protein' ? '' : SS.hasKnown(c, kind) ? 'conservation ' + SS.conservation(c, rows.length).score + ' of 11 · ' : 'no conservation score · ') + Object.entries(c.c).map(([k, v]) => k + '×' + v).join(' ') + ' · H ' + c.h.toFixed(2) + ' bits · ' + (c.low ? 'low complexity · ' : '') + c.v.map(x => x.r + '→' + x.a + ' · ').join('') + (cur?.a.filter(e => e.sound !== 'Drums').slice(0, 5).map(e => pitch(e.p) + ' ' + hz(e.p).toFixed(0) + ' Hz').join(' / ') || 'No pitched onset');
     if (page === 14) followEditor();
     if (page === 8) labDraw()
 }

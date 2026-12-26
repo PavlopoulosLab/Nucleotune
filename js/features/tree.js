@@ -107,7 +107,7 @@ const treeSound = () => rows[0].sound === 'Drums' ? 'Piano' : rows[0].sound;
 // The sound of the tree while it lasts.
 let treeOut = null;
 function hushTree() {
-    treeOut?.vol.disconnect();
+    if (treeOut) drop(treeOut);
     treeOut = null
 }
 silenceListeners.push(hushTree);

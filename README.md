@@ -87,7 +87,7 @@ The Studio asks who you are, **I am a musician** or **I am a BioMedical Scientis
 - Studio effects for the whole mix: reverb, echo in time with the music, chorus, warmth, bass, treble and fades, with ready-made sounds
 - Play along on the piano, the computer keys or a MIDI keyboard, kept in key if you like, and record it as a part of the piece. Count-in and click track
 - Tempo by number or by name, in both views, and live MIDI output
-- Stereo WAV, separate tracks in one ZIP, MIDI, spectrogram and video export
+- Stereo WAV, separate tracks in one ZIP, MIDI and video export
 - A full score on real staves that follows the music, on a dark or a light page, saved as PDF, or as MusicXML for MuseScore, Sibelius, Finale and Dorico
 - A sound forecast that scores key, harmony and melody before you press Play, and compares palettes
 - From a tune to a sequence: write note names or use the part you recorded, and every note becomes the letter whose note is nearest in the map
@@ -154,7 +154,7 @@ To put it online for others, copy the four HTML pages with `assets`, `css`, `js`
 
 ### Security headers
 
-Each page already carries a content security policy that allows only its own scripts and, in the Studio, the five sequence databases and two structure databases. Two protections work only as headers, so set them on the host if it allows that:
+Each page already carries a content security policy that allows only its own scripts and, in the Studio, the four sequence databases and two structure databases. Two protections work only as headers, so set them on the host if it allows that:
 
 ```
 Content-Security-Policy: frame-ancestors 'none'

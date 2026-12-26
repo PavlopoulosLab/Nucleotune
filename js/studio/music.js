@@ -27,7 +27,7 @@ const brightness = x => val('bright') === 'Residue size' ? SS.size(x) : undefine
 // How rough an uncertain letter sounds, or undefined for a plain note.
 const roughness = x => val('rough') === 'Rough tone' ? SS.uncertain(x, kind)?.depth : undefined;
 // How much of its loudness a column keeps when conservation is heard. Gaps count against it.
-const agreement = c => val('consLoud') === 'Conservation' && rows.length > 1 ? .12 + .88 * (c.share * c.n / rows.length) ** 2 : 1;
+const agreement = c => val('consLoud') === 'Conservation' && rows.length > 1 ? .12 + .88 * (SS.hasKnown(c, kind) ? c.share * c.n / rows.length : 0) ** 2 : 1;
 const drumFor = x => [36, 38, 42, 45, 46, 49, 37][x.charCodeAt(0) % 7];
 
 const STOP_CUES = { TGA: 49, TAA: 52, TAG: 53 },

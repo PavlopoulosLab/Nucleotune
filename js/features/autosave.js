@@ -36,6 +36,17 @@ let underLink = null,
 const isUntouched = state => !!untouched && same(state, untouched) && !studyLog.length,
     isLinked = state => !!underLink && underLink.states.slice(1).some(s => same(s, state));
 
+// Seeing the same thing in the other view changes nothing in it.
+const setViewBeforeKeeping = setView;
+setView = function(...args) {
+    const before = (underLink || untouched) && !touring && rows.length ? snapshot() : null,
+        linked = before && isLinked(before),
+        fresh = before && isUntouched(before);
+    setViewBeforeKeeping(...args);
+    if (linked) underLink.states.push(snapshot());
+    if (fresh) untouched = snapshot()
+};
+
 // Undo and Redo go back and forth between the own work and the link. Anything else is new work.
 function forgetUnder(state) {
     if (underLink && !touring && !underLink.states.some(s => same(s, state))) underLink = null
