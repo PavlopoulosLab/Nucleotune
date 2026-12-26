@@ -67,6 +67,10 @@
         return '>' + (name + (from ? ' · ' + from : '')).slice(0, 200) + '\n' + seq
     };
 
+    // Files without B-factors, as many from NMR, hold the same number everywhere. That says nothing about
+    // which places are sure, so such a list is empty.
+    const telling = values => new Set(values.filter(x => x !== null)).size > 1 ? values : values.map(() => null);
+
     // The protein chains of a file: { id, seq, residues: [{ aa, ca, atoms }] }. Hydrogens, water, ligands and
     // second conformations are left out, and so are residues without an alpha carbon.
     SS.readStructure = text => {
@@ -99,6 +103,7 @@
         for (const { chain, model, residues } of chains.values()) {
             const kept = [...residues.values()].filter(r => r.ca).map(r => ({ ...r, atoms: [...r.atoms.values()] })),
                 seq = kept.map(r => r.aa).join('');
+            telling(kept.map(r => r.b)).forEach((b, i) => kept[i].b = b);
             // Other models of the same chain are other views of one protein.
             if (!seq || seen.has(chain + ' ' + seq) && model > 1) continue;
             out.push({ id: seen.has(chain) ? chain + ', model ' + model : chain, seq, residues: kept, plddt });
@@ -252,7 +257,7 @@
         if (!list(s.exposure, x => typeof x === 'number' && x >= 0 && x <= 1) || !list(s.ca, x => Array.isArray(x) && x.length === 3 && x.every(v => Number.isFinite(v) && Math.abs(v) < 1e5))) return null;
         const trust = s.trust === undefined ? Array(letters).fill(null) : s.trust;
         if (!list(trust, x => typeof x === 'number' && x >= 0 && x <= 1e4)) return null;
-        return { name: s.name.slice(0, 200), chain: s.chain.slice(0, 40), identity: s.identity, exposure: s.exposure, ca: s.ca, trust, plddt: !!s.plddt }
+        return { name: s.name.slice(0, 200), chain: s.chain.slice(0, 40), identity: s.identity, exposure: s.exposure, ca: s.ca, trust: telling(trust), plddt: !!s.plddt }
     };
 
     /* superposition */

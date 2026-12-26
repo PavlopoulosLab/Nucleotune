@@ -75,14 +75,17 @@
     // The ten properties of Livingstone and Barton 1993, Figure 1b. A gap, X or any other sign has them all.
     const PROPERTIES = [['hydrophobic', 'ILVCAGMFYWHKT'], ['polar', 'YWHKREQDNSTBZ'], ['small', 'VCAGDNSTP'], ['proline', 'P'], ['tiny', 'AGS'], ['aliphatic', 'ILV'], ['aromatic', 'FYWH'], ['positive', 'HKR'], ['negative', 'ED'], ['charged', 'HKRED']],
         KNOWN = 'ILVCAGMFYWHKREQDNSTPBZ';
+    // Whether any row has a residue here that says something. X, N or a gap in every row is no agreement.
+    SS.hasKnown = (c, kind) => Object.keys(c.c).some(x => (kind === 'Protein' ? KNOWN : 'ACGTU').includes(x));
     // One point for each property that every row has or that no row has. The same letter in every row scores 11.
+    // Without a known residue there is nothing to count: 0, and no lists.
     SS.conservation = (c, rows) => {
-        if (!c.n) return { score: 0, always: [], never: [] };
+        if (!SS.hasKnown(c, 'Protein')) return { score: 0, always: [], never: [] };
         const letters = Object.keys(c.c),
             has = (x, set) => set.includes(x) || !KNOWN.includes(x),
             always = PROPERTIES.filter(([, set]) => letters.every(x => has(x, set))).map(([name]) => name),
             never = c.n < rows ? [] : PROPERTIES.filter(([, set]) => !letters.some(x => has(x, set))).map(([name]) => name);
-        return { score: letters.length === 1 && c.n === rows && KNOWN.includes(letters[0]) ? 11 : always.length + never.length, always, never }
+        return { score: letters.length === 1 && c.n === rows ? 11 : always.length + never.length, always, never }
     };
 
     // How strongly a letter's color is shown, from 0 to 1.
@@ -91,6 +94,7 @@
         const least = { [SS.SHADES[2]]: 50, [SS.SHADES[3]]: 80, [SS.SHADES[4]]: 100 }[how];
         if (least) return part(c, x, rows) >= least - 1e-9 ? 1 : 0;
         if (how !== SS.SHADES[1]) return 1;
+        if (!SS.hasKnown(c, kind)) return 0;
         return kind === 'Protein' ? SS.conservation(c, rows).score / 11 : Math.max(0, ...Object.values(c.c)) / rows
     };
 
@@ -172,7 +176,8 @@
         return both ? same / both : -1
     }
 
-    const AMBIGUOUS = SS.IUPAC = { R: 'AG', Y: 'CT', S: 'CG', W: 'AT', K: 'GT', M: 'AC', B: 'CGT', D: 'AGT', H: 'ACT', V: 'ACG' };
+    const ANY = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ',
+        AMBIGUOUS = SS.IUPAC = { R: 'AG', Y: 'CT', S: 'CG', W: 'AT', K: 'GT', M: 'AC', B: 'CGT', D: 'AGT', H: 'ACT', V: 'ACG' };
     // Reads a motif in PROSITE style: letters, x for any, [ST] for either, {P} for anything else, (3) to repeat.
     function readMotif(text, protein) {
         const wrong = () => Error('Write the motif as letters, for example NGS or N-{P}-[ST]. x means any letter.'),
@@ -181,10 +186,11 @@
         for (let i = 0; i < source.length;) {
             const [all, set, not, letter, times] = /^(?:\[([A-Z]+)\]|\{([A-Z]+)\}|([A-Z]))(?:\((\d{1,2})\))?/.exec(source.slice(i)) ?? [];
             if (!all || times === '0' || times === '00') throw wrong();
-            const plain = x => protein ? x : x.replaceAll('U', 'T'),
-                any = protein ? letter === 'X' : letter === 'N' || letter === 'X',
-                letters = plain(set ?? not ?? (protein ? letter : AMBIGUOUS[letter] ?? letter)),
-                fits = any ? () => true : not ? x => !letters.includes(x) : x => letters.includes(x);
+            // In DNA and RNA an ambiguity letter stands for its bases, inside brackets too.
+            const bases = x => 'NX'.includes(x) ? ANY : x === 'U' ? 'T' : AMBIGUOUS[x] ?? x,
+                asked = set ?? not ?? letter,
+                letters = !protein ? Array.from(asked, bases).join('') : letter === 'X' ? ANY : asked,
+                fits = not ? x => !letters.includes(x) : x => letters.includes(x);
             for (let k = 0; k < +(times ?? 1); k++) steps.push(fits);
             i += all.length
         }
