@@ -93,7 +93,7 @@ function startTour(i) {
     keepTake();
     remember();
     // The work is copied, because parts of it, such as the note map, are changed in place.
-    touring = { steps: TOURS[i][2], at: 0, before: present, work: JSON.parse(JSON.stringify(workNow())), view, page, pos, typed: { input: val('input') === raw ? null : val('input'), variants: val('variants') === variantText ? null : val('variants') } };
+    touring = { steps: TOURS[i][2], at: 0, before: present, past: [...past], future: [...future], work: JSON.parse(JSON.stringify(workNow())), view, page, pos, typed: { input: val('input') === raw ? null : val('input'), variants: val('variants') === variantText ? null : val('variants') } };
     $('tourTitle').textContent = TOURS[i][0];
     $('tour').hidden = false;
     document.body.classList.add('touring');
@@ -117,14 +117,15 @@ function onStage(f) {
 // `here` is for what is opened from a panel: it stays the one in front, and the alphabet chosen for it counts.
 const leavingTour = (f, { opened = () => true, here = false } = {}) => function(...a) {
     if (!touring || staged) return f(...a);
-    const first = onStage(() => f(...a));
+    const parts = playedInTour(),
+        first = onStage(() => f(...a));
     if (!opened(first)) return first;
     const type = val('type'),
         toured = tuneToured;
     if (here) {
-        leaveHere();
+        leaveHere(parts);
         $('type').value = type
-    } else leaveTour();
+    } else leaveTour(parts);
     const done = f(...a);
     // A tune made in the tour follows the note map of what is open now.
     if (toured) writeTune();
@@ -160,35 +161,41 @@ function playStep() {
     pos = A;
     play().catch(e => tell(e.message))
 }
-function leaveTour() {
+// The steps of the tour in which the visitor had recorded a part, each as it was last seen.
+function playedInTour() {
+    if (recording) silence();
+    keepTake();
+    remember();
+    const partOf = s => JSON.stringify(JSON.parse(s.text).take),
+        steps = [...past.filter(s => !touring.past.includes(s)), present].map(s => [s, partOf(s)]);
+    return steps.filter(([, x], i) => x !== '[]' && x !== partOf(touring.before) && x !== steps[i + 1]?.[1]).map(([s]) => s)
+}
+// Undo goes back to the steps from before the tour. Of the tour itself it knows only the parts recorded in it.
+function leaveTour(parts = playedInTour()) {
     const { before } = touring;
+    past = [...touring.past, ...parts];
+    future = touring.future;
     touring = null;
     $('tour').hidden = true;
     document.body.classList.remove('touring');
     silence();
-    // Notes recorded over the tour belong to it.
-    keepTake();
     bringBack(before);
     // The visitor's own note map is back, so a tune made in the tour is written again with that one.
     if (tuneToured) {
         tuneToured = false;
         writeTune()
     }
-    remember()
+    standAt(before)
 }
 // The same, with the panel in front left where it is.
-function leaveHere() {
+function leaveHere(parts) {
     const [seen, open] = [view, page];
-    leaveTour();
+    leaveTour(parts);
     setView(seen, false);
     if (VIEW_TABS[seen].includes(open)) tab(open)
 }
 function endTour() {
     if (!touring) return;
-    // A part played over the tour is a step of its own, so Undo can bring it back.
-    silence();
-    keepTake();
-    remember();
     const { view: seen, page: open, pos: at, typed } = touring;
     leaveTour();
     // What was typed but not yet loaded.

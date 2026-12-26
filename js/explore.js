@@ -403,10 +403,13 @@ function news() {
         was = agreed();
     return { changed: was[0] !== letters || was[2] !== beside, readAnew: was[0] !== letters || was[1] !== kind }
 }
+// The mark of an example, or of what a tour or link showed in the Studio, as it was opened. While it still fits,
+// nothing here is the visitor's work, and the Studio must not keep it in place of that.
+let lentMark = null;
 // The Studio reads this once, when it is opened from here.
 function sendToStudio(event) {
     try {
-        sessionStorage.setItem(SENT, JSON.stringify({ text: al.text, title, type: al.kind, reference: al.reference, first: al.first, variants: val('variants'), contig: val('contig'), pos, findings, mark: openMark(), ...news() }))
+        sessionStorage.setItem(SENT, JSON.stringify({ text: al.text, title, type: al.kind, reference: al.reference, first: al.first, variants: val('variants'), contig: val('contig'), pos, findings, mark: openMark(), lent: openMark() === lentMark, ...news() }))
     } catch {
         // The Studio must not open an earlier one in its place.
         forget(SENT);
@@ -487,6 +490,7 @@ function open(data) {
     findings = data.findings ?? [];
     $('reference').replaceChildren(...al.rows.map((r, i) => el('option', i + 1 + '. ' + r.name, { value: i })));
     placeReference(data);
+    lentMark = data.lent ? openMark() : data.lentMark ?? null;
     $('position').max = al.length;
     // Records named in the sequences are linked beside the title, up to eight.
     const records = [...new Set(al.rows.flatMap(r => SS.sourceLinks(r.name).filter(x => x.url).map(x => x.text)))].filter(id => !title.includes(id)).slice(0, 8);
@@ -522,7 +526,7 @@ $('openExample').onclick = async () => {
             if (!r.ok) throw Error(r.status);
             return r.text()
         };
-        openAndSay(x.file ? { ...x, text: await get('.fasta'), variants: await get('.csv') } : x)
+        openAndSay({ ...x, lent: true, ...x.file ? { text: await get('.fasta'), variants: await get('.csv') } : {} })
     } catch {
         say('That example could not be loaded. Check your connection.')
     }
@@ -567,7 +571,7 @@ const NO_ROOM = 'This browser has no room to keep your latest changes here. Save
 function keep() {
     try {
         sessionStorage.setItem(WORK, JSON.stringify({
-            text: al.text, title, type: al.kind, reference: al.reference, first: al.first, variants: val('variants'), contig: val('contig'), pos, findings,
+            text: al.text, title, type: al.kind, reference: al.reference, first: al.first, variants: val('variants'), contig: val('contig'), pos, findings, lentMark,
             settings: Object.fromEntries(SETTINGS.map(id => [id, id === 'stepSound' ? $(id).checked : val(id)]))
         }));
         roomLeft = true
@@ -597,13 +601,13 @@ function begin() {
     }
     if (location.search) history.replaceState(null, '', location.pathname);
     // An example the visitor has set nothing on changes nothing in the Studio either.
-    if (!mine?.text || !open(mine)) open(EXAMPLES[0]) && agree();
+    if (!mine?.text || !open(mine)) open({ ...EXAMPLES[0], lent: true }) && agree();
     if (studio) {
         const s = studio.settings,
-            sent = { text: studio.raw, title: studio.label, type: s.type, reference: +s.ref, first: +s.origin, variants: studio.variantText, contig: s.contig };
+            sent = { text: studio.raw, title: studio.label, type: s.type, reference: +s.ref, first: +s.origin, variants: studio.variantText, contig: s.contig, lent: !!(work.shown || work.fresh) };
         // Coming back with the same alignment keeps the findings made on it.
         if (open(mine?.text === sent.text ? { ...sent, findings: findings.splice(0), pos } : sent)) agree()
-    } else if (EXAMPLES[query.get('lib')] && open(EXAMPLES[query.get('lib')])) agree();
+    } else if (EXAMPLES[query.get('lib')] && open({ ...EXAMPLES[query.get('lib')], lent: true })) agree();
     else if (query.get('from') === 'studio') sayKept('The Studio could not pass its alignment on. It may be too large. Open its file here instead.')
 }
 begin();

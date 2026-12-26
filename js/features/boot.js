@@ -64,8 +64,7 @@ applyState = orAsBefore(applyState);
 if (!restoreWork(openLinkOverWork)) {
     openSampleLink();
     openShareLink();
-    startUndo();
-    untouched = present
+    startUndo({ work: null })
 }
 {
     const tour = Number(ADDRESS.get('tour') ?? 0);

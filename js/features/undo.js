@@ -44,25 +44,50 @@ function showUndo() {
     }
 }
 
+// What is open now, as a step. One in which nothing is the visitor's, such as an example opened by a link, carries
+// `under`: { work } with the work to keep in its place, or null when they had none. Undo brings it back with the
+// step. Every other step is their own work.
+let seen = null;
+function here() {
+    const now = snapshot();
+    return [present, seen].find(s => s && same(s, now)) ?? now
+}
+// Seeing the same thing in the other view changes nothing in it. `seen` is that, until it is a step.
+const setViewBeforeUndo = setView;
+setView = function(...args) {
+    if (!present) return setViewBeforeUndo(...args);
+    const { under } = here(),
+        old = lastKept.projects.has(projectText());
+    setViewBeforeUndo(...args);
+    if (under) seen = { ...snapshot(), under };
+    if (old) lastKept.projects.add(projectText())
+};
+
 function remember() {
     clearTimeout(undoTimer);
     if (!rows.length) return;
-    const state = snapshot();
-    if (present && same(state, present)) return;
+    const state = here();
+    seen = null;
+    if (state === present) return;
     if (present) {
         past.push(present);
         if (past.length > UNDO_LIMIT) past.shift();
         future = []
     }
     present = state;
-    forgetUnder(state);
     showUndo()
 }
 
-function startUndo() {
+function startUndo(under) {
     past = [];
     future = [];
-    present = snapshot();
+    standAt({ under })
+}
+// After a step was brought back. The page may write a value back in its own way, so it is read again.
+function standAt(state) {
+    clearTimeout(undoTimer);
+    seen = null;
+    present = { ...snapshot(), under: state.under };
     showUndo()
 }
 
@@ -139,10 +164,7 @@ function step(from, to, word) {
     }
     from().pop();
     to().push(was);
-    clearTimeout(undoTimer);
-    // The page may write a value back in its own way, so the restored state is read again.
-    present = snapshot();
-    showUndo();
+    standAt(state);
     tell(word + ': ' + what)
 }
 const undo = () => step(() => past, () => future, 'Undone'),
