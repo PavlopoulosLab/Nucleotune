@@ -70,8 +70,8 @@ function limiter(c, from) {
     return from.connect(l).connect(level)
 }
 
-// Puts the chosen effects after `from` and returns the nodes that carry the result.
-function effects(c, from) {
+// Puts the chosen effects after `from` and returns the nodes that carry the result. Waves that run until they are stopped are added to `waving`.
+function effects(c, from, waving = []) {
     const amount = id => num(id) / 100,
         outs = [];
     let end = from;
@@ -113,6 +113,7 @@ function effects(c, from) {
             pan.pan.value = side;
             wave.connect(depth).connect(delay.delayTime);
             wave.start(0);
+            waving.push(wave);
             end.connect(delay).connect(level).connect(pan);
             outs.push(pan)
         }
@@ -146,18 +147,28 @@ function soundTail() {
     return 2 + (num('fxReverb') || sends('reverb') ? ROOMS[val('fxRoom')] : 0) + (num('fxEcho') || sends('echo') ? echoSeconds() * Math.min(12, 1 + (repeats ? Math.log(.01) / Math.log(repeats) : 0)) : 0)
 }
 
-// Fades a performance that lasts `duration` seconds. It begins at second `from`, when the clock says `at`.
-function fade(o, from, at, duration, ends) {
-    let into = num('fadeIn'),
+// Fades a performance that lasts `duration` seconds. At second `from` the clock says `at`. `begins` is false in a later
+// pass of a loop, which does not fade in again. A new call replaces the fade that was set before.
+function fade(o, from, at, duration, ends, begins = true) {
+    let into = begins ? num('fadeIn') : 0,
         out = ends ? num('fadeOut') : 0;
     const g = o.fade.gain,
-        fit = Math.min(1, duration / (into + out || 1));
+        fit = Math.min(1, duration / (into + out || 1)),
+        origin = at - from,
+        was = o.level?.(at);
     into *= fit;
     out *= fit;
-    if (!into && !out) return;
-    g.setValueAtTime(clamp(Math.min(into ? from / into : 1, out ? (duration - from) / out : 1), 0, 1), at);
-    if (from < into) g.linearRampToValueAtTime(1, at + into - from);
-    if (!out) return;
-    if (from < duration - out) g.setValueAtTime(1, at + duration - out - from);
-    g.linearRampToValueAtTime(0, at + duration - from)
+    // How loud the music is when the clock says `t`.
+    const level = o.level = t => clamp(Math.min(into ? (t - origin) / into : 1, out ? (origin + duration - t) / out : 1), 0, 1);
+    if (was !== undefined) {
+        g.cancelScheduledValues(at);
+        g.setValueAtTime(was, at);
+        // A short slope, because a jump would click.
+        at += .02;
+        g.linearRampToValueAtTime(level(at), at)
+    } else if (into || out) g.setValueAtTime(level(at), at);
+    if (at < origin + into) g.linearRampToValueAtTime(1, origin + into);
+    if (!out || at >= origin + duration) return;
+    if (at < origin + duration - out) g.setValueAtTime(1, origin + duration - out);
+    g.linearRampToValueAtTime(0, origin + duration)
 }
