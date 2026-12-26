@@ -170,6 +170,8 @@ async function recordVideo(from) {
     $('videoBox').close();
     $('videoBar').hidden = false;
     recorder.start(1000);
+    // The video begins with the music, not with a count-in.
+    resuming = true;
     await play();
     chain?.an.connect(tap)
 }

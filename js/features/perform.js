@@ -12,7 +12,7 @@ function liveOut() {
     clearTimeout(liveTimer);
     liveTimer = setTimeout(() => {
         if (held.size) return liveOut();
-        liveChain?.vol.disconnect();
+        if (liveChain) drop(liveChain);
         liveChain = null
     }, 6000);
     return liveChain
@@ -31,31 +31,43 @@ function fitKey(p) {
 // Where the listener is in the piece, in columns. What is heard lags a little behind what is sent.
 const columnNow = () => (ctx.currentTime - (ctx.outputLatency || 0) - start) / timing().dt;
 
-async function holdKey(p, v = .8) {
+// `input` is the MIDI keyboard it was played on, if it was one.
+async function holdKey(p, v = .8, input) {
     // The piano belongs to the musician view, and so does a MIDI keyboard.
     if (view !== 'music') return;
     if (held.has(p)) letKey(p);
     const note = $('takeFit').checked ? fitKey(p) : p,
-        entry = { note, v, from: playing && ctx ? columnNow() : null };
+        entry = { note, v, input: input?.id, from: playing && ctx ? columnNow() : null, since: ctx?.currentTime };
     held.set(p, entry);
     await audio();
     // The key may be up again before the browser lets sound start.
     entry.gain = sound(liveOut(), { sound: liveSound(), p: note, l: 6, v, pan: 0 }, ctx.currentTime);
     entry.keep = recording && playing;
+    toInstrument(entry, input);
     light(note, 0, 250);
-    if (!held.has(p)) quiet(entry)
+    // It may also be down again already, as another entry.
+    if (held.get(p) !== entry) quiet(entry)
 }
-function quiet({ gain }) {
+// Played keys go to the connected instrument too, but not back to the one they were played on: it sounds them itself.
+function toInstrument(entry, input) {
+    if (!midiPort || input?.name === midiPort.name) return;
+    const message = SS.midiMessages({ sound: liveSound(), p: entry.note, v: entry.v }, voices, midiChannels);
+    if (!message || !midiSend(message.on.map(bytes => [bytes]))) return;
+    entry.port = midiPort;
+    entry.off = message.off
+}
+function quiet({ gain, port, off }) {
     if (!gain) return;
     gain.cancelScheduledValues(ctx.currentTime);
-    gain.setTargetAtTime(0, ctx.currentTime, .06)
+    gain.setTargetAtTime(0, ctx.currentTime, .06);
+    if (off && port === midiPort) midiSend([[off]])
 }
 function letKey(p) {
     const entry = held.get(p);
     if (!entry) return;
     held.delete(p);
     quiet(entry);
-    if (recording && playing && entry.from !== null) keepNote(entry.note, entry.v, entry.from, columnNow() - entry.from)
+    if (recording && playing && entry.from !== null) keepNote(entry.note, entry.v, entry.from, (ctx.currentTime - entry.since) / timing().dt)
 }
 
 /* the part */
@@ -134,6 +146,9 @@ load = function(src, title) {
 };
 
 /* typed keys: held as long as the key is down */
+// Whether letters pressed on `t` belong to it. A box or a slider has no use for them. A list jumps to an entry with
+// them, but not next to the piano, where they are its keys.
+const takesLetters = t => t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' && !t.closest?.('#piano') || t.tagName === 'INPUT' && !['range', 'checkbox', 'radio', 'button', 'file'].includes(t.type);
 const OCTAVES = 2, // how far the letters move from middle C, down and up
     typedDown = new Map(); // the note each letter started, because the octave may change before it is up
 let typedOctave = 0;
@@ -149,7 +164,7 @@ $('octaveUp').onclick = () => moveOctave(1);
 window.addEventListener('keydown', e => {
     const step = { KeyZ: -1, KeyX: 1 }[e.code];
     if (!TYPED[e.code] && !step || view !== 'music' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-    if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || document.querySelector('dialog[open]')) return;
+    if (takesLetters(e.target) || document.querySelector('dialog[open]')) return;
     e.preventDefault();
     if (step) return moveOctave(step);
     const note = TYPED[e.code] + 12 * typedOctave;
@@ -162,7 +177,8 @@ window.addEventListener('keyup', e => {
     // Two letters can hold one note, when the octave changed between them.
     if (note && ![...typedDown.values()].includes(note)) letKey(note)
 });
-window.addEventListener('blur', () => {
+// Leaving the page as well, or a connected instrument would go on sounding.
+for (const type of ['blur', 'pagehide']) window.addEventListener(type, () => {
     typedDown.clear();
     [...held.keys()].forEach(letKey)
 });
@@ -186,20 +202,22 @@ for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type,
 /* a MIDI keyboard */
 // Which keyboard holds which key, because one that is pulled out never says that its keys are up.
 const midiHeld = new Map();
-function hearMidi({ data }, from) {
+function hearMidi({ data }, input) {
     const [status, p, strength] = data,
         kind = status & 0xf0;
     if (kind === 0x90 && strength) {
-        midiHeld.set(p, from);
-        holdKey(p, Math.max(.15, strength / 127))
-    } else if (kind === 0x80 || kind === 0x90) {
+        // Some ports return what is sent to them. A key that is already down is not played a second time.
+        if ([...held.values()].some(h => h.off && h.note === p && h.input !== input.id)) return;
+        midiHeld.set(p, input.id);
+        holdKey(p, Math.max(.15, strength / 127), input)
+    } else if ((kind === 0x80 || kind === 0x90) && midiHeld.get(p) === input.id) {
         midiHeld.delete(p);
         letKey(p)
     }
 }
 function listMidiInputs() {
     const inputs = [...midiAccess.inputs.values()];
-    for (const i of inputs) i.onmidimessage = e => hearMidi(e, i.id);
+    for (const i of inputs) i.onmidimessage = e => hearMidi(e, i);
     for (const [p, from] of midiHeld)
         if (!inputs.some(i => i.id === from)) {
             midiHeld.delete(p);

@@ -52,26 +52,13 @@ function light(p, delay, length) {
     after(delay + length, () => key.classList.remove('lit'))
 }
 
+// A press without an end, so the key goes up again by itself.
 async function playKey(p) {
-    await audio();
-    if ($('takeFit').checked) p = fitKey(p);
-    if (recording && playing) keepNote(p, .8, columnNow(), .6 / timing().dt);
-    const out = routing(ctx),
-        note = {
-            sound: liveSound(),
-            p,
-            l: .6,
-            v: .9,
-            pan: 0
-        };
-    if (playNoteOutOfBand(note)) sound(out, note, ctx.currentTime);
-    light(p, 0, 320);
-    setTimeout(() => out.vol.disconnect(), 2600)
-}
-
-// Sends a played key to MIDI outputs too. Returns false when the built-in synth is muted.
-function playNoteOutOfBand(note) {
-    return typeof sendMidi === 'function' ? sendMidi(note, ctx.currentTime) !== false : true
+    await holdKey(p);
+    const entry = held.get(p);
+    setTimeout(() => {
+        if (held.get(p) === entry) letKey(p)
+    }, 600)
 }
 
 noteListeners.push((e, at) => {

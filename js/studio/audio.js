@@ -48,7 +48,8 @@ function routing(c, master = true, dry = false) {
         comp = master ? c.createDynamicsCompressor() : c.createGain(),
         vol = c.createGain(),
         fade = c.createGain(),
-        an = c.createAnalyser();
+        an = c.createAnalyser(),
+        waving = [];
     hp.type = 'highpass';
     lp.type = 'lowpass';
     hp.Q.value = lp.Q.value = -3;
@@ -61,7 +62,7 @@ function routing(c, master = true, dry = false) {
     an.fftSize = 4096;
     bus.connect(hp);
     hp.connect(lp);
-    for (const out of dry ? [lp] : effects(c, lp)) out.connect(comp);
+    for (const out of dry ? [lp] : effects(c, lp, waving)) out.connect(comp);
     (master && !dry ? limiter(c, comp) : comp).connect(vol).connect(fade).connect(an).connect(c.destination);
     let o = {
         bus,
@@ -74,10 +75,19 @@ function routing(c, master = true, dry = false) {
         cache: new Map(),
         waves: new Map(),
         strips: new Map(),
+        waving,
         limited: limited()
     };
     filter(o);
     return o
+}
+
+// Ends a sound path. The browser goes on computing whatever feeds a meter, and waves that nobody stops.
+function drop(o) {
+    o.vol.disconnect();
+    o.an.disconnect();
+    for (const s of o.strips.values()) s.end.disconnect();
+    for (const wave of o.waving) wave.stop()
 }
 
 function filter(o = chain) {
@@ -171,7 +181,7 @@ const place = () => ringing ? A : pos;
 
 function silence() {
     if (chain) {
-        chain.vol.disconnect();
+        drop(chain);
         chain = null
     }
     restMeters();
@@ -212,10 +222,29 @@ async function audition(x) {
         pan: 0,
         bright: kind === 'Protein' ? brightness(x) : undefined
     }, ctx.currentTime);
-    setTimeout(() => o.vol.disconnect(), 1500)
+    setTimeout(() => drop(o), 1500)
 }
 // Set just before playback starts again by itself, after a jump or a change of settings.
 let resuming = false;
+// While the position is dragged, the sound starts again at once for the first jump and then no more often than this.
+const JUMP_MS = 150;
+let jumping = null,
+    // The position has moved on, and the sound has yet to follow.
+    behind = false;
+function jumpSound() {
+    if (jumping) {
+        behind = true;
+        // The pictures that read the clock are there already.
+        start = ctx.currentTime - plan[pos - A].t;
+        return
+    }
+    resuming = true;
+    play().catch(e => tell(e.message));
+    jumping = setTimeout(() => {
+        jumping = null;
+        if (behind && playing) jumpSound()
+    }, JUMP_MS)
+}
 // Beats between two times, for the click track. The first beat of a bar is louder.
 function clicks(from, to, at) {
     const { dt, ticks, n } = timing(),
@@ -229,16 +258,16 @@ async function play() {
     if (!plan.length) return;
     await audio();
     silence();
+    behind = false;
     chain = routing(ctx);
     playing = true;
     $('play').textContent = 'Ⅱ Pause';
     let cursor = pos - A;
-    start = ctx.currentTime + .06 - plan[cursor].t;
     const { dt, ticks } = timing(),
         duration = plan.length * dt,
-        wait = count * ticks * dt,
-        // After a fade nothing is left to ring out.
-        faded = !$('loop').checked && num('fadeOut') > 0;
+        wait = count * ticks * dt;
+    // Clicks and your own notes do not swing, so they may stand before the other notes of their column.
+    start = ctx.currentTime + .06 - Math.min(wait || clicking() ? cursor * dt : plan[cursor].t, ...plan[cursor].a.filter(e => e.src === 'You').map(e => e.at));
     if (wait) {
         // The clicks end where the music begins, so they start on the same beat of the bar.
         const beat = Math.floor(cursor * dt / wait) * wait;
@@ -248,9 +277,16 @@ async function play() {
     fade(chain, cursor * dt, start + cursor * dt, duration, !$('loop').checked);
     // When the pass began whose notes are being set. With Loop on it runs ahead of `start`, the pass that is heard.
     let origin = start;
+    const first = start,
+        begins = start + cursor * dt;
+    // Switching Loop on or off changes which pass is the last, and so whether this one fades out.
+    chain.fadeAgain = () => {
+        const at = Math.max(ctx.currentTime, begins);
+        fade(chain, at - origin, at, duration, !$('loop').checked, origin === first)
+    };
 
     function tick() {
-        if (!playing) return;
+        if (!playing || behind) return;
         let t = ctx.currentTime - start;
         while (t >= duration && start < origin) {
             start += duration;
@@ -266,14 +302,15 @@ async function play() {
                 cursor = 0;
                 pos = A;
                 t = ctx.currentTime - start
-            } else if (t > duration + (faded ? 1 : soundTail() - 1)) {
-                // soundTail counts two seconds without effects. Here one is enough.
+            } else if (t > duration + (num('fadeOut') ? 1 : soundTail() - 1)) {
+                // After a fade nothing is left to ring out. soundTail counts two seconds without effects. Here one is enough.
                 stop();
                 return
             } else ringing = true
         }
         for (const soon = ctx.currentTime + .13;;) {
-            while (cursor < plan.length && origin + plan[cursor].t < soon) {
+            // A column is sent by its time without swing, because your own notes and the clicks stand there.
+            while (cursor < plan.length && origin + cursor * dt < soon) {
                 for (let e of plan[cursor].a)
                     if (origin + e.at >= ctx.currentTime - .05) playNote(e, Math.max(ctx.currentTime, origin + e.at));
                 if (clicking()) clicks(cursor * dt, (cursor + 1) * dt, origin);
@@ -314,10 +351,7 @@ function seek(i) {
     }
     ringing = false;
     pos = clamp(i, A, B);
-    if (playing) {
-        resuming = true;
-        play()
-    }
+    if (playing) jumpSound();
     draw()
 }
 
@@ -342,3 +376,4 @@ function refresh() {
         play()
     }
 }
+$('loop').onchange = () => chain?.fadeAgain?.();

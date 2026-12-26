@@ -1,20 +1,26 @@
 'use strict';
 // Written music: shows and saves what plays as a real score.
 const BAND = ['Harmony', 'Bass', 'Kit', 'Marker', 'Reference', 'You'];
-const scorePart = e => /^Row /.test(e.src) || BAND.includes(e.src) ? e.src : e.sound;
+// The part a note belongs to: a row, a band player, or an instrument for the modes that make one line from all rows.
+const LINES = ['Consensus', 'Entropy', 'Imported SNVs'],
+    scorePart = e => BAND.includes(e.src) ? e.src : typeof e.ch === 'number' && !LINES.includes(e.src) ? 'Row ' + (e.ch + 1) : e.sound;
 
 function scoreData() {
     const { ticks, n, d, dt } = timing(),
         parts = new Map(),
         minor = scales[val('scale')].includes(3) && !scales[val('scale')].includes(4);
     for (const e of events()) {
-        const id = scorePart(e) + (e.sound === 'Drums' ? ' drums' : '');
+        const row = /^Row (\d+)/.exec(scorePart(e))?.[1],
+            // A row may play several instruments, as its reading frames and stop codons do. Each has a staff.
+            other = row && e.sound !== rows[row - 1].sound,
+            id = scorePart(e) + (other ? ' ' + e.sound : e.sound === 'Drums' ? ' drums' : '');
         if (!parts.has(id)) {
-            const row = /^Row (\d+)/.exec(e.src)?.[1];
-            parts.set(id, { row: row ? +row : 1e3 + parts.size, name: row ? row + ' ' + rows[row - 1].name.replace(/^(?:sp|tr)\|[^|]*\|(\S+).*/, '$1') : BAND.includes(e.src) ? e.src : e.sound, instrument: e.sound, program: voices[e.sound], drums: e.sound === 'Drums', notes: [] })
+            parts.set(id, { row: row ? +row : 1e3 + parts.size, name: row ? row + ' ' + rows[row - 1].name.replace(/^(?:sp|tr)\|[^|]*\|(\S+).*/, '$1') + (other ? ', ' + e.sound.toLowerCase() : '') : BAND.includes(e.src) ? e.src : e.sound, instrument: e.sound, program: voices[e.sound], drums: e.sound === 'Drums', notes: [] })
         }
-        const columns = e.l / dt;
-        parts.get(id).notes.push({ at: e.i - A, length: Math.max(1, Math.round(columns)), p: e.p, short: e.sound !== 'Drums' && columns < .5 })
+        const columns = e.l / dt,
+            // A key is often pressed just before the column it is meant for.
+            at = e.src === 'You' ? Math.min(plan.length - 1, Math.round(e.at / dt)) : e.i - A;
+        parts.get(id).notes.push({ at, length: Math.max(1, Math.round(columns)), p: e.p, short: e.sound !== 'Drums' && columns < .5 })
     }
     return {
         title: label,
