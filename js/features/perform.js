@@ -1,6 +1,6 @@
 'use strict';
 // Playing along: keys, a MIDI keyboard, and a part of your own that becomes notes of the piece.
-$('takeSound').innerHTML = opts(['Same as the first row', ...instruments.slice(0, -1)]);
+$('takeSound').innerHTML = opts(['Same as the first row']) + instrumentOptions(instruments.slice(0, -1));
 let recording = false;
 const held = new Map();
 let liveChain = null,
@@ -39,7 +39,7 @@ async function holdKey(p, v = .8, input) {
     const note = $('takeFit').checked ? fitKey(p) : p,
         entry = { note, v, input: input?.id, from: playing && ctx ? columnNow() : null, since: ctx?.currentTime };
     held.set(p, entry);
-    await audio();
+    await audio([{ sound: liveSound() }]);
     // The key may be up again before the browser lets sound start.
     entry.gain = sound(liveOut(), { sound: liveSound(), p: note, l: 6, v, pan: 0 }, ctx.currentTime);
     entry.keep = recording && playing;

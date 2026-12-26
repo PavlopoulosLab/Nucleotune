@@ -8,6 +8,8 @@ const LINES = ['Consensus', 'Entropy', 'Imported SNVs'],
 function scoreData() {
     const { ticks, n, d, dt } = timing(),
         parts = new Map(),
+        rhythm = val('mode') === 'Arranged' && RHYTHMS[val('beat')],
+        grouped = rhythm?.groups && rhythm.groups.reduce((a, x) => a + x) === n * 4 / d * rhythm.steps,
         minor = scales[val('scale')].includes(3) && !scales[val('scale')].includes(4);
     for (const e of events()) {
         const row = /^Row (\d+)/.exec(scorePart(e))?.[1],
@@ -29,6 +31,8 @@ function scoreData() {
         unit: d,
         perBar: ticks,
         columns: plan.length,
+        kit: KIT_NOTES[val('sound2')],
+        ...grouped ? { groups: rhythm.groups.map(x => x / rhythm.steps) } : {},
         flats: (minor ? ['D', 'G', 'C', 'F', 'A#', 'D#'] : ['F', 'A#', 'D#', 'G#']).includes(val('key')),
         parts: [...parts.values()].sort((a, b) => a.row - b.row)
     }

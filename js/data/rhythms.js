@@ -1,0 +1,110 @@
+'use strict';
+// The styles that came after the first fifteen, and the rhythms of their bands, described as data. js/studio/rhythm.js plays them.
+// Name, rhythm, beats per minute, key, palette, chords, an instrument for each role, what it is like, and what differs from the usual settings.
+// Only settings that every style sets belong here (presetValues in js/studio/model.js), or they would stay on in the next style.
+const SIXTEENTHS = { step: 'Sixteenth note', form: 'Full ensemble' };
+const MORE_STYLES = [
+    ['Loud garage', 'Rock', 128, 'E', 'Minor pentatonic', '1645', 'Electric guitar|Organ|Electric guitar|Bass|Harmonica|Piano', 'Overdriven guitars, a bass in steady eighths and a hard backbeat.', { sound2: 'Rock kit', back0: 42 }],
+    ['Corner strut', 'Funk', 96, 'E', 'Dorian', '1415', 'Sax|Trumpet|Clean guitar|Bass|Organ|Clean guitar', 'Short guitar chords and a bass full of gaps around a heavy first beat.', { ...SIXTEENTHS, density: 62, sustain: 70, swing: 12, sound2: 'Rock kit' }],
+    ['Glitter floor', 'Disco', 118, 'A', 'Minor', '1645', 'Violin|Brass|Rhodes|Bass|Pizzicato strings|Clean guitar', 'Four kicks to the bar, open hats between them and a bass that jumps in octaves.', { sound2: 'Rock kit' }],
+    ['Concrete basement', 'Techno', 132, 'C', 'Minor pentatonic', '1111', 'Synth|Marimba|Synth|Deep bass|Bells|Organ', 'One chord, a relentless kick and a bass on every offbeat.', { sound2: '808 kit', human: 0, back0: 40 }],
+    ['Rooftop cipher', 'Hip-hop', 88, 'D', 'Minor pentatonic', '1415', 'Flute|Vibraphone|Rhodes|Deep bass|Piano|Choir', 'A laid-back beat with a deep kick, a dry clap and plenty of space.', { ...SIXTEENTHS, density: 52, swing: 24, sound2: '808 kit' }],
+    ['Tiny pixels', 'Chiptune', 144, 'C', 'Major', '1564', '8-bit lead|Music box|8-bit lead|Synth|8-bit lead|Xylophone', 'Chords broken into quick single notes, as early game computers played them.', { human: 0, sound2: '8-bit kit', back0: 40 }],
+    ['Hot pavement', 'Salsa', 184, 'G', 'Major', '1451', 'Trumpet|Flute|Piano|Bass|Brass|Vibraphone', 'A piano montuno and a bass that arrives early, held together by the son clave.', { sound2: 'Latin percussion' }],
+    ['Feathers and drums', 'Samba', 100, 'D', 'Major', '1625', 'Flute|Guitar|Guitar|Bass|Brass|Kalimba', 'Two beats to a bar, a low drum on the second and shakers that never rest.', { ...SIXTEENTHS, meter: '2/4', density: 66, sound2: 'Latin percussion' }],
+    ['Red curtain', 'Tango', 122, 'D', 'Harmonic minor', '1451', 'Accordion|Violin|Piano|Bass|Cello|Clarinet', 'An accordion over clipped piano chords and the uneven step of a habanera bass.', { sustain: 72, form: 'Trade phrases', sound2: 'Soft brushes', back2: 34 }],
+    ['Front porch', 'Country', 112, 'G', 'Major pentatonic', '1451', 'Harmonica|Banjo|Guitar|Bass|Violin|Piano', 'A bass note, then a strummed chord, with brushes rolling along like a train.', { sound2: 'Soft brushes' }],
+    ['Slow horizon', 'Cinematic', 76, 'D', 'Minor', '1645', 'French horn|Violin|Choir|Cello|Oboe|Celesta', 'Long chords, a patient cello and a few low drum hits far away.', { sustain: 130, fxEcho: 30, sound2: 'Rock kit', back2: 46 }],
+    ['Harbor tavern', 'Zeibekiko', 60, 'D', 'Harmonic minor', '1451', 'Bouzouki|Clarinet|Guitar|Bass|Accordion|Violin', 'The slow Greek solo dance: nine beats to a bar, counted 2 + 2 + 2 + 3.', { ...SIXTEENTHS, meter: '9/8', density: 72, sound2: 'Hand percussion' }]
+];
+
+// `steps` in a quarter note. A bar is a run of steps, and | begins the next bar of a pattern that takes several.
+// A pattern starts again with every bar, so it is cut short in a shorter meter and goes round in a longer one.
+//   .  rest        -  the note before goes on
+// chords  x the whole chord, X louder, o softer, p without its third, 1 2 3 one note of it, 4 its first note an octave up. `up` moves them, in octaves
+// bass    1 3 5 notes of the chord, 8 the octave, n the first note of the next chord
+// drums   X loud, x plain, o soft, by General MIDI number. `opens` is a drum that opens each phrase
+// groups  where beams begin, when a bar has just as many steps
+const RHYTHMS = {
+    Rock: {
+        steps: 2,
+        chords: 'p-pppp-p',
+        bass: '11111115',
+        drums: { 36: 'X..xX...|X..xXx..', 38: '..X...X.', 42: 'xoxoxoxo' },
+        opens: 49
+    },
+    Funk: {
+        steps: 4,
+        chords: '...x..x....x..x.|...x..x...x..x.x',
+        bass: '1..1..8...5.1.81|1..1..8...3.5.5.',
+        drums: { 36: 'X..x......x..x..|X..x..x...x.....', 38: '....X..o.o..X..o', 42: 'xoxoxoxoxoxox.xo', 46: '.............x..' },
+        opens: 49
+    },
+    Disco: {
+        steps: 2,
+        chords: '.x.x.xx.',
+        bass: '18181818',
+        drums: { 36: 'X.X.X.X.', 38: '..X...X.', 42: 'o.o.o.o.', 46: '.x.x.x.x' },
+        opens: 49
+    },
+    Techno: {
+        steps: 2,
+        chords: '...x..x.|.x..x...',
+        bass: '.1.1.1.1|.1.1.1.8',
+        drums: { 36: 'X.X.X.X.', 38: '..x...x.', 42: 'oooooooo', 46: '.x.x.x.x', 37: '.....o..|...o..o.' }
+    },
+    'Hip-hop': {
+        steps: 4,
+        chords: 'x-----....x-....|x-----..........',
+        bass: '1--..1....1-....|1--..1....5-..1.',
+        drums: { 36: 'X.....x...X.....|X.....x..xX.....', 38: '....X.......X...', 42: 'x.o.x.o.x.ooo.x.|x.o.x.ooo.x.o.x.' }
+    },
+    Chiptune: {
+        steps: 2,
+        up: 1,
+        chords: '12341234|43214321',
+        bass: '11811181',
+        drums: { 36: 'X...X.x.', 38: '..X...X.', 42: 'xoxoxoxo' }
+    },
+    // The clave starts with its side of three strokes.
+    Salsa: {
+        steps: 2,
+        up: 1,
+        chords: '.x3x.x3x|x.xx.x3x',
+        bass: '...5--n-',
+        drums: { 37: 'x..x..x.|..x.x...', 38: '..x.....', 45: '......xx', 36: '........|...x....', 42: 'xoxoxoxo', 53: 'x.o.x.oo|x.o.xo.o' }
+    },
+    Samba: {
+        steps: 4,
+        chords: 'x..x.x..|x.x..x.x',
+        bass: '1--55--1',
+        drums: { 36: 'o...X...', 37: 'x.x.xx.x|.x.x.xx.', 42: 'XooxXoox', 53: 'x..o..x.|o..x.o..', 45: '......oo|........' }
+    },
+    // The step of the habanera: a dotted quarter, an eighth and two quarters.
+    Tango: {
+        steps: 2,
+        chords: 'x.x.x.x.|.x-.x.x.',
+        bass: '1--58-5-',
+        drums: { 36: 'x..ox.o.', 38: '........|......oo' }
+    },
+    Country: {
+        steps: 2,
+        chords: '..x...x.|..x..ox.',
+        bass: '1-..5-..',
+        drums: { 36: 'x...x...', 38: 'ooXoooXo|ooXoooXx' }
+    },
+    Cinematic: {
+        steps: 2,
+        chords: 'x-------',
+        bass: '1---1-5-',
+        drums: { 36: 'X.......|x.......', 45: '........|....o.xX' }
+    },
+    // The bass marks two, two, two and three eighths, and the chords answer in between.
+    Zeibekiko: {
+        steps: 4,
+        chords: '..xo..x...xo..x.x.',
+        bass: '1-..5-..1-..5-..8-',
+        drums: { 36: 'X...x...x...X.....', 37: '..xo..x...xo..x.x.', 42: 'o.o.o.o.o.o.o.o.o.' },
+        groups: [4, 4, 4, 6]
+    }
+};

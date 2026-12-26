@@ -222,7 +222,7 @@ function midiBytes() {
             key = id + '|' + e.sound,
             on = Math.round(e.at * unit);
         if (!parts.has(key)) parts.set(key, { title: partTitle(id, e.sound), sound: e.sound, notes: [] });
-        parts.get(key).notes.push({ on, off: Math.max(on + 1, Math.round((e.at + e.l) * unit)), p: e.p, v: clamp(Math.round(e.v * 110), 1, 127) })
+        parts.get(key).notes.push({ on, off: Math.max(on + 1, Math.round((e.at + e.l) * unit)), p: midiNote(e), v: clamp(Math.round(e.v * 110), 1, 127) })
     }
     const tracks = [...parts.values()];
     shareChannels(tracks);

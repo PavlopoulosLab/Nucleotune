@@ -187,6 +187,7 @@ const REF_EVERY = { Nothing: 0, 'Every bar': -1, 'Every 4 columns': 4, 'Every co
         Synth: 80,
         'Steel pan': 114,
         Vibraphone: 11,
+        ...MORE_VOICES,
         Drums: 0
     },
     instruments = Object.keys(voices);
@@ -205,10 +206,11 @@ const styles = [
     ['First light', 'Pop', 110, 'C', 'Major', '1564', 'Piano|Clean guitar|Pad|Bass|Bells|Violin', 'A familiar four-chord loop with a clear chorus.'],
     ['Chamber voices', 'Chamber', 84, 'E', 'Harmonic minor', '1451', 'Violin|Flute|Harp|Cello|Clarinet|Choir', 'A small acoustic group without a drum kit.'],
     ['Pulse study', 'Straight', 90, 'C', 'Chromatic', '1111', 'Piano|Marimba|Flute|Vibraphone|Guitar|Rhodes', 'Direct letter mapping with no backing band. Compare rows or isolate a sequence.'],
-    ['Spot differences', 'Straight', 84, 'C', 'Major pentatonic', '1111', 'Marimba|Bells|Guitar|Flute|Piano|Rhodes', 'Only letters different from the selected reference trigger notes.']
+    ['Spot differences', 'Straight', 84, 'C', 'Major pentatonic', '1111', 'Marimba|Bells|Guitar|Flute|Piano|Rhodes', 'Only letters different from the selected reference trigger notes.'],
+    ...MORE_STYLES
 ];
 // The menu says what each style is. Its value stays the name, which links and sessions carry.
-const MOODS = { Ambient: 'calm ambient', House: 'dance, house', Swing: 'jazz, swing' };
+const MOODS = { Ambient: 'calm ambient', House: 'dance, house', Swing: 'jazz, swing', Zeibekiko: 'Greek zeibekiko, 9/8' };
 $('style').innerHTML = styles.map(([name, genre, bpm]) => '<option value="' + esc(name) + '">' + esc(name + ' (' + (MOODS[genre] ?? genre.toLowerCase()) + ', ' + bpm + ' BPM)') + '</option>').join('');
 
 // The label names its control outright, because <output> can be labeled too and comes first. The slider says its own value.

@@ -11,12 +11,13 @@
         DRUMS = { 36: ['F', 4, 'Bass drum'], 37: ['C', 5, 'Side stick', 'x'], 38: ['C', 5, 'Snare'], 42: ['G', 5, 'Closed hi-hat', 'x'], 45: ['A', 4, 'Low tom'], 46: ['G', 5, 'Open hi-hat', 'x'], 49: ['A', 5, 'Crash cymbal', 'x'], 52: ['B', 5, 'Chinese cymbal', 'x'], 53: ['F', 5, 'Ride bell', 'x'] },
         esc = s => String(s).replace(/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD]/g, '').replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[x]);
 
-    // Splits a stretch of time into lengths that have a written form, showing the beats.
-    function split(from, to, beat, triplets) {
+    // Splits a stretch of time into lengths that have a written form, showing the beats. Beats are of one length, or begin at `starts`.
+    function split(from, to, beat, triplets, starts) {
         const out = [];
         while (from < to) {
-            const inBeat = from % beat,
-                room = inBeat ? Math.min(to, from - inBeat + beat) - from : to - from,
+            const inBeat = starts ? from - starts.findLast(x => x <= from) : from % beat,
+                ends = starts ? starts.find(x => x > from) ?? to : from - inBeat + beat,
+                room = inBeat ? Math.min(to, ends) - from : to - from,
                 [length, type, dots, triplet] = VALUES.find(([n, , , t]) => n <= room && (!t || triplets || room % 3));
             out.push({ from, length, type, dots, triplet });
             from += length
@@ -45,6 +46,8 @@
         const { beats, unit, columns, perBar, parts } = score,
             bar = DIVISIONS * 4 * beats / unit,
             beat = unit === 8 && beats % 3 === 0 ? DIVISIONS * 1.5 : unit === 8 ? DIVISIONS / 2 : DIVISIONS,
+            // Uneven groups, such as 2 + 2 + 2 + 3 eighths, given in quarter notes.
+            groupStarts = score.groups?.map((_, i, all) => all.slice(0, i).reduce((a, x) => a + x, 0) * DIVISIONS),
             triplets = perBar % 3 === 0 && bar / perBar % 3 !== 0,
             at = column => Math.round(column * bar / perBar),
             bars = Math.max(1, Math.ceil(columns / perBar)),
@@ -70,7 +73,7 @@
                 for (let a = from; a < to;) {
                     const stop = Math.min(to, (Math.floor(a / bar) + 1) * bar),
                         shift = Math.floor(a / bar) * bar;
-                    for (const p of split(a - shift, stop - shift, beat, triplets)) pieces.push([p, shift / bar]);
+                    for (const p of split(a - shift, stop - shift, beat, triplets, groupStarts)) pieces.push([p, shift / bar]);
                     a = stop
                 }
                 pieces.forEach(([piece, m], i) => measures[m].push({ ...piece, chord: notes, tieIn: !!chord && i > 0 && !part.drums, tieOut: !!chord && i < pieces.length - 1 && !part.drums, short: short && pieces.length === 1 }))
@@ -86,22 +89,24 @@
             if (now < end) write(now, end, null);
             return { ...part, measures, clef: part.drums ? 'drums' : average < 57 ? 'F' : 'G' }
         };
-        return { ...score, flats: !!score.flats, bar, beat, bars, parts: parts.map(lay) }
+        return { ...score, flats: !!score.flats, bar, beat, starts: groupStarts, bars, parts: parts.map(lay) }
     };
 
     SS.musicXml = score => {
-        const { title, tempo, beats, unit, parts, flats } = score.bars ? score : SS.scorePlan(score);
+        const { title, tempo, beats, unit, parts, flats, kit, groups } = score.bars ? score : SS.scorePlan(score);
+        // Uneven groups are written as a sum, 2+2+2+3, so that a notation program beams them in the same way.
+        const sum = groups?.map(x => x * unit / 4).join('+') ?? beats;
         const partXml = (part, k) => {
             const measures = part.measures.map(pieces => pieces.flatMap(piece => piece.chord ? piece.chord.map((n, j) => noteXml(piece, n, { part: { ...part, flats }, k, chord: j > 0, tieIn: piece.tieIn, tieOut: piece.tieOut, short: piece.short && j === 0 })) : [noteXml(piece, null, { part, k })]));
             const clef = part.drums ? '<sign>percussion</sign>' : part.clef === 'F' ? '<sign>F</sign><line>4</line>' : '<sign>G</sign><line>2</line>',
-                first = `<attributes><divisions>${DIVISIONS}</divisions><key><fifths>0</fifths></key><time><beats>${beats}</beats><beat-type>${unit}</beat-type></time><clef>${clef}</clef></attributes>` +
+                first = `<attributes><divisions>${DIVISIONS}</divisions><key><fifths>0</fifths></key><time><beats>${sum}</beats><beat-type>${unit}</beat-type></time><clef>${clef}</clef></attributes>` +
                 (k === 1 ? `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${tempo}</per-minute></metronome></direction-type><sound tempo="${tempo}"/></direction>` : '');
             return `<part id="P${k}">\n` + measures.map((notes, m) => `<measure number="${m + 1}">${m ? '' : first}${notes.join('')}</measure>`).join('\n') + '\n</part>'
         };
         let channel = 0;
         const list = parts.map((part, i) => {
             const k = i + 1;
-            if (part.drums) return `<score-part id="P${k}"><part-name>${esc(part.name)}</part-name>` + Object.entries(DRUMS).map(([p, d]) => `<score-instrument id="P${k}-I${p}"><instrument-name>${d[2]}</instrument-name></score-instrument>`).join('') + Object.keys(DRUMS).map(p => `<midi-instrument id="P${k}-I${p}"><midi-channel>10</midi-channel><midi-unpitched>${+p + 1}</midi-unpitched></midi-instrument>`).join('') + '</score-part>';
+            if (part.drums) return `<score-part id="P${k}"><part-name>${esc(part.name)}</part-name>` + Object.entries(DRUMS).map(([p, d]) => `<score-instrument id="P${k}-I${p}"><instrument-name>${kit?.[p]?.[1] ?? d[2]}</instrument-name></score-instrument>`).join('') + Object.keys(DRUMS).map(p => `<midi-instrument id="P${k}-I${p}"><midi-channel>10</midi-channel><midi-unpitched>${(kit?.[p]?.[0] ?? +p) + 1}</midi-unpitched></midi-instrument>`).join('') + '</score-part>';
             // Channel 10 belongs to the drums.
             const ch = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16][channel++ % 15];
             return `<score-part id="P${k}"><part-name>${esc(part.name)}</part-name><score-instrument id="P${k}-I1"><instrument-name>${esc(part.instrument ?? part.name)}</instrument-name></score-instrument><midi-instrument id="P${k}-I1"><midi-channel>${ch}</midi-channel><midi-program>${(part.program ?? 0) + 1}</midi-program></midi-instrument></score-part>`

@@ -29,7 +29,7 @@ function midiSend(list) {
 // Returns false when the listener asked for the built-in synth to stay quiet.
 function sendMidi(event, at) {
     if (!midiPort) return;
-    const message = SS.midiMessages(event, voices, midiChannels);
+    const message = SS.midiMessages({ ...event, p: midiNote(event) }, voices, midiChannels);
     if (!message) return;
     const when = performance.now() + Math.max(0, at - ctx.currentTime) * 1000;
     if (!midiSend([...message.on.map(bytes => [bytes, when]), [message.off, when + event.l * 1000]])) return;

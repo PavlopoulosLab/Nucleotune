@@ -110,11 +110,12 @@
             });
         // Short notes within a beat share a beam.
         const unit = Math.max(plan.beat, 24),
+            groupOf = x => plan.starts ? plan.starts.findLast(s => s <= x) : Math.floor(x / unit),
             groups = [];
         let group = null;
         for (const p of out) {
             const joins = p.notes && FLAGS[p.type];
-            if (joins && group && Math.floor(group[0].from / unit) === Math.floor(p.from / unit)) group.push(p);
+            if (joins && group && groupOf(group[0].from) === groupOf(p.from)) group.push(p);
             else group = joins ? [p] : null;
             if (group?.length === 1) groups.push(group)
         }

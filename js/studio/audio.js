@@ -99,6 +99,9 @@ function filter(o = chain) {
 }
 
 function sound(o, e, at) {
+    // The later instruments and kits are played in synth.js.
+    if (Object.hasOwn(PATCHES, e.sound)) return playPatch(o, e, at);
+    if (e.sound === 'Drums' && Object.hasOwn(MORE_KITS, val('sound2'))) return playDrum(o, e, at);
     let {
         c,
         cache,
@@ -206,8 +209,11 @@ function stop() {
     pos = A;
     if (cols.length) draw()
 }
-async function audio() {
+// `notes` are those about to be played.
+async function audio(notes = []) {
     ctx ??= new AudioContext();
+    // Before the wait, because the clock is read after it.
+    prepareSounds(ctx, notes);
     await ctx.resume()
 }
 async function audition(x) {
@@ -256,7 +262,7 @@ async function play() {
     const count = resuming ? 0 : ['Off', '1 bar', '2 bars'].indexOf(view === 'music' ? val('countIn') : 'Off');
     resuming = false;
     if (!plan.length) return;
-    await audio();
+    await audio(events());
     silence();
     behind = false;
     chain = routing(ctx);
