@@ -6,6 +6,9 @@ function instrumentOptions(offered, chosen) {
         .map(([group, all]) => '<optgroup label="' + group + '">' + all.map(x => '<option' + (x === chosen ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</optgroup>').join('')
 }
 
+// The note a MIDI instrument is asked for. Some kits have drums of their own.
+const midiNote = e => e.sound === 'Drums' ? KIT_NOTES[val('sound2')]?.[e.p]?.[0] ?? e.p : e.p;
+
 // Sounds that are computed once and kept, for every later play too.
 const baked = new Map();
 function bake(key, make) {
@@ -36,9 +39,24 @@ function between(d, rate, from, to) {
     }
     return d
 }
-const loudest = d => d.reduce((m, x) => Math.max(m, Math.abs(x)), 1e-9),
-    // Two seconds of it, the same every time.
-    NOISE = () => bake('noise', () => Float32Array.from({ length: 88200 }, (_, i) => 2 * rnd(i + 59) - 1));
+// Plain loops, because these run over whole sounds while somebody waits for the first note.
+function samples(length, f) {
+    const d = new Float32Array(length);
+    for (let i = 0; i < length; i++) d[i] = f(i);
+    return d
+}
+function loudest(d) {
+    let top = 1e-9;
+    for (let i = 0; i < d.length; i++) top = Math.max(top, Math.abs(d[i]));
+    return top
+}
+function power(d) {
+    let sum = 0;
+    for (let i = 0; i < d.length; i++) sum += d[i] * d[i];
+    return sum / d.length
+}
+// Two seconds of it, the same every time.
+const NOISE = () => bake('noise', () => samples(88200, i => 2 * rnd(i + 59) - 1));
 
 /* pitched instruments */
 const BREATH = 1.2, // seconds of noise that go round while a note is blown
@@ -51,8 +69,9 @@ function noiseOf(c, name, x) {
             round = x.stay ? Math.round(BREATH * rate) : 0,
             mix = Math.round(.1 * rate) * !!x.stay,
             width = 2 ** (1 / x.q),
-            raw = between(Float32Array.from({ length: head + round + mix }, (_, i) => NOISE()[i % 88200]), rate, x.hz / width, x.hz * width),
-            strength = Math.sqrt(raw.reduce((s, y) => s + y * y, 0) / raw.length) * 3,
+            all = NOISE(),
+            raw = between(samples(head + round + mix, i => all[i % 88200]), rate, x.hz / width, x.hz * width),
+            strength = Math.sqrt(power(raw)) * 3,
             buffer = c.createBuffer(1, head + round || 1, rate),
             d = buffer.getChannelData(0);
         for (let i = 0; i < d.length; i++) {
@@ -70,12 +89,12 @@ function waveOf(o, key, partials, level, bright) {
     key += (bright ?? '') + ' ' + level;
     if (!o.waves.has(key)) {
         const h = overtones(partials, bright),
-            top = loudest(Float32Array.from({ length: 256 }, (_, i) => h.reduce((s, y, k) => s + y * Math.sin(2 * Math.PI * (k + 1) * i / 256), 0)));
+            top = loudest(samples(256, i => h.reduce((s, y, k) => s + y * Math.sin(2 * Math.PI * (k + 1) * i / 256), 0)));
         o.waves.set(key, o.c.createPeriodicWave(new Float32Array(h.length + 1), new Float32Array([0, ...h.map(y => y / top * level)]), { disableNormalization: true }))
     }
     return o.waves.get(key)
 }
-const pushed = k => bake('drive ' + k, () => Float32Array.from({ length: 1025 }, (_, i) => Math.tanh(k * (i / 512 - 1)) / Math.tanh(k)));
+const pushed = k => bake('drive ' + k, () => samples(1025, i => Math.tanh(k * (i / 512 - 1)) / Math.tanh(k)));
 
 function playPatch(o, e, a) {
     const { c } = o,
@@ -181,6 +200,15 @@ function playPatch(o, e, a) {
     return g
 }
 
+/* before playing */
+// Computes what these notes will need. Done in the middle of the music, it would make notes late.
+function prepareSounds(c, notes) {
+    for (const name of new Set(notes.map(e => e.sound))) if (PATCHES[name]?.noise) noiseOf(c, name, PATCHES[name].noise);
+    const kit = val('sound2');
+    // The click track plays drum 37 at any time.
+    if (Object.hasOwn(MORE_KITS, kit)) for (const p of new Set([37, ...notes.filter(e => e.sound === 'Drums').map(e => e.p)])) drumOf(c, kit, p)
+}
+
 /* drum kits */
 const PULSE = {
     sine: Math.sin,
@@ -203,23 +231,29 @@ function drumOf(c, kit, p) {
                 const w = 2 * Math.PI * f * (2 * n + 1) / rate,
                     keep = Math.exp(-1 / rate / decay),
                     turn = 2 * Math.cos(w);
-                let size = level * (wave === 'square' ? 1.27 / (2 * n + 1) : 1),
-                    was = -Math.sin(w),
-                    is = 0;
-                for (let i = from; i < length; i++) {
-                    const t = (i - from) / rate;
-                    // Without a fall each point follows from the two before it, which is quicker.
-                    d[i] += size * (fall || wave === 'triangle' ? PULSE[wave](2 * Math.PI * f * (t + (fall ? (high - 1) / fall * (1 - Math.exp(-fall * t)) : 0))) : is);
-                    [was, is] = [is, turn * is - was];
-                    size *= keep
+                let size = level * (wave === 'square' ? 1.27 / (2 * n + 1) : 1);
+                if (fall || wave === 'triangle') {
+                    const shape = PULSE[wave];
+                    for (let i = from; i < length; i++, size *= keep) {
+                        const t = (i - from) / rate;
+                        d[i] += size * shape(2 * Math.PI * f * (t + (fall ? (high - 1) / fall * (1 - Math.exp(-fall * t)) : 0)))
+                    }
+                    continue
+                }
+                // Without a fall each point follows from the two before it, which is quicker. What cannot be heard is left out.
+                for (let i = from, was = -Math.sin(w), is = 0, next; i < length && size > 1e-5; i++, size *= keep) {
+                    d[i] += size * is;
+                    next = turn * is - was;
+                    was = is;
+                    is = next
                 }
             }
         }
         for (const [k, [level, decay, from, to, held = 0, wait = 0]] of (x.noise ?? []).entries()) {
             const start = Math.round(wait * rate),
                 all = NOISE(),
-                noise = between(Float32Array.from({ length: length - start }, (_, i) => all[(k * 9001 + (held ? Math.floor(i / rate * 44100 / (held + 1)) : i)) % all.length]), rate, from, to),
-                strength = held ? 1 : Math.sqrt(noise.reduce((s, y) => s + y * y, 0) / noise.length) * 2.5;
+                noise = between(samples(length - start, i => all[(k * 9001 + (held ? Math.floor(i / rate * 44100 / (held + 1)) : i)) % all.length]), rate, from, to),
+                strength = held ? 1 : Math.sqrt(power(noise)) * 2.5;
             for (let i = start; i < length; i++) d[i] += level * noise[i - start] / strength * Math.exp(-(i - start) / rate / decay)
         }
         between(d, rate, x.high ?? 0, x.low ?? 0);

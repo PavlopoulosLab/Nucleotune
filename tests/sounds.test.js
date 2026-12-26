@@ -182,13 +182,111 @@ test('the rhythms are what their names promise', () => {
     assert.equal(page.run('timing().n + "/" + timing().d + " " + timing().ticks'), '9/8 18')
 });
 
-test('a new rhythm fits any meter and step', () => {
+test('a new rhythm fits any meter and column length, and every player is still heard', () => {
     const { run, $ } = open('?lib=1');
-    for (const genre of GENRES) for (const meter of run("Array.from($('meter').options, o => o.value)")) for (const step of run("Array.from($('step').options, o => o.value)")) {
-        Object.entries({ beat: genre, meter, step }).forEach(([id, v]) => $(id).value = v);
-        run('(refresh(), 1)');
-        assert.ok(run("events().some(e => e.src === 'Kit') && events().every(e => Number.isFinite(e.at + e.l + e.v) && Number.isInteger(e.p) && e.l > 0)"), [genre, meter, step].join(' '))
+    for (const genre of GENRES) for (const meter of run("Array.from($('meter').options, o => o.value)")) {
+        const heard = {};
+        for (const step of run("Array.from($('step').options, o => o.value)")) {
+            Object.entries({ beat: genre, meter, step, form: 'Full ensemble' }).forEach(([id, v]) => $(id).value = v);
+            run('(refresh(), 1)');
+            const about = [genre, meter, step].join(' ');
+            assert.ok(run("events().every(e => Number.isFinite(e.at + e.l + e.v) && Number.isInteger(e.p) && e.l > 0)"), about);
+            heard[step] = run("['Harmony', 'Bass', 'Kit'].filter(src => events().some(e => e.src === src))").join();
+            assert.equal(heard[step], 'Harmony,Bass,Kit', about)
+        }
     }
+});
+
+test('in triplets a step between the beats waits for the last third, as in a shuffle', () => {
+    const { run } = open(), at = (perBar, steps) => run(`Array.from({ length: ${perBar} }, (_, s) => rhythmNotes({ steps: ${steps}, chords: '.', bass: '.', drums: { 42: 'x', 36: '${steps === 2 ? 'X.......' : 'X...............'}' } }, { bar: 0, s: s, perBar: ${perBar}, quarters: 4, chord: [60, 64, 67], next: 60 }).map(n => n.p)).map((l, s) => l.includes(42) ? s : -1).filter(s => s >= 0)`);
+    assert.deepEqual(at(12, 2), [0, 2, 3, 5, 6, 8, 9, 11]);
+    assert.equal(at(12, 4).length, 12, 'three thirds take the four sixteenths');
+    assert.deepEqual(at(4, 2), [0, 1, 2, 3], 'a quarter takes both of its eighths');
+    assert.deepEqual(at(16, 2), [0, 2, 4, 6, 8, 10, 12, 14], 'shorter columns leave the steps where they are')
+});
+
+test('the octave in the bass is always an octave above the root', () => {
+    const { run } = open(), seen = new Set();
+    for (let key = 48; key < 60; key++) for (const scale of [[0, 2, 4, 5, 7, 9, 11], [0, 2, 3, 5, 7, 8, 10]]) for (let d = 0; d < 7; d++) {
+        const note = x => key + scale[x % 7] + 12 * Math.floor(x / 7),
+            chord = [note(d), note(d + 2), note(d + 4)],
+            [root, octave] = run(`[0, 1].map(s => rhythmNotes(RHYTHMS.Disco, { bar: 0, s, perBar: 8, quarters: 4, chord: ${JSON.stringify(chord)}, next: 60 }).find(n => n.part === 1).p)`);
+        assert.equal(octave - root, 12, chord.join());
+        assert.equal(root % 12, chord[0] % 12);
+        assert.ok(octave < Math.min(...chord) || octave === chord[0] && root >= 33, chord.join() + ' ' + octave);
+        seen.add(root)
+    }
+    assert.ok(Math.min(...seen) >= 33 && Math.max(...seen) <= 50, [...seen].join())
+});
+
+test('a bass that announces a chord announces the one that comes', () => {
+    for (const lib of [0, 1, 2, 5]) for (const form of ['Build & resolve', 'Full ensemble']) {
+        const { run } = open('?lib=' + lib);
+        run(`(preset(21), $('form').value = '${form}', refresh(), 1)`);
+        const per = run('timing().ticks'),
+            // The strings below a chord name are its first note.
+            root = b => run(`names.indexOf(/^[A-G]#?/.exec(plan[${b * per}].name)[0])`),
+            early = run('events()').filter(e => e.src === 'Bass' && e.i % per === 6),
+            last = Math.floor((run('plan.length') - 1) / per);
+        assert.ok(early.length > 2);
+        for (const e of early) {
+            const b = Math.floor(e.i / per);
+            assert.equal(e.p % 12, root(b === last ? 0 : b + 1), `record ${lib}, ${form}, bar ${b + 1} of ${last + 1}`)
+        }
+    }
+});
+
+test('every drum of the new rhythms has a line in the Note editor', () => {
+    const { run } = open('?lib=0&tab=14'), lines = run('SS.DRUM_NOTES.map(d => d[0])');
+    for (const genre of GENRES) for (const p of run(`[...Object.keys(RHYTHMS['${genre}'].drums), RHYTHMS['${genre}'].opens ?? 36]`)) assert.ok(lines.includes(+p), genre + ' ' + p);
+    for (let i = 15; i < 27; i++) {
+        run(`(preset(${i}), $('editPart').value = 'Kit', refresh(), 1)`);
+        assert.equal(run('editable(A, B).filter(x => !editFrame().lines.includes(x.e.p)).length'), 0, run(`styles[${i}][0]`))
+    }
+});
+
+test('the sounds that take time are computed before the clock of the player starts', async () => {
+    const { run } = open(), settle = () => new Promise(r => setTimeout(r, 5));
+    run("globalThis.computed = []; { const b = bake, f = fade; bake = (key, make) => b(key, () => (computed.push(key), make())); fade = (...a) => (computed.push('clock'), f(...a)) } 1");
+    for (const i of [15, 16, 18, 21]) {
+        run(`(baked.clear(), computed.length = 0, preset(${i}), 1)`);
+        run('(play(), 1)');
+        await settle();
+        const order = run('computed');
+        assert.ok(order.indexOf('clock') > 4, order.join());
+        run("(events().forEach(e => sound(chain, e, 1)), clicks(0, 2, 1), 1)");
+        const late = run('computed').slice(order.indexOf('clock') + 1).filter(k => k !== 'clock' && !k.startsWith('drive'));
+        assert.deepEqual(late, [], run(`styles[${i}][0]`));
+        run('(stop(), 1)')
+    }
+    run("(baked.clear(), computed.length = 0, $('takeSound').value = 'Koto', 1)");
+    run('(holdKey(60), 1)');
+    await settle();
+    assert.ok(run('computed').some(k => k.startsWith('Koto noise')))
+});
+
+test('a MIDI file and a score name the drums of the Latin and 808 kits', async () => {
+    const { run, $ } = open('?lib=1'),
+        drums = () => [...new Set([...run('[...midiBytes()].join()').matchAll(/,153,(\d+),/g)].map(m => +m[1]))].sort((a, b) => a - b);
+    run('(preset(21), 1)');
+    assert.deepEqual(drums(), [56, 62, 63, 64, 70, 75], 'cowbell, muted, open and low conga, maracas, claves');
+    const xml = run('scoreText()');
+    for (const [p, name, midi] of [[37, 'Claves', 75], [53, 'Cowbell', 56], [36, 'Low conga', 64]]) {
+        assert.match(xml, new RegExp(`-I${p}"><instrument-name>${name}<`));
+        assert.match(xml, new RegExp(`-I${p}"><midi-channel>10</midi-channel><midi-unpitched>${midi + 1}<`))
+    }
+    run('(preset(19), 1)');
+    assert.ok(drums().includes(39) && !drums().includes(38), 'hands that clap');
+    for (const kit of ['Studio kit', 'Soft brushes', 'Electronic', 'Hand percussion', 'Rock kit', '8-bit kit']) {
+        run(`($('sound2').value = '${kit}', refresh(), 1)`);
+        assert.deepEqual(drums(), run("[...new Set(events().filter(e => e.sound === 'Drums').map(e => e.p))]").sort((a, b) => a - b), kit)
+    }
+    // Two drums on one number would cut each other off.
+    for (const all of run('Object.values(KIT_NOTES)')) assert.equal(new Set(DRUMS.map(p => all[p]?.[0] ?? p)).size, DRUMS.length);
+    // What is sent to a connected instrument is the same.
+    run("($('sound2').value = 'Latin percussion', globalThis.sent = [], midiPort = { send: m => sent.push(m) }, 1)");
+    run("(ctx = c, sendMidi({ sound: 'Drums', p: 37, v: 1, l: .1 }, 0), 1)");
+    assert.deepEqual(run('sent.map(m => m[1])'), [0, 75, 75])
 });
 
 test('sessions and links carry the new styles, instruments and kits', async () => {
@@ -226,14 +324,15 @@ test('sheet music of the zeibekiko fills every bar of nine eighths, beams it 2 +
     }
     $('musicxml').click();
     const xml = downloads.at(-1).text;
-    assert.ok(xml.includes('<beats>9</beats><beat-type>8</beat-type>'));
+    assert.ok(xml.includes('<beats>2+2+2+3</beats><beat-type>8</beat-type>'));
     assert.ok(xml.includes('<instrument-name>Bouzouki</instrument-name>'));
     const clef = src => plan.parts.find(p => p.name === src).clef;
     assert.deepEqual([clef('Bass'), clef('Kit')], ['F', 'drums']);
     assert.ok(run('SS.engrave(SS.scorePlan(scoreData())).count') > 0);
     assert.equal(run("(refresh(), $('pattern').querySelectorAll('button').length)"), 18, 'a button for each column of the bar');
     run("($('beat').value = 'Straight', refresh(), 1)");
-    assert.equal(run('SS.scorePlan(scoreData()).groups'), undefined, 'other nines keep three groups of three')
+    assert.equal(run('SS.scorePlan(scoreData()).groups'), undefined, 'other nines keep three groups of three');
+    assert.ok(run('scoreText()').includes('<beats>9</beats><beat-type>8</beat-type>'))
 });
 
 test('the scientist view has the instruments and kits, but no styles', () => {

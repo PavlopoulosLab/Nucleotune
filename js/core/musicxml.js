@@ -93,18 +93,20 @@
     };
 
     SS.musicXml = score => {
-        const { title, tempo, beats, unit, parts, flats } = score.bars ? score : SS.scorePlan(score);
+        const { title, tempo, beats, unit, parts, flats, kit, groups } = score.bars ? score : SS.scorePlan(score);
+        // Uneven groups are written as a sum, 2+2+2+3, so that a notation program beams them in the same way.
+        const sum = groups?.map(x => x * unit / 4).join('+') ?? beats;
         const partXml = (part, k) => {
             const measures = part.measures.map(pieces => pieces.flatMap(piece => piece.chord ? piece.chord.map((n, j) => noteXml(piece, n, { part: { ...part, flats }, k, chord: j > 0, tieIn: piece.tieIn, tieOut: piece.tieOut, short: piece.short && j === 0 })) : [noteXml(piece, null, { part, k })]));
             const clef = part.drums ? '<sign>percussion</sign>' : part.clef === 'F' ? '<sign>F</sign><line>4</line>' : '<sign>G</sign><line>2</line>',
-                first = `<attributes><divisions>${DIVISIONS}</divisions><key><fifths>0</fifths></key><time><beats>${beats}</beats><beat-type>${unit}</beat-type></time><clef>${clef}</clef></attributes>` +
+                first = `<attributes><divisions>${DIVISIONS}</divisions><key><fifths>0</fifths></key><time><beats>${sum}</beats><beat-type>${unit}</beat-type></time><clef>${clef}</clef></attributes>` +
                 (k === 1 ? `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${tempo}</per-minute></metronome></direction-type><sound tempo="${tempo}"/></direction>` : '');
             return `<part id="P${k}">\n` + measures.map((notes, m) => `<measure number="${m + 1}">${m ? '' : first}${notes.join('')}</measure>`).join('\n') + '\n</part>'
         };
         let channel = 0;
         const list = parts.map((part, i) => {
             const k = i + 1;
-            if (part.drums) return `<score-part id="P${k}"><part-name>${esc(part.name)}</part-name>` + Object.entries(DRUMS).map(([p, d]) => `<score-instrument id="P${k}-I${p}"><instrument-name>${d[2]}</instrument-name></score-instrument>`).join('') + Object.keys(DRUMS).map(p => `<midi-instrument id="P${k}-I${p}"><midi-channel>10</midi-channel><midi-unpitched>${+p + 1}</midi-unpitched></midi-instrument>`).join('') + '</score-part>';
+            if (part.drums) return `<score-part id="P${k}"><part-name>${esc(part.name)}</part-name>` + Object.entries(DRUMS).map(([p, d]) => `<score-instrument id="P${k}-I${p}"><instrument-name>${kit?.[p]?.[1] ?? d[2]}</instrument-name></score-instrument>`).join('') + Object.keys(DRUMS).map(p => `<midi-instrument id="P${k}-I${p}"><midi-channel>10</midi-channel><midi-unpitched>${(kit?.[p]?.[0] ?? +p) + 1}</midi-unpitched></midi-instrument>`).join('') + '</score-part>';
             // Channel 10 belongs to the drums.
             const ch = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16][channel++ % 15];
             return `<score-part id="P${k}"><part-name>${esc(part.name)}</part-name><score-instrument id="P${k}-I1"><instrument-name>${esc(part.instrument ?? part.name)}</instrument-name></score-instrument><midi-instrument id="P${k}-I1"><midi-channel>${ch}</midi-channel><midi-program>${(part.program ?? 0) + 1}</midi-program></midi-instrument></score-part>`

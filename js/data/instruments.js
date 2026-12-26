@@ -56,10 +56,10 @@ const PATCHES = {
     Accordion: { wave: [.9, .6, .75, .5, .55, .3, .34, .2, .2, .12, .12, .08], attack: .045, decay: 30, release: .08, second: { ratio: 1, cents: 14, level: .85 }, filter: { sweep: [[3, 0], [8, .09]] }, level: .9 },
     Harmonica: { wave: [.8, 1, .35, .6, .22, .4, .12, .2, .08, .1], attack: .035, decay: 20, release: .07, filter: { sweep: [[2, 0], [7, .16], [4.5, .5]], q: 2 }, noise: { hz: 2600, q: .8, burst: .1, fade: .04, stay: .035 }, vibrato: { hz: 5.6, cents: 16, after: .18 }, slide: { cents: -70, time: .07 }, level: .97 },
     // Brass grows brighter as it is blown.
-    Trumpet: { wave: [.6, .85, 1, .9, .75, .6, .46, .34, .25, .18, .12, .08], attack: .022, decay: 14, release: .07, filter: { sweep: [[1.5, 0], [13, .055], [8, .3]] }, noise: { hz: 1800, q: .8, burst: .14, fade: .02 }, vibrato: { hz: 5.4, cents: 14, after: .28 }, slide: { cents: -45, time: .035 }, level: 1.2 },
+    Trumpet: { wave: [.6, .85, 1, .95, .85, .72, .58, .45, .34, .26, .18, .13], attack: .03, decay: 14, release: .06, filter: { sweep: [[1.3, 0], [15, .1], [8, .35]] }, noise: { hz: 1800, q: .8, burst: .14, fade: .02 }, vibrato: { hz: 5, cents: 9, after: .45 }, slide: { cents: -45, time: .035 }, level: 1.32 },
     'French horn': { wave: [1, .75, .42, .2, .1, .05, .025], attack: .07, decay: 16, release: .14, filter: { sweep: [[1.1, 0], [3.6, .13], [2.4, .5]] }, noise: { hz: 500, q: .8, burst: .1, fade: .05 }, slide: { cents: -25, time: .06 }, level: .93 },
     // A nasal tone: the reed favors the same high range on every note.
-    Oboe: { wave: [.26, .4, 1, .95, .5, .16, .12, .24, .24, .14, .08], attack: .025, decay: 20, release: .07, filter: { type: 'peaking', q: .9, gain: 7, sweep: [[1250, 0]] }, vibrato: { hz: 5.3, cents: 13, after: .22 }, level: .8 },
+    Oboe: { wave: [.22, .4, 1, .95, .5, .14, .1, .16, .12, .06, .03], attack: .018, decay: 20, release: .07, filter: { type: 'peaking', q: 1.1, gain: 7.5, sweep: [[1250, 0]] }, vibrato: { hz: 5.6, cents: 14, after: .2 }, level: .8 },
     'Pan flute': { wave: [1, .03, .16, .01, .03], attack: .028, decay: 9, release: .1, noise: { hz: 523, q: 3, burst: 1.1, fade: .045, stay: .16, follow: true }, vibrato: { hz: 4.8, cents: 11, after: .3 }, slide: { cents: -35, time: .06 }, level: .66 },
     // Several players pluck almost together.
     'Pizzicato strings': { wave: [1, .6, .3, .22, .12, .08, .05], attack: .005, decay: .15, damp: .3, release: .09, second: { ratio: 1, cents: 11, level: .8 }, filter: { sweep: [[9, 0], [1.6, .12]] }, noise: { hz: 420, q: 1, burst: .7, fade: .014 }, level: 1.2 },
@@ -97,9 +97,9 @@ const MORE_KITS = {
     '808 kit': {
         36: { loud: 1.34, tone: [[46, 2.4, 45, 1, .42]], noise: [[.12, .004, 800, 4000]] },
         37: { loud: 1.57, tone: [[1720, 1, 0, .7, .012], [505, 1, 0, .6, .014]] },
-        38: { loud: 1.78, tone: [[182, 1.3, 70, .7, .075], [334, 1.1, 70, .35, .045]], noise: [[.55, .1, 2800, 12000]] },
         // Hands that clap almost together.
-        40: { loud: 1.63, noise: [[.7, .008, 800, 2400], [.7, .008, 800, 2400, 0, .011], [.9, .09, 800, 2400, 0, .022]] },
+        38: { loud: 1.63, noise: [[.7, .008, 800, 2400], [.7, .008, 800, 2400, 0, .011], [.9, .09, 800, 2400, 0, .022]] },
+        40: { loud: 1.78, tone: [[182, 1.3, 70, .7, .075], [334, 1.1, 70, .35, .045]], noise: [[.55, .1, 2800, 12000]] },
         42: { loud: .92, tone: metal(.13, .025), high: 7000 },
         45: { loud: 1.22, tone: [[88, 1.7, 18, 1, .26]], noise: [[.06, .05, 300, 1500]] },
         46: { loud: 1.01, tone: metal(.13, .24), high: 7000 },
@@ -121,11 +121,11 @@ const MORE_KITS = {
         53: { loud: .63, tone: [[988, 1, 0, .5, .05, 'square'], [1319, 1, 0, .5, .16, 'square', .06]] }
     },
     'Latin percussion': {
-        // Low conga, clave, high bongo and slap.
+        // Low conga, clave, slapped conga and high bongo.
         36: { loud: 1.34, tone: [[98, 1.25, 40, 1, .2], [205, 1.1, 40, .2, .06]], noise: [[.18, .008, 500, 3000]] },
         37: { loud: 1.15, tone: [[2480, 1, 0, 1, .022], [4900, 1, 0, .2, .01]] },
-        38: { loud: 1.55, tone: [[405, 1.12, 60, 1, .06], [780, 1.1, 60, .3, .025]], noise: [[.25, .006, 1500, 7000]] },
-        40: { loud: 1.85, tone: [[290, 1.1, 60, .5, .03], [1050, 1, 0, .35, .02]], noise: [[.8, .022, 1000, 5500]] },
+        38: { loud: 1.85, tone: [[290, 1.1, 60, .5, .03], [1050, 1, 0, .35, .02]], noise: [[.8, .022, 1000, 5500]] },
+        40: { loud: 1.55, tone: [[405, 1.12, 60, 1, .06], [780, 1.1, 60, .3, .025]], noise: [[.25, .006, 1500, 7000]] },
         // Shaker.
         42: { loud: .79, noise: [[.35, .012, 5000, 11000], [.8, .03, 5000, 12000, 0, .022]] },
         // Open high conga.
@@ -137,4 +137,9 @@ const MORE_KITS = {
         52: { loud: 1.48, tone: [[520, 1.1, 40, .8, .1], [860, 1, 0, .5, .08], [1490, 1, 0, .3, .05]], noise: [[.3, .02, 1500, 8000]] },
         53: { loud: 1.48, tone: [[587, 1, 0, .6, .09, 'square'], [845, 1, 0, .45, .08, 'square'], [2520, 1, 0, .1, .03]], low: 6500, high: 400 }
     }
+};
+// What the drums of a kit are called in General MIDI, where they are not the usual ones: [note, name].
+const KIT_NOTES = {
+    '808 kit': { 38: [39, 'Hand clap'], 40: [38, 'Snare'], 53: [56, 'Cowbell'] },
+    'Latin percussion': { 36: [64, 'Low conga'], 37: [75, 'Claves'], 38: [62, 'Muted conga'], 40: [60, 'High bongo'], 42: [70, 'Maracas'], 45: [63, 'Open conga'], 46: [69, 'Cabasa'], 52: [65, 'Timbale'], 53: [56, 'Cowbell'] }
 };

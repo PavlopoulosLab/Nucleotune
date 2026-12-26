@@ -51,13 +51,13 @@ const RHYTHMS = {
         steps: 2,
         chords: '...x..x.|.x..x...',
         bass: '.1.1.1.1|.1.1.1.8',
-        drums: { 36: 'X.X.X.X.', 40: '..x...x.', 42: 'oooooooo', 46: '.x.x.x.x', 37: '.....o..|...o..o.' }
+        drums: { 36: 'X.X.X.X.', 38: '..x...x.', 42: 'oooooooo', 46: '.x.x.x.x', 37: '.....o..|...o..o.' }
     },
     'Hip-hop': {
         steps: 4,
         chords: 'x-----....x-....|x-----..........',
         bass: '1--..1....1-....|1--..1....5-..1.',
-        drums: { 36: 'X.....x...X.....|X.....x..xX.....', 40: '....X.......X...', 42: 'x.o.x.o.x.ooo.x.|x.o.x.ooo.x.o.x.' }
+        drums: { 36: 'X.....x...X.....|X.....x..xX.....', 38: '....X.......X...', 42: 'x.o.x.o.x.ooo.x.|x.o.x.ooo.x.o.x.' }
     },
     Chiptune: {
         steps: 2,
@@ -72,7 +72,7 @@ const RHYTHMS = {
         up: 1,
         chords: '.x3x.x3x|x.xx.x3x',
         bass: '...5--n-',
-        drums: { 37: 'x..x..x.|..x.x...', 40: '..x.....', 45: '......xx', 36: '........|...x....', 42: 'xoxoxoxo', 53: 'x.o.x.oo|x.o.xo.o' }
+        drums: { 37: 'x..x..x.|..x.x...', 38: '..x.....', 45: '......xx', 36: '........|...x....', 42: 'xoxoxoxo', 53: 'x.o.x.oo|x.o.xo.o' }
     },
     Samba: {
         steps: 4,

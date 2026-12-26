@@ -38,7 +38,7 @@ async function holdKey(p, v = .8) {
     const note = $('takeFit').checked ? fitKey(p) : p,
         entry = { note, v, from: playing && ctx ? columnNow() : null };
     held.set(p, entry);
-    await audio();
+    await audio([{ sound: liveSound() }]);
     // The key may be up again before the browser lets sound start.
     entry.gain = sound(liveOut(), { sound: liveSound(), p: note, l: 6, v, pan: 0 }, ctx.currentTime);
     entry.keep = recording && playing;

@@ -87,6 +87,8 @@ function makePlan() {
     function degree(x) {
         return root + di[x % 7] + 12 * Math.floor(x / 7)
     }
+    const lastBar = Math.floor((len - 1) / ticks),
+        chordOf = b => form === 'Build & resolve' && b === lastBar && b > 1 ? 0 : +prog[b % prog.length] - 1;
     const inShare = x => (counts[x] || 0) * 100 / Math.max(1, total) >= rare && (counts[x] || 0) * 100 / Math.max(1, total) <= common,
         allowed = x => !gap(x) && map[x] >= 0 && inShare(x);
     let selected = rows.map((r, j) => [r, j]).filter(([r]) => !r.mute && (!solo || r.solo) && r.level);
@@ -103,8 +105,7 @@ function makePlan() {
             s = j % ticks,
             phase = s / ticks,
             turn = Math.floor(j / phrase),
-            ch = +prog[b % prog.length] - 1;
-        if (form === 'Build & resolve' && b === Math.floor((len - 1) / ticks) && b > 1) ch = 0;
+            ch = chordOf(b);
         let chord = [degree(ch), degree(ch + 2), degree(ch + 4)],
             name = names[chord[0] % 12] + (chord[1] - chord[0] === 3 ? 'm' : ''),
             t = (j + (j % 2 ? swing : 0)) * dt,
@@ -224,7 +225,9 @@ function makePlan() {
         if (Object.hasOwn(RHYTHMS, beat)) {
             const rhythm = RHYTHMS[beat],
                 quarters = n * 4 / d,
-                notes = rhythmNotes(rhythm, { bar: b, s, perBar: ticks, quarters, chord, next: degree(+prog[(b + 1) % prog.length] - 1) });
+                // After the last bar the piece ends, or begins again.
+                next = degree(chordOf(b === lastBar ? 0 : b + 1)),
+                notes = rhythmNotes(rhythm, { bar: b, s, perBar: ticks, quarters, chord, next });
             if (rhythm.opens && j && j % phrase === 0) notes.push({ part: 2, p: rhythm.opens, v: DRUM_TOUCH[rhythm.opens] });
             for (const { part, p, steps, v } of notes) {
                 if (part === 2 && form === 'Build & resolve' && b === 0 && s) continue;

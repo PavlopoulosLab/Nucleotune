@@ -25,6 +25,7 @@ function scoreData() {
         unit: d,
         perBar: ticks,
         columns: plan.length,
+        kit: KIT_NOTES[val('sound2')],
         ...grouped ? { groups: rhythm.groups.map(x => x / rhythm.steps) } : {},
         flats: (minor ? ['D', 'G', 'C', 'F', 'A#', 'D#'] : ['F', 'A#', 'D#', 'G#']).includes(val('key')),
         parts: [...parts.values()].sort((a, b) => a.row - b.row)

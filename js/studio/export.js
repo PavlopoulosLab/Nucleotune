@@ -169,7 +169,7 @@ function midiBytes() {
             ch,
             notes
         } = tracks.get(key);
-        notes.push([Math.round(e.at * unit), [144 + ch, e.p, clamp(Math.round(e.v * 110), 1, 127)]], [Math.round((e.at + e.l) * unit), [128 + ch, e.p, 0]])
+        notes.push([Math.round(e.at * unit), [144 + ch, midiNote(e), clamp(Math.round(e.v * 110), 1, 127)]], [Math.round((e.at + e.l) * unit), [128 + ch, midiNote(e), 0]])
     }
     let tail = [0, 255, 47, 0],
         out = [...chunk('MThd', [0, 1, ...word(tracks.size + 1, 2), 1, 224]), ...chunk('MTrk', [0, 255, 81, 3, ...word(Math.round(60000000 / tempo), 3), 0, 255, 88, 4, n, Math.log2(d), 24, 8, ...tail])];
