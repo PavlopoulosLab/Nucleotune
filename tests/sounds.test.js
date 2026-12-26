@@ -350,3 +350,14 @@ test('the first instruments and kits are made as before', () => {
     assert.equal(createHash('sha256').update(JSON.stringify(run('tones'))).digest('hex').slice(0, 12), '52f4b08a3d1e');
     assert.ok(FIRST.every(n => run(`!PATCHES[${JSON.stringify(n)}]`)))
 });
+
+// Three plain sounds, for the published mappings, are not offered for a sequence.
+test('pages, Help and README count what the app has', () => {
+    const { run } = openStudio(),
+        n = run('({ styles: styles.length, instruments: Object.keys(voices).filter(x => !["Drums", "Sine", "Saw", "Acid"].includes(x)).length, kits: Object.keys(KITS).length, docs: SS_DOCS.map(d => d.html).join(" ") })');
+    assert.deepEqual([n.styles, n.instruments, n.kits], [27, 40, 8]);
+    assert.match(read('README.md'), /Twenty-seven styles[\s\S]*40 instruments for each sequence and eight drum kits/);
+    assert.match(n.docs, /All twenty-seven[\s\S]*The 40 instruments[\s\S]*eight kits/);
+    const names = Array.from(read('index.html').matchAll(/style=(\d+)">([^<]+)/g), m => [+m[1], m[2]]);
+    for (const [i, name] of names) assert.ok(run('styles[' + i + '].includes(' + JSON.stringify(name) + ')'), name)
+});

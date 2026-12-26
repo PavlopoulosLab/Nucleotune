@@ -64,7 +64,7 @@ const TOURS = [
             tab(LISTEN);
             showStage('score')
         } },
-        { at: 'paneTitle', text: 'The same letters in another style. Only the band, the key and the speed changed. There are fifteen styles, under Sound, in Style and tempo.', play: true, set: () => {
+        { at: 'paneTitle', text: 'The same letters in another style. Only the band, the key and the speed changed. There are twenty-seven styles, under Sound, in Style and tempo.', play: true, set: () => {
             preset(6);
             tab(0)
         } },

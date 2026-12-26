@@ -80,7 +80,7 @@ The Studio asks who you are, **I am a musician** or **I am a BioMedical Scientis
 ## Features
 
 **I am a musician**
-- Fifteen styles, a rhythm and pattern editor, and frequency filters
+- Twenty-seven styles, from reggae, jazz and house to salsa, tango, chiptune and a Greek zeibekiko in 9/8, with a rhythm and pattern editor, and frequency filters
 - Live score on a wavy five-line staff, and a three-octave keyboard that lights up
 - A mixer: a strip for each sequence, the chords, the bass and the drums, each with level, live meter, pan, tone, echo, reverb, mute and solo, and a master strip
 - A note editor: change, move, add or remove single notes on a piano roll. The sequence never changes, and the scientist view always plays the data without edits
@@ -126,7 +126,7 @@ The Studio asks who you are, **I am a musician** or **I am a BioMedical Scientis
 - 34 examples to start from: single proteins, DNA and RNA, and alignments of several species, with links to their sources
 - Guided tours: hear the sickle cell change, or make a song from insulin. Two listening lessons on mutations
 - The sound scores shown before anything plays, if you want them
-- A choice of 25 instruments for each sequence
+- A choice of 40 instruments for each sequence and eight drum kits, all made by the browser without recordings
 - Paste or drop FASTA, Clustal and Stockholm alignments, or fetch data (UniProt, ENA, NCBI, Ensembl orthologs)
 - microRNAs by name, such as hsa-miR-21-5p, a whole family such as hsa-let-7, or one microRNA across species: 74,463 mature sequences of miRBase 23.1 come with the app, so this works offline
 - Look up a UniProt accession in AlphaFold DB to load a protein's sequence and its predicted structure together
@@ -202,7 +202,7 @@ The tests need a current Node.js (written on version 26) and no packages. They r
 | `js/core/` | Pure logic with tests in `tests/` |
 | `js/studio/` | Alignment model, music planner, synth, drawings, exports |
 | `js/features/` | Views, keyboard, playing along, video, tours, score, MIDI, drag and drop, comparison, note mapping, sharing, sheet music, figures, autosave, undo |
-| `js/data/` | Bundled public records and help topics |
+| `js/data/` | Bundled public records, help topics, and instruments, drum kits and rhythms |
 | `css/`, `assets/` | Themes and logo |
 | `tools/make_logo.py` | Traces `tools/logo-source.webp` into the logo SVG files (needs Pillow) |
 | `tools/make_mirna.py` | Packs the mature sequences of miRBase into `js/data/mirbase.js` |
