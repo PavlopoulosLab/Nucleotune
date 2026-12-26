@@ -17,8 +17,11 @@
         return Object.assign(al, { reference: row, first, variants: found, issues })
     };
 
-    // Share of all sequences with the most common letter. A gap is a sequence that does not agree.
-    SS.conservation = (al, c) => (c.c[c.top] || 0) / al.rows.length;
+    // Share of all sequences with the most common known letter. A gap is a sequence that does not agree.
+    SS.conservation = (al, c) => SS.agreeing(c, al.rows.length, al.kind);
+    // Columns with letters, but none that names a residue. They are neither conserved nor different.
+    const unknown = (al, c) => c.n > 0 && !SS.hasKnown(c, al.kind),
+        unknownText = n => count(n, 'column') + (n === 1 ? ' has' : ' have') + ' only uncertain letters, such as N or X, and ' + (n === 1 ? 'does' : 'do') + ' not count as conserved';
 
     function runs(al, test) {
         const out = [];
@@ -36,20 +39,22 @@
 
     SS.ruleText = (al, { share, min }) => (share === 1 ? 'All sequences agree' : 'At least ' + pct(share) + ' of the sequences agree') + ' in at least ' + count(min, 'column') + ' in a row.';
 
-    // The stretch where sequences agree least. Of equal ones, the first.
+    // The stretch where sequences agree least. Of equal ones, the first. Null when none is free of columns that nobody knows.
     function leastConserved(al, width) {
         let sum = 0,
+            clear = 0,
             best = Infinity,
             at = 0;
         const values = al.columns.map(c => SS.conservation(al, c));
         values.forEach((x, i) => {
             sum += x - (i >= width ? values[i - width] : 0);
-            if (i >= width - 1 && sum < best - 1e-9) {
+            clear = unknown(al, al.columns[i]) ? 0 : clear + 1;
+            if (clear >= width && sum < best - 1e-9) {
                 best = sum;
                 at = i - width + 1
             }
         });
-        return { from: at, to: at + width - 1, mean: best / width }
+        return best < Infinity ? { from: at, to: at + width - 1, mean: best / width } : null
     }
 
     SS.summary = (al, rule) => {
@@ -58,8 +63,10 @@
             lines = [(n === 1 ? 'One ' + molecule + ' sequence' : n + ' ' + molecule + ' sequences') + ', ' + count(al.length, 'column') + '.'];
         if (n === 1) lines.push('There is nothing to compare it with. Open an alignment of two or more sequences to explore conservation.');
         else {
-            const same = al.columns.filter(c => c.conserved).length;
-            lines.push(count(same, 'column') + ', ' + pct(same / al.length) + ', ' + (same === 1 ? 'has' : 'have') + ' the same letter in every sequence.')
+            const same = al.columns.filter(c => c.conserved).length,
+                none = al.columns.filter(c => unknown(al, c)).length;
+            lines.push(count(same, 'column') + ', ' + pct(same / al.length) + ', ' + (same === 1 ? 'has' : 'have') + ' the same letter in every sequence.');
+            if (none) lines.push(unknownText(none) + '.')
         }
         const gaps = SS.places(al, 'gap'),
             gapped = al.columns.filter(c => c.n < n).length;
@@ -72,7 +79,7 @@
                 regions.length + ' conserved regions. The longest is ' + span(longest.from, longest.to) + ', ' + count(longest.to - longest.from + 1, 'column') + '.');
             if (al.length >= 30) {
                 const low = leastConserved(al, 10);
-                if (low.mean < 1) lines.push('The least conserved 10 columns in a row are ' + (low.from + 1) + ' to ' + (low.to + 1) + '.')
+                if (low?.mean < 1) lines.push('The least conserved 10 columns in a row are ' + (low.from + 1) + ' to ' + (low.to + 1) + '.')
             }
             const reference = al.rows[al.reference],
                 others = al.rows.map((r, i) => ({ name: r.name, i, same: r.seq === reference.seq, identity: SS.comparePair(reference.seq, r.seq).identity }))
@@ -88,7 +95,7 @@
     // Up to six sequences are read in order. More are counted, most common letter first.
     function letters(al, c) {
         const n = al.rows.length;
-        if (c.conserved && n > 1) return c.top + ' in all ' + n;
+        if (!c.variable && c.n === n && n > 1) return c.top + ' in all ' + n;
         if (n <= 6) return al.rows.map(r => SS.isGap(r.seq[c.index]) ? 'gap' : r.seq[c.index]).join(', ');
         const list = Object.keys(c.c).sort((a, b) => c.c[b] - c.c[a] || a.localeCompare(b)).map((x, i) => x + ' in ' + c.c[x] + (i ? '' : ' of ' + n));
         if (c.n < n) list.push(count(n - c.n, 'gap'));
@@ -98,7 +105,7 @@
         const c = al.columns[i],
             name = full && Object.keys(c.c).length === 1 && c.n === al.rows.length && SS.residueName(c.top, al.kind),
             parts = ['Column ' + (i + 1), letters(al, c) + (name ? ', ' + name : '')];
-        if (full) parts.push(c.coord === null ? 'Gap in the reference' : 'Reference position ' + c.coord, 'Conservation ' + pct(SS.conservation(al, c)));
+        if (full) parts.push(c.coord === null ? 'Gap in the reference' : 'Reference position ' + c.coord, unknown(al, c) ? 'No known residue, so no conservation' : 'Conservation ' + pct(SS.conservation(al, c)));
         if (c.v.length) parts.push((c.v.length > 1 ? 'Variants ' : 'Variant ') + c.v.map(variantText).join(', '));
         return parts.join('. ') + '.'
     };
@@ -127,11 +134,13 @@
             conservation = cols.reduce((s, c) => s + SS.conservation(al, c), 0) / cols.length,
             gapColumns = cols.filter(c => c.n < al.rows.length).length,
             variants = cols.flatMap(c => c.v.map(v => 'column ' + (c.index + 1) + ' ' + variantText(v))),
+            none = cols.filter(c => unknown(al, c)).length,
             one = from === to,
             evidence = [one ? letters(al, cols[0]) : identical + ' of ' + cols.length + ' columns have the same letter in every sequence',
-                (one ? 'Conservation ' : 'Mean conservation ') + pct(conservation),
+                one && none ? 'No known residue, so no conservation' : (one ? 'Conservation ' : 'Mean conservation ') + pct(conservation),
                 gapColumns ? (one ? count(al.rows.length - cols[0].n, 'gap') : 'Gaps in ' + count(gapColumns, 'column')) : 'No gaps'
             ];
+        if (none && !one) evidence.push(unknownText(none));
         if (variants.length) evidence.push('Variants: ' + variants.join(', '));
         return {
             what, from, to,
@@ -159,7 +168,7 @@
             lines.push('Note: ' + (f.note || 'none'))
         });
         lines.push('', 'Sequences', ...al.rows.map((r, i) => i + 1 + '. ' + r.name), '', 'Method',
-            'Conservation is the share of all sequences that have the most common letter in a column. Gaps count against it.',
+            'Conservation is the share of all sequences that have the most common letter in a column. Gaps count against it, and uncertain letters, such as N or X, are not counted.',
             'Column numbers count every column of the alignment. Reference positions skip gaps in the reference.',
             'A finding records what was noticed. Confirm it with an established method.', '');
         return lines.join('\n')

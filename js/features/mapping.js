@@ -32,11 +32,28 @@ function showFit() {
     $('roughNote').textContent = many ? many + ' uncertain letter' + (many > 1 ? 's' : '') + ': ' + unsure.map(x => x + ' ' + counts[x]).join(', ') : 'No uncertain letters in this sequence.';
     $('proteinSound').hidden = $('chargeSound').hidden = kind !== 'Protein' && val('mode') !== 'Codons';
     $('codonSettings').hidden = kind === 'Protein' || val('mode') !== 'Codons';
+    $('orderNote').hidden = val('mapBy') === 'Alphabetical';
+    $('orderNote').textContent = 'Reset notes keeps the order of letters in use, ' + val('mapBy') + '. You can choose another under Find the best notes.';
     if (page !== 5) return;
     const mode = val('mode'),
-        shifted = mode === 'Arranged' ? 'This describes Direct mode. Arranged moves notes to fit the chords, so the score does not hold there.' : ['Direct', 'Differences', 'Consensus'].includes(mode) ? '' : 'The current listening mode does not play this note map.';
+        shifted = mode === 'Arranged' ? 'This describes Direct mode. Arranged moves notes to fit the chords, so the score does not hold there.' : ['Direct', 'Differences', 'Consensus'].includes(mode) ? '' : 'The current listening mode does not play this note map.' + (mode === 'Codons' ? ' Codons take their notes from the home note and the palette.' : '');
     $('fit').innerHTML = (shifted ? '<p>' + shifted + '</p>' : '') + fitText()
 }
+// What gives the letters their notes has its menus beside the notes. The musician has them under Key and harmony, and the
+// scientist, who has no such section, in the Note map. They are the same menus, so the two views cannot disagree.
+const MAP_MAKERS = ['key', 'scale'].map(id => $(id).closest('label')),
+    viewBeforeFit = setView;
+setView = function(name, showPanel) {
+    const fields = $(name === 'science' ? 'p5' : 'p0').querySelector('.fields');
+    if (MAP_MAKERS[0].parentElement !== fields)
+        for (const label of [...MAP_MAKERS].reverse()) {
+            label.remove();
+            fields.prepend(label)
+        }
+    viewBeforeFit(name, showPanel)
+};
+// The musician view has no menu for the order of the letters, only the table that compares them. So it says which one a reset keeps.
+$('remap').insertAdjacentHTML('afterend', '<p id="orderNote" class="hint music-only" hidden></p>');
 const refreshBeforeFit = refresh;
 refresh = function() {
     refreshBeforeFit();
