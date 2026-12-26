@@ -121,8 +121,8 @@ for (const id of ['askFirst', 'askFirst2']) $(id).onchange = () => askFirst($(id
 const playOrPause = $('play').onclick;
 $('play').onclick = () => {
     if (playing || !plan.length || !$('askFirst').checked) return playOrPause();
-    const seconds = plan.length * timing().dt;
-    $('playWhat').textContent = label + '. ' + (val('mode') === 'Arranged' ? val('style') + ', arranged' : val('mode') + ' listening mode') + ', ' + (seconds < 60 ? Math.round(seconds) + ' seconds' : Math.floor(seconds / 60) + ' min ' + Math.round(seconds % 60) + ' s') + (pos > A ? ', from column ' + (pos + 1) : '') + '.';
+    const seconds = Math.round(plan.length * timing().dt);
+    $('playWhat').textContent = label + '. ' + (val('mode') === 'Arranged' ? val('style') + ', arranged' : val('mode') + ' listening mode') + ', ' + (seconds < 60 ? seconds + ' seconds' : Math.floor(seconds / 60) + ' min ' + seconds % 60 + ' s') + (pos > A ? ', from column ' + (pos + 1) : '') + '.';
     $('playBox').showModal();
     $('playNow').focus()
 };

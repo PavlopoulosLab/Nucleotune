@@ -189,7 +189,7 @@ test('nucleotide modes give way to Direct when a protein is loaded', () => {
 
 test('the mapping choice travels in share links', () => {
     const studio = openStudio();
-    studio.run('(pick(0), 1)');
+    studio.run("(pick(0), setView('science'), 1)");
     choose(studio, 'mapBy', 'Water affinity');
     choose(studio, 'bright', 'Residue size');
     const link = studio.run('SS.encodeSettings(collectState())'),
