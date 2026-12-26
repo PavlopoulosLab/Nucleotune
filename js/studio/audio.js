@@ -225,7 +225,9 @@ async function audition(x) {
     setTimeout(() => drop(o), 1500)
 }
 // Set just before playback starts again by itself, after a jump or a change of settings.
-let resuming = false;
+let resuming = false,
+    // When each pass of the music that plays began.
+    passes = [];
 // While the position is dragged, the sound starts again at once for the first jump and then no more often than this.
 const JUMP_MS = 150;
 let jumping = null,
@@ -277,6 +279,7 @@ async function play() {
     fade(chain, cursor * dt, start + cursor * dt, duration, !$('loop').checked);
     // When the pass began whose notes are being set. With Loop on it runs ahead of `start`, the pass that is heard.
     let origin = start;
+    passes = [start];
     const first = start,
         begins = start + cursor * dt;
     // Switching Loop on or off changes which pass is the last, and so whether this one fades out.
@@ -290,6 +293,7 @@ async function play() {
         let t = ctx.currentTime - start;
         while (t >= duration && start < origin) {
             start += duration;
+            passes.push(start);
             pos = A;
             t = ctx.currentTime - start
         }
@@ -297,6 +301,7 @@ async function play() {
             if ($('loop').checked) {
                 // Loop may be switched on while the end rings. The music then starts from its first note.
                 start += ringing ? t : duration;
+                passes.push(start);
                 origin = start;
                 ringing = false;
                 cursor = 0;

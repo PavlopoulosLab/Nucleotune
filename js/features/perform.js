@@ -28,8 +28,12 @@ function fitKey(p) {
     return p
 }
 
-// Where the listener is in the piece, in columns. What is heard lags a little behind what is sent.
-const columnNow = () => (ctx.currentTime - (ctx.outputLatency || 0) - start) / timing().dt;
+// Where the listener is in the piece, in columns. What is heard lags a little behind what is sent, so it may still be
+// the end of the pass before.
+function columnNow() {
+    const heard = ctx.currentTime - (ctx.outputLatency || 0);
+    return (heard - (passes.findLast(t => t <= heard) ?? passes[0])) / timing().dt
+}
 
 // `fromMidi` tells that it was played on a MIDI keyboard.
 async function holdKey(p, v = .8, fromMidi = false) {
@@ -53,7 +57,11 @@ async function holdKey(p, v = .8, fromMidi = false) {
 function toInstrument(entry) {
     if (!midiPort) return;
     const message = SS.midiMessages({ sound: liveSound(), p: entry.note, v: entry.v }, voices, midiChannels);
-    if (!message || !midiSend(message.on.map(bytes => [bytes]))) return;
+    if (!message) return;
+    const when = midiClear(message.off);
+    if (!midiSend(message.on.map(bytes => [bytes, when]))) return;
+    // Let go at once, it still ends after it began.
+    midiFree.set(message.off.join(), when);
     entry.port = midiPort;
     entry.off = message.off
 }
@@ -61,7 +69,7 @@ function quiet({ gain, port, off }) {
     if (!gain) return;
     gain.cancelScheduledValues(ctx.currentTime);
     gain.setTargetAtTime(0, ctx.currentTime, .06);
-    if (off && port === midiPort) midiSend([[off]])
+    if (off && port === midiPort) midiSend([[off, midiClear(off)]])
 }
 function letKey(p) {
     const entry = held.get(p);

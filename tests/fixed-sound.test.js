@@ -519,3 +519,142 @@ test('after Stop and after a jump no note that was sent ahead goes on sounding o
         run('stop(); 1')
     }
 });
+
+// One clock for the sound, the page and its timers, and a simple instrument with one voice for each channel and pitch.
+const instrument = page => {
+    const { run } = page, timers = [];
+    let now = 0;
+    page.give('performance', { now: () => now, getEntriesByType: () => [] });
+    page.give('setTimeout', (f, ms = 0) => timers.push({ f, at: now + ms }));
+    page.give('clearTimeout', id => { if (timers[id - 1]) timers[id - 1].f = null });
+    run("$('midiOnly').checked = $('takeFit').checked = false; globalThis.wanted = []; noteListeners.unshift((e, at) => { wanted.push({ e, when: performance.now() + (at - ctx.currentTime) * 1000 }) }); globalThis.sent = []; midiPort = { id: 'x', name: 'Synth', send: (b, when) => sent.push({ b: [...b], when: Math.max(when ?? 0, performance.now()) }) }; 1");
+    return {
+        now: () => now,
+        // Lets time pass in small steps, as a browser does.
+        async until(end) {
+            while (now < end) {
+                now += 4;
+                if (page.made[0]) page.clock(now / 1000);
+                for (const t of timers) if (t.f && t.at <= now) { const { f } = t; t.f = null; f() }
+                if (page.tick && Math.round(now) % 28 === 0) page.tick();
+                await Promise.resolve()
+            }
+            await page.settle()
+        },
+        // What sounds, from when to when. One that never ends has no end.
+        voices() {
+            const on = {}, all = [];
+            for (const { b, when } of run('sent').map((m, i) => ({ ...m, i })).sort((a, b) => a.when - b.when || a.i - b.i)) {
+                const kind = b[0] >> 4, key = (b[0] & 15) + ' ' + b[1];
+                if (kind !== 8 && kind !== 9) continue;
+                if (on[key]) on[key].end = when;
+                delete on[key];
+                if (kind === 9) all.push(on[key] = { key, start: when, end: Infinity })
+            }
+            return all
+        }
+    }
+};
+
+test('after a jump, a pause or a change every new note sounds for its length on the instrument', async () => {
+    for (const step of ['seek(pos + 1)', 'seek(pos)', 'silence(); play()', 'refresh()'])
+        // Before and after the first notes of a column begin.
+        for (const lead of [110, 60, 20, -60, -200, -330]) {
+            const page = open(), { run } = page, synth = instrument(page);
+            run("$('mode').value = 'Direct'; $('tempo').value = 70; refresh(); play(); 1");
+            await page.settle();
+            await synth.until(1000);
+            const next = run('start + plan[pos - A + 1].t') * 1000;
+            await synth.until(next - lead);
+            const from = run('wanted.length'), at = synth.now();
+            run(step + '; 1');
+            await page.settle();
+            await synth.until(at + 160);
+            const fresh = run('wanted').slice(from);
+            await synth.until(at + 230);
+            run('stop(); 1');
+            await synth.until(at + 1000);
+            const voices = synth.voices();
+            assert.ok(fresh.length);
+            for (const { e, when } of fresh) {
+                const key = run('Object.fromEntries(midiChannels)')[e.sound] + ' ' + e.p,
+                    // It goes on until Stop, or until it is over.
+                    end = Math.min(when + e.l * 1000, at + 230);
+                assert.ok(voices.some(v => v.key === key && v.start > when - 1 && v.start < when + 75 && v.end > end - 6), `${step}, ${lead} ms before: ${key}`)
+            }
+            assert.deepEqual(voices.filter(v => v.end > at + 300), [], 'nothing sounds after Stop')
+        }
+});
+
+test('a key that is held or pressed at Stop sounds until it is up, also when its note was on its way', async () => {
+    for (const pressed of ['before', 'after']) {
+        const page = open(), { run } = page, synth = instrument(page);
+        run("$('mode').value = 'Direct'; $('takeSound').value = 'Piano'; rows.forEach(r => r.sound = 'Piano'); refresh(); play(); 1");
+        await page.settle();
+        await synth.until(700);
+        while (!run('sent').some(m => m.b[0] >> 4 === 9 && m.when > synth.now() + 60)) await synth.until(synth.now() + 4);
+        const p = run('sent').find(m => m.b[0] >> 4 === 9 && m.when > synth.now() + 60).b[1], stopped = synth.now();
+        if (pressed === 'before') run('holdKey(' + p + '); 1');
+        await page.settle();
+        run('stop(); 1');
+        if (pressed === 'after') run('holdKey(' + p + '); 1');
+        await synth.until(stopped + 600);
+        const key = '0 ' + p, last = () => synth.voices().filter(v => v.key === key).at(-1);
+        assert.equal(last().end, Infinity, 'pressed ' + pressed + ' Stop');
+        run('letKey(' + p + '); 1');
+        await synth.until(stopped + 700);
+        assert.ok(last().end < stopped + 610);
+        // Up again at once, before the note that is on its way has begun.
+        run('play(); 1');
+        await page.settle();
+        while (!run('sent').some(m => m.b[0] >> 4 === 9 && m.when > synth.now() + 40)) await synth.until(synth.now() + 4);
+        const q = run('sent').find(m => m.b[0] >> 4 === 9 && m.when > synth.now() + 40).b[1];
+        run('holdKey(' + q + '); 1');
+        await page.settle();
+        run('stop(); letKey(' + q + '); 1');
+        await synth.until(synth.now() + 1000);
+        assert.deepEqual(synth.voices().filter(v => v.end === Infinity), [])
+    }
+});
+
+test('leaving the page while the music plays leaves nothing sounding on the instrument', async () => {
+    const page = open(), { run } = page, synth = instrument(page);
+    run("$('mode').value = 'Direct'; play(); 1");
+    await page.settle();
+    await synth.until(600);
+    page.fire('pagehide', {});
+    assert.deepEqual(synth.voices().filter(v => v.end > synth.now() + 200), [])
+});
+
+test('with a sound output that lags behind, a note is kept where the listener heard it, in every pass of the loop', async () => {
+    const recorded = async (at, loop, grid, lag = .18) => {
+        const page = open(), { run, $ } = page;
+        run("$('mode').value = 'Direct'; $('meter').value = '4/4'; $('step').value = 'Sixteenth note'; $('tempo').value = 150; $('from').value = 1; $('to').value = 16; range(); $('loop').checked = " + loop + "; $('takeFit').checked = false; $('takeGrid').value = '" + grid + "'; 1");
+        $('takeRecord').click();
+        await page.settle();
+        run('Object.defineProperty(ctx, "outputLatency", { value: ' + lag + ' }); 1');
+        const t0 = run('start'), dt = run('timing().dt'), heard = t0 + at * dt + lag;
+        page.playTo(heard - .03);
+        page.clock(heard);
+        page.tick();
+        run('holdKey(61); 1');
+        await page.settle();
+        page.clock(heard + .05);
+        run('letKey(61); stop(); 1');
+        await page.settle();
+        return run('take.map(n => Math.round(n.at * 100) / 100)')
+    };
+    for (const lag of [.18, .02, 0]) {
+        for (const pass of [0, 16, 32]) {
+            assert.deepEqual(await recorded(pass + 14.9, true, 'As played', lag), [14.9], `pass ${pass / 16}, ${lag} s`);
+            assert.deepEqual(await recorded(pass + 15.7, true, 'As played', lag), [15.7], `pass ${pass / 16}, ${lag} s`);
+            assert.deepEqual(await recorded(pass + 14.9, true, 'On the beat grid', lag), [15], `pass ${pass / 16}, ${lag} s`);
+            assert.deepEqual(await recorded(pass + 15.7, true, 'On the beat grid', lag), [0], `pass ${pass / 16}, ${lag} s`);
+            assert.deepEqual(await recorded(pass + 2.2, true, 'As played', lag), [2.2], `pass ${pass / 16}, ${lag} s`)
+        }
+        assert.deepEqual(await recorded(-.4, true, 'As played', lag), [0], 'just before the first note');
+        assert.deepEqual(await recorded(-1.4, true, 'As played', lag), [], 'before the piece');
+        assert.deepEqual(await recorded(15.7, false, 'As played', lag), [15.7]);
+        assert.deepEqual(await recorded(16.3, false, 'As played', lag), [], 'after the end')
+    }
+});
