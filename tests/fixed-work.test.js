@@ -386,6 +386,137 @@ test('a tab in which nothing was changed never writes over what another tab has 
     assert.equal(copyOf(first).project.settings.tempo, '99')
 });
 
+test('where the visitor looks or how loud it is does not make an older tab replace the kept work', () => {
+    const page = keeper(),
+        other = newTab(page);
+    other.run("$('tempo').value = 88; refresh(); remember(); 1");
+    leave(other);
+    for (const [id, value] of [['volume', '31'], ['zoom', '20'], ['letters', 'Gray'], ['trialSeed', '5'], ['editPart', 'Row 2']]) {
+        page.run('putControl($(' + JSON.stringify(id) + '), ' + JSON.stringify(value) + '); refresh(); remember(); 1');
+        leave(page);
+        assert.equal(copyOf(page).project.settings.tempo, '88', id)
+    }
+    page.run("$('loop').checked = !$('loop').checked; refresh(); 1");
+    leave(page);
+    page.run('startTour(1); 1');
+    for (let k = 0; k < 2; k++) page.$('tourNext').click();
+    page.$('tourClose').click();
+    leave(page);
+    assert.equal(copyOf(page).project.settings.tempo, '88');
+    // With no other tab, these are kept too, also after a refresh.
+    const alone = refreshed(other);
+    alone.run("$('volume').value = '32'; refresh(); 1");
+    leave(alone);
+    assert.equal(newTab(alone).run("val('volume')"), '32')
+});
+
+test('study results are kept when the box is ticked after another tab has kept something', () => {
+    // The box is ticked here, or was in the other tab.
+    for (const here of [true, false]) {
+        let page = openStudio();
+        page.run(own + ';' + trial + ';' + trial);
+        leave(page);
+        page = refreshed(page);
+        const other = newTab(page);
+        other.run("load('>b\\nACGT', 'B data'); refresh(); 1");
+        tick(other);
+        if (here) tick(page);
+        leave(page);
+        const next = newTab(page);
+        assert.deepEqual(next.run('[label, studyLog.length]'), [here ? 'My data' : 'B data', 2])
+    }
+});
+
+test('study results given in two tabs are all kept, and cleared ones stay away', () => {
+    const add = n => "studyLog.push([" + n + ", 47, 1, 'Repeat', 'Visual', 'A', 'A', 1, 2.5, 0, 9, 'ACD']); 1",
+        kept = page => copyOf(page).studyLog.map(x => x[0]),
+        a = keeper(),
+        b = newTab(a),
+        linked = newTab(a, '?lib=0');
+    b.run(add(1) + ';' + add(2));
+    leave(b);
+    a.run(add(3));
+    leave(a);
+    linked.run(add(4));
+    leave(linked);
+    leave(b);
+    assert.deepEqual(kept(a), [1, 2, 3, 4]);
+    const last = newTab(a);
+    last.$('resetTrials').onclick();
+    leave(last);
+    for (const page of [a, b, linked]) leave(page);
+    assert.deepEqual(kept(a), []);
+    b.run(add(5));
+    leave(b);
+    assert.deepEqual(kept(a), [5])
+});
+
+// A browser in which the kept copy cannot grow any more.
+const fill = page => {
+    const size = page.localStorage.getItem('ss-work').length,
+        set = page.localStorage.setItem;
+    page.localStorage.setItem = function(key, text) {
+        if (key === 'ss-work' && text.length > size) throw Object.assign(Error('Full'), { name: 'QuotaExceededError' });
+        return set.call(this, key, text)
+    }
+};
+
+test('with full storage new study results do not cost the kept work, and the page says what is not kept', () => {
+    for (const url of ['', '?lib=0']) {
+        const first = keeper(),
+            page = newTab(first, url);
+        fill(page);
+        page.run(trial);
+        leave(page);
+        assert.deepEqual(mine(newTab(first)), mine(first), url);
+        assert.match(page.$('autosaveNote').textContent, /results.*Results CSV/, url);
+        // They are tried again, and an older state of the work is still not left to come back.
+        delete page.localStorage.setItem;
+        leave(page);
+        assert.equal(copyOf(first).studyLog.length, 1);
+        fill(page);
+        page.run("load('>long\\n" + 'ACGT'.repeat(2000) + "', 'Long'); refresh(); 1");
+        leave(page);
+        assert.equal(first.localStorage.getItem('ss-work'), null, url)
+    }
+});
+
+test('on a first visit, what was taken back does not return on the next one', () => {
+    for (const change of ["$('tempo').value = 133", "load('>secret\\nACGTAA', 'Secret')"]) {
+        const page = openStudio(),
+            before = page.run("[label, num('tempo')]");
+        tick(page);
+        page.run(change + '; refresh(); remember(); 1');
+        leave(page);
+        assert.notDeepEqual(newTab(page).run("[label, num('tempo')]"), before);
+        page.$('undo').onclick();
+        leave(page);
+        assert.doesNotMatch(page.localStorage.getItem('ss-work'), /Secret/);
+        assert.deepEqual(newTab(page).run("[label, num('tempo')]"), before);
+        page.$('redo').onclick();
+        leave(page);
+        assert.notDeepEqual(newTab(page).run("[label, num('tempo')]"), before)
+    }
+});
+
+test('Undo names the same change after a refresh or a visit to the Explorer', () => {
+    const page = newTab(keeper(), '?style=5'),
+        name = page.$('undo').title;
+    assert.equal(name, 'Undo: Style');
+    leave(page);
+    const again = refreshed(page, '?style=5');
+    assert.equal(again.$('undo').title, name);
+    assert.equal(explore(again).$('undo').title, name);
+    again.$('undo').onclick();
+    assert.equal(said(again), 'Undone: Style');
+    // The same letters loaded once more bring no structures, but structures that are fetched are a step.
+    const own = refreshed(keeper());
+    own.run('load(raw, label); remember(); 1');
+    assert.doesNotMatch(own.$('undo').title, /Structures|Annotations/);
+    own.run("shapes = [{ name: 'x' }, null]; remember(); 1");
+    assert.equal(own.$('undo').title, 'Undo: Structures')
+});
+
 test('a change made just before a link is opened is kept', () => {
     const page = keeper();
     page.run("$('tempo').value = 88; refresh(); location.hash = " + JSON.stringify(sharedLink()) + '; 1');

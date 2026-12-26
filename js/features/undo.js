@@ -8,14 +8,19 @@ let past = [],
     present = null,
     undoTimer;
 
+// The settings that are the visitor's work.
+const madeIn = settings => Object.fromEntries(Object.entries(settings).filter(([id]) => !NOT_UNDONE.includes(id)));
+
 // Sequences are kept apart: they can be large, and steps that do not change them share one copy.
 // The menu of alphabets goes along, but on its own it is no step: it is about the next sequences.
 function snapshot() {
     const { raw, variantText, shapes, known, ...rest } = projectState();
-    rest.settings = Object.fromEntries(Object.entries(rest.settings).filter(([id]) => !NOT_UNDONE.includes(id)));
+    rest.settings = madeIn(rest.settings);
     return { raw, variantText, shapes, known, source, menu: val('type'), text: JSON.stringify(rest) }
 }
-const same = (a, b) => a.text === b.text && a.raw === b.raw && a.variantText === b.variantText && a.shapes === b.shapes && a.known === b.known;
+// Structures and annotations are mostly the very same lists. Opening a project makes new ones with the same in them.
+const alike = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b),
+    same = (a, b) => a.text === b.text && a.raw === b.raw && a.variantText === b.variantText && alike(a.shapes, b.shapes) && alike(a.known, b.known);
 
 // What changed between two steps, in the words used on screen.
 function changed(a, b) {
@@ -25,8 +30,8 @@ function changed(a, b) {
     // The same letters read as another alphabet.
     if (x.settings.type !== y.settings.type) return 'Alphabet';
     if (a.variantText !== b.variantText) return 'Variants';
-    if (a.shapes !== b.shapes) return 'Structures';
-    if (a.known !== b.known) return 'Annotations';
+    if (!alike(a.shapes, b.shapes)) return 'Structures';
+    if (!alike(a.known, b.known)) return 'Annotations';
     const differs = k => JSON.stringify(x[k]) !== JSON.stringify(y[k]),
         ids = Object.keys(y.settings).filter(id => x.settings[id] !== y.settings[id]);
     if (differs('view')) return 'View';

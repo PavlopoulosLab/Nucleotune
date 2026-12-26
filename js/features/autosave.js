@@ -26,19 +26,20 @@ function parsed(text) {
 
 $('keepWork').checked = stored('localStorage', KEEP) !== null;
 
-function keep(kind, text) {
+function keep(kind, text, stillGood = false) {
     const problem = storage(kind, s => void s.setItem(WORK, text));
-    // A copy that could not be replaced is out of date, so it must not come back later.
-    if (problem) storage(kind, s => s.removeItem(WORK));
+    // A copy that could not be replaced must not come back later when the work in it is out of date.
+    if (problem && !stillGood) storage(kind, s => s.removeItem(WORK));
     return problem
 }
 
 const workNow = () => ({ at: location.search + location.hash, project: projectState(), tab: page, pos: place(), source });
 
 // The own work as this page last opened or kept it, in each view it was seen in, and the answers of the listening
-// study, all as text.
-const lastKept = { projects: new Set(), log: '[]' },
-    projectText = (project = projectState()) => JSON.stringify(project);
+// study that went into the copy for later, all as text. Volume, zoom and the like are not part of the work.
+const texts = list => new Set(list.map(x => JSON.stringify(x))),
+    lastKept = { projects: new Set(), log: new Set() },
+    projectText = ({ settings, ...rest } = projectState()) => JSON.stringify([madeIn(settings), rest]);
 
 // Opens what a link brings as one step, which Undo takes back. Returns whether there is own work under it.
 function overWork(open) {
@@ -59,13 +60,21 @@ function overWork(open) {
 }
 
 // The copy for later is replaced by what was changed on this page. What was not may be older than the work
-// another tab has kept since, so that one stays.
+// another tab has kept since, so that one stays. `stillGood` tells that the work in the present copy may stay in any case.
 function forLater(own) {
     const copy = parsed(stored('localStorage', WORK)),
         there = isProject(copy?.project) ? copy : null,
         has = x => lastKept.projects.has(projectText(x.project)),
-        stays = there && (own.fresh || has(own) && !has(there));
-    return { ...stays ? there : own, studyLog: there && JSON.stringify(studyLog) === lastKept.log ? there.studyLog : studyLog }
+        stays = there && (own.fresh || has(own)) && !has(there);
+    return { copy: { ...stays ? there : own, studyLog: there ? joinedLog(there.studyLog) : studyLog }, stillGood: stays || !!there && has(own) }
+}
+// Other tabs may have added answers to the kept ones, or cleared some. Only what was added or cleared here is changed.
+const newAnswers = () => studyLog.filter(x => !lastKept.log.has(JSON.stringify(x)));
+function joinedLog(log) {
+    const kept = Array.isArray(log) ? log.filter(isTrial) : [],
+        there = texts(kept),
+        here = texts(studyLog);
+    return [...kept.filter(x => here.has(JSON.stringify(x)) || !lastKept.log.has(JSON.stringify(x))), ...newAnswers().filter(x => !there.has(JSON.stringify(x)))]
 }
 
 function saveWork() {
@@ -80,15 +89,23 @@ function saveWork() {
         over = { tab: base.tab, pos: base.pos, source: base.source, ...touring ? { project: base.project } : {} },
         shown = under?.work ? { at: now.at, shown: now.project, over } : touring ? { shown: now.project } : {},
         keepLater = $('keepWork').checked = stored('localStorage', KEEP) !== null,
-        put = (kind, x) => keep(kind, JSON.stringify(x));
+        put = (kind, x, stillGood) => keep(kind, JSON.stringify(x), stillGood);
     // Without room for both, the work goes first.
-    let problem = put('sessionStorage', { ...own, ...shown }) && put('sessionStorage', own);
+    let problem = put('sessionStorage', { ...own, ...shown }) && put('sessionStorage', own),
+        unkept = false;
     // Written on its own, so that no older copy stays there. A refresh finds it when the tab has no room.
-    if (keepLater) problem = put('localStorage', forLater(own));
-    else for (const key of [WORK, 'ss-kit']) storage('localStorage', s => s.removeItem(key));
+    if (keepLater) {
+        const { copy, stillGood } = forLater(own);
+        problem = put('localStorage', copy, stillGood);
+        if (!problem) lastKept.log = texts(studyLog);
+        else if (stillGood) {
+            problem = null;
+            unkept = newAnswers().length > 0
+        }
+    } else for (const key of [WORK, 'ss-kit']) storage('localStorage', s => s.removeItem(key));
     if (!lastKept.projects.has(projectText(own.project))) lastKept.projects = new Set([projectText(own.project)]);
-    lastKept.log = JSON.stringify(studyLog);
-    $('autosaveNote').textContent = problem ? (problem.name === 'QuotaExceededError' ? 'This work is too large to keep automatically.' : 'This browser does not allow work to be kept.') + ' Use Save session before you leave.' : keepLater ? 'A copy of your sequences and settings stays on this computer until you untick this.' : 'Your work survives a refresh and is forgotten when you close the tab.'
+    if (!keepLater) lastKept.log.clear();
+    $('autosaveNote').textContent = unkept ? 'There is no room to keep your new study results. Save them with Results CSV before you leave.' : problem ? (problem.name === 'QuotaExceededError' ? 'This work is too large to keep automatically.' : 'This browser does not allow work to be kept.') + ' Use Save session before you leave.' : keepLater ? 'A copy of your sequences and settings stays on this computer until you untick this.' : 'Your work survives a refresh and is forgotten when you close the tab.'
 }
 
 $('keepWork').onchange = () => {
@@ -105,7 +122,7 @@ const isTrial = t => Array.isArray(t) && t.length === 12 && t.every(x => ['strin
 function openLog(work) {
     if (!Array.isArray(work.studyLog) || !work.studyLog.every(isTrial)) return;
     studyLog = work.studyLog;
-    lastKept.log = JSON.stringify(studyLog);
+    lastKept.log = texts(stored('localStorage', KEEP) === null ? [] : studyLog);
     results()
 }
 function openWork(work) {
