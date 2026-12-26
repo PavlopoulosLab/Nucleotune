@@ -48,24 +48,30 @@ function takeFromExplorer() {
         fresh = sent.changed !== false && !taken,
         other = sent.text !== raw || sent.readAnew !== false && !taken && alphabet !== 'Auto' && alphabet !== kind;
     const replaced = other || fresh && variantText && variantText !== (sent.variants ?? '');
-    if (other) {
-        $('type').value = alphabet;
-        load(sent.text, sent.title || 'From the Explorer')
-    }
-    // An alignment that was here already keeps its sound and edits, and only these follow the Explorer.
-    if (other || fresh) {
-        if (sent.reference >= 0 && sent.reference < rows.length) $('ref').value = String(sent.reference);
-        if (sent.first > 0) $('origin').value = String(sent.first);
-        $('contig').value = sent.contig ?? '';
-        $('variants').value = sent.variants ?? '';
-        variants()
-    }
+    const bring = () => {
+        if (other) {
+            $('type').value = alphabet;
+            load(sent.text, sent.title || 'From the Explorer')
+        }
+        // An alignment that was here already keeps its sound and edits, and only these follow the Explorer.
+        if (other || fresh) {
+            if (sent.reference >= 0 && sent.reference < rows.length) $('ref').value = String(sent.reference);
+            if (sent.first > 0) $('origin').value = String(sent.first);
+            $('contig').value = sent.contig ?? '';
+            $('variants').value = sent.variants ?? '';
+            variants()
+        }
+    };
+    // An example in which nothing was set there is not the visitor's work, just as one opened by a link.
+    if (other && sent.lent) overWork(bring);
+    else bring();
     // The Explorer reads this to tell whether something was changed there since.
     if (sent.mark) storage('sessionStorage', s => s.setItem('ss-agreed', JSON.stringify(sent.mark)));
     refresh();
     if (sent.pos >= 0 && sent.pos < L) seek(clamp(sent.pos, A, B));
     if (sent.findings?.length) tab(FOUND);
-    tell('Opened from the Explorer' + (sent.findings?.length ? ', with ' + sent.findings.length + (sent.findings.length === 1 ? ' finding' : ' findings') : '') + '.' + (replaced && cameBack ? ' Undo brings your earlier work back.' : ''));
+    const { under } = here();
+    tell('Opened from the Explorer' + (sent.findings?.length ? ', with ' + sent.findings.length + (sent.findings.length === 1 ? ' finding' : ' findings') : '') + '.' + ((under ? under.work : replaced && cameBack) ? ' Undo brings your earlier work back.' : ''));
     return true
 }
 const refreshBeforeFound = refresh;

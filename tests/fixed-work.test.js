@@ -169,6 +169,404 @@ test('the Explorer gets the linked example that is on the screen', () => {
     assert.equal(explorer.run('al.text'), linked.run('raw'))
 });
 
+// The kept copy, and what makes it the visitor's: the letters, the mixer, the note map, bookmarks and the musician's sound.
+const copyOf = (page, kind = 'localStorage') => JSON.parse(page[kind].getItem('ss-work')),
+    core = ({ project: x }) => {
+        const { tempo, mode, style } = x.view === 'music' ? x.settings : { ...x.settings, ...x.sounds.music };
+        return [x.label, x.raw, x.rows, x.map, x.marks, x.take, tempo, mode, style]
+    },
+    // Another address in the same tab.
+    goTo = (from, url = '') => {
+        leave(from);
+        return openStudio({ sessionStorage: from.sessionStorage, localStorage: from.localStorage, url })
+    },
+    explore = (from, url = '?from=studio', does = () => {}) => {
+        leave(from);
+        const explorer = openStudio({ file: 'explore.html', url, sessionStorage: from.sessionStorage, localStorage: from.localStorage });
+        does(explorer);
+        explorer.$('toStudio').click();
+        return goTo(explorer, '?from=explore')
+    },
+    chooseExample = explorer => {
+        explorer.$('example').value = '3';
+        explorer.$('openExample').onclick()
+    },
+    pasted = '>new\\nACGTTTGA\\n>newer\\nACGTTTGC',
+    trial = "studyLog.push([1, 47, studyLog.length + 1, 'Repeat', 'Visual', 'A', 'A', 1, 2.5, 0, 9, 'ACD']); 1";
+
+test('results of the listening study are kept from any page, and cleared ones do not come back', () => {
+    const first = keeper(),
+        before = mine(first),
+        linked = newTab(first, '?lib=0&view=science&tab=25');
+    linked.run(trial + ';' + trial);
+    leave(linked);
+    let page = newTab(first);
+    assert.equal(page.run('studyLog.length'), 2);
+    assert.deepEqual(mine(page), before);
+    page = newTab(first, '?lib=0');
+    page.$('resetTrials').onclick();
+    leave(page);
+    assert.equal(newTab(first).run('studyLog.length'), 0);
+    // An example on its own, and one opened after it.
+    const alone = openStudio({ url: '?lib=0' });
+    tick(alone);
+    alone.run(trial);
+    leave(alone);
+    assert.equal(newTab(alone).run('studyLog.length'), 1);
+    assert.equal(goTo(alone, '?lib=2').run('studyLog.length'), 1)
+});
+
+test('an example that went through the Explorer unchanged does not replace the own work', () => {
+    const first = keeper(),
+        before = mine(first),
+        ways = [['?lib=0&style=3', '?from=studio'], ['', '?lib=0'], ['', '?from=studio', chooseExample], ['?lib=0', '?from=studio', chooseExample]];
+    for (const [link, way, does] of ways) {
+        let page = explore(newTab(first, link), way, does);
+        assert.notEqual(page.run('label'), 'My data');
+        leave(page);
+        assert.deepEqual(mine(newTab(first)), before, link + way);
+        page = refreshed(page, '?from=explore');
+        assert.notEqual(page.run('label'), 'My data');
+        while (!page.$('undo').disabled) page.$('undo').onclick();
+        assert.deepEqual(mine(page), before, link + way)
+    }
+});
+
+test('what the visitor brings from the Explorer is their work', () => {
+    const paste = explorer => {
+            explorer.$('input').value = pasted.replaceAll('\\n', '\n');
+            explorer.$('openText').click()
+        },
+        set = explorer => {
+            explorer.$('reference').value = '1';
+            explorer.$('applyReference').click()
+        };
+    for (const [url, does, look, want] of [['?from=studio', paste, 'raw', pasted.replaceAll('\\n', '\n')], ['?lib=0', set, "val('ref')", '1']]) {
+        const page = explore(newTab(keeper()), url, does);
+        leave(page);
+        assert.equal(newTab(page).run(look), want);
+        // The same text sent once more is still theirs.
+        page.run(own);
+        const again = explore(page, '');
+        leave(again);
+        assert.equal(newTab(again).run(look), want)
+    }
+});
+
+test('a visit to the Explorer keeps what a link had set', () => {
+    const from = openStudio({ url: '?view=science&mode=Direct' });
+    from.run("load('>theirs\\nACGT', 'Theirs'); $('tempo').value = 71; refresh(); 1");
+    const link = from.run('shareLink()'),
+        look = page => page.run("[label, view, val('mode'), val('style'), num('tempo')]");
+    for (const url of ['?style=5', link.slice(link.indexOf('#')), '?lib=0&style=3', sharedLink()]) {
+        const first = keeper(),
+            page = newTab(first, url),
+            before = look(page),
+            back = explore(page);
+        assert.deepEqual(look(back), before, url);
+        assert.match(said(back), /^Opened from the Explorer\. Undo brings your earlier work back\.$/);
+        leave(back);
+        const again = refreshed(back, '?from=explore');
+        assert.deepEqual(look(again), before, url);
+        assert.match(said(again), /^Opened from the Explorer\. Undo brings/);
+        assert.deepEqual(mine(newTab(first)), mine(first), url);
+        back.$('undo').onclick();
+        assert.deepEqual(mine(back), mine(first), url)
+    }
+});
+
+test('after a tour, Undo and Redo know nothing of it but a part that was played', () => {
+    for (const [tour, steps] of [[0, 2], [1, 4]])
+        for (const url of ['', '?lib=0']) {
+            const page = newTab(keeper(), url),
+                kept = core(copyOf(page));
+            page.run("$('tempo').value = 91; refresh(); remember(); 1");
+            page.$('undo').onclick();
+            const list = page.run('[past, present, future].map(x => JSON.stringify(x))');
+            page.run('startTour(' + tour + '); remember(); 1');
+            for (let k = 0; k < steps; k++) {
+                page.$('tourNext').click();
+                page.run('remember(); 1')
+            }
+            page.$('tourClose').click();
+            assert.deepEqual(page.run('[past, present, future].map(x => JSON.stringify(x))'), list, tour + url);
+            page.$('undo').onclick();
+            leave(page);
+            assert.deepEqual(core(copyOf(page)), kept, tour + url)
+        }
+    const page = newTab(keeper());
+    page.run("startTour(1); take = [{ at: 0, length: 1, p: 60, v: 1, sound: 'Piano' }]; refresh(); remember(); 1");
+    page.$('tourNext').click();
+    page.run("remember(); load('>n\\nACGTAA', 'New'); remember(); 1");
+    const labels = [];
+    while (!page.$('undo').disabled) {
+        page.$('undo').onclick();
+        labels.push(page.run('[label, take.length]'))
+    }
+    assert.deepEqual(labels.map(x => x[1]), [0, 1]);
+    assert.equal(labels[0][0], 'My data')
+});
+
+test('a damaged copy in the tab leaves the good one kept for later, which is opened', () => {
+    const first = keeper(),
+        whole = first.sessionStorage.getItem('ss-work');
+    for (const text of [whole.slice(0, 900), JSON.stringify({ ...JSON.parse(whole), project: {} })])
+        for (const url of ['', '?lib=0']) {
+            first.sessionStorage.setItem('ss-work', text);
+            const page = openStudio({ sessionStorage: first.sessionStorage, localStorage: first.localStorage, url });
+            if (url) page.$('undo').onclick();
+            else assert.match(said(page), /copy in this tab was damaged/);
+            assert.deepEqual(mine(page), mine(first));
+            leave(page);
+            assert.deepEqual(mine(newTab(first)), mine(first))
+        }
+    // The other way round, the kept copy is written again.
+    first.localStorage.setItem('ss-work', '{"project":{}}');
+    leave(refreshed(first));
+    assert.deepEqual(mine(newTab(first)), mine(first));
+    first.localStorage.setItem('ss-work', '{');
+    first.sessionStorage.setItem('ss-work', '{');
+    const none = openStudio({ sessionStorage: first.sessionStorage, localStorage: first.localStorage });
+    assert.match(none.run('label'), /^Island quartet/);
+    assert.match(said(none), /damaged/)
+});
+
+test('a change in a linked example that is taken back leaves the own work kept again', () => {
+    const first = keeper(),
+        before = core(copyOf(first)),
+        page = newTab(first, '?lib=0');
+    page.run("$('tempo').value = 133; refresh(); remember(); 1");
+    leave(page);
+    assert.match(copyOf(page).project.label, /^Alpha globins/);
+    page.$('undo').onclick();
+    leave(page);
+    assert.deepEqual(core(copyOf(page)), before);
+    // A refresh here still has the example over the own work.
+    const again = refreshed(page, '?lib=0');
+    assert.match(again.run('label'), /^Alpha globins/);
+    again.$('undo').onclick();
+    assert.deepEqual(mine(again), mine(first));
+    // A session, opened and taken back.
+    page.run('openSession(JSON.stringify({ ...projectState(), label: "Session" })); 1');
+    page.run("$('tempo').value = 140; refresh(); remember(); 1");
+    page.$('undo').onclick();
+    page.$('undo').onclick();
+    leave(page);
+    assert.deepEqual(core(copyOf(page)), before)
+});
+
+test('a tab in which nothing was changed never writes over what another tab has kept', () => {
+    const first = keeper(),
+        example = openStudio({ localStorage: first.localStorage, url: '?lib=0' }),
+        old = newTab(first),
+        empty = openStudio();
+    // The other tab goes on with the work.
+    first.run("$('tempo').value = 88; refresh(); remember(); 1");
+    leave(first);
+    for (const page of [example, old]) {
+        page.run("setView('science'); remember(); saveWork(); 1");
+        assert.equal(copyOf(first).project.settings.tempo, '88');
+        page.$('undo').onclick();
+        page.run('saveWork(); 1');
+        leave(page);
+        assert.equal(copyOf(first).project.settings.tempo, '88')
+    }
+    // A tab that was open before anything was kept.
+    leave(empty);
+    empty.localStorage.setItem('ss-keep-work', '1');
+    empty.localStorage.setItem('ss-work', first.localStorage.getItem('ss-work'));
+    empty.run("setView('science'); remember(); 1");
+    leave(empty);
+    empty.$('undo').onclick();
+    leave(empty);
+    assert.equal(copyOf(empty).project.settings.tempo, '88');
+    // A change made there counts, as the latest.
+    old.run("$('tempo').value = 99; refresh(); remember(); 1");
+    leave(old);
+    assert.equal(copyOf(first).project.settings.tempo, '99')
+});
+
+test('where the visitor looks or how loud it is does not make an older tab replace the kept work', () => {
+    const page = keeper(),
+        other = newTab(page);
+    other.run("$('tempo').value = 88; refresh(); remember(); 1");
+    leave(other);
+    for (const [id, value] of [['volume', '31'], ['zoom', '20'], ['letters', 'Gray'], ['trialSeed', '5'], ['editPart', 'Row 2']]) {
+        page.run('putControl($(' + JSON.stringify(id) + '), ' + JSON.stringify(value) + '); refresh(); remember(); 1');
+        leave(page);
+        assert.equal(copyOf(page).project.settings.tempo, '88', id)
+    }
+    page.run("$('loop').checked = !$('loop').checked; refresh(); 1");
+    leave(page);
+    page.run('startTour(1); 1');
+    for (let k = 0; k < 2; k++) page.$('tourNext').click();
+    page.$('tourClose').click();
+    leave(page);
+    assert.equal(copyOf(page).project.settings.tempo, '88');
+    // With no other tab, these are kept too, also after a refresh.
+    const alone = refreshed(other);
+    alone.run("$('volume').value = '32'; refresh(); 1");
+    leave(alone);
+    assert.equal(newTab(alone).run("val('volume')"), '32')
+});
+
+test('study results are kept when the box is ticked after another tab has kept something', () => {
+    // The box is ticked here, or was in the other tab.
+    for (const here of [true, false]) {
+        let page = openStudio();
+        page.run(own + ';' + trial + ';' + trial);
+        leave(page);
+        page = refreshed(page);
+        const other = newTab(page);
+        other.run("load('>b\\nACGT', 'B data'); refresh(); 1");
+        tick(other);
+        if (here) tick(page);
+        leave(page);
+        const next = newTab(page);
+        assert.deepEqual(next.run('[label, studyLog.length]'), [here ? 'My data' : 'B data', 2])
+    }
+});
+
+test('study results given in two tabs are all kept, and cleared ones stay away', () => {
+    const add = n => "studyLog.push([" + n + ", 47, 1, 'Repeat', 'Visual', 'A', 'A', 1, 2.5, 0, 9, 'ACD']); 1",
+        kept = page => copyOf(page).studyLog.map(x => x[0]),
+        a = keeper(),
+        b = newTab(a),
+        linked = newTab(a, '?lib=0');
+    b.run(add(1) + ';' + add(2));
+    leave(b);
+    a.run(add(3));
+    leave(a);
+    linked.run(add(4));
+    leave(linked);
+    leave(b);
+    assert.deepEqual(kept(a), [1, 2, 3, 4]);
+    const last = newTab(a);
+    last.$('resetTrials').onclick();
+    leave(last);
+    for (const page of [a, b, linked]) leave(page);
+    assert.deepEqual(kept(a), []);
+    b.run(add(5));
+    leave(b);
+    assert.deepEqual(kept(a), [5])
+});
+
+// A browser in which the kept copy cannot grow any more.
+const fill = page => {
+    const size = page.localStorage.getItem('ss-work').length,
+        set = page.localStorage.setItem;
+    page.localStorage.setItem = function(key, text) {
+        if (key === 'ss-work' && text.length > size) throw Object.assign(Error('Full'), { name: 'QuotaExceededError' });
+        return set.call(this, key, text)
+    }
+};
+
+test('with full storage new study results do not cost the kept work, and the page says what is not kept', () => {
+    for (const url of ['', '?lib=0']) {
+        const first = keeper(),
+            page = newTab(first, url);
+        fill(page);
+        page.run(trial);
+        leave(page);
+        assert.deepEqual(mine(newTab(first)), mine(first), url);
+        assert.match(page.$('autosaveNote').textContent, /results.*Results CSV/, url);
+        // They are tried again, and an older state of the work is still not left to come back.
+        delete page.localStorage.setItem;
+        leave(page);
+        assert.equal(copyOf(first).studyLog.length, 1);
+        fill(page);
+        page.run("load('>long\\n" + 'ACGT'.repeat(2000) + "', 'Long'); refresh(); 1");
+        leave(page);
+        assert.equal(first.localStorage.getItem('ss-work'), null, url)
+    }
+});
+
+test('on a first visit, what was taken back does not return on the next one', () => {
+    for (const change of ["$('tempo').value = 133", "load('>secret\\nACGTAA', 'Secret')"]) {
+        const page = openStudio(),
+            before = page.run("[label, num('tempo')]");
+        tick(page);
+        page.run(change + '; refresh(); remember(); 1');
+        leave(page);
+        assert.notDeepEqual(newTab(page).run("[label, num('tempo')]"), before);
+        page.$('undo').onclick();
+        leave(page);
+        assert.doesNotMatch(page.localStorage.getItem('ss-work'), /Secret/);
+        assert.deepEqual(newTab(page).run("[label, num('tempo')]"), before);
+        page.$('redo').onclick();
+        leave(page);
+        assert.notDeepEqual(newTab(page).run("[label, num('tempo')]"), before)
+    }
+});
+
+test('Undo names the same change after a refresh or a visit to the Explorer', () => {
+    const page = newTab(keeper(), '?style=5'),
+        name = page.$('undo').title;
+    assert.equal(name, 'Undo: Style');
+    leave(page);
+    const again = refreshed(page, '?style=5');
+    assert.equal(again.$('undo').title, name);
+    assert.equal(explore(again).$('undo').title, name);
+    again.$('undo').onclick();
+    assert.equal(said(again), 'Undone: Style');
+    // The same letters loaded once more bring no structures, but structures that are fetched are a step.
+    const own = refreshed(keeper());
+    own.run('load(raw, label); remember(); 1');
+    assert.doesNotMatch(own.$('undo').title, /Structures|Annotations/);
+    own.run("shapes = [{ name: 'x' }, null]; remember(); 1");
+    assert.equal(own.$('undo').title, 'Undo: Structures')
+});
+
+test('a change made just before a link is opened is kept', () => {
+    const page = keeper();
+    page.run("$('tempo').value = 88; refresh(); location.hash = " + JSON.stringify(sharedLink()) + '; 1');
+    page.fire('hashchange');
+    leave(page);
+    assert.equal(newTab(page).run("num('tempo')"), 88)
+});
+
+// Goes through the site at random and changes nothing. The numbers are always the same ones, so a failure can be repeated.
+test('the own work stays the kept one on any way through the site, until something is changed', () => {
+    const links = ['', '?lib=0&style=3', '?demo=1&view=science&mode=Direct', '?style=5', '?tour=1', '?view=science', '?lib=999', sharedLink()];
+    for (const seed of [1, 2]) {
+        let n = seed, page = newTab(keeper()), url = '';
+        const pick = list => list[(n = n * 16807 % 2147483647) % list.length],
+            kept = core(copyOf(page)),
+            way = [],
+            steps = {
+                link: () => page = goTo(page, url = pick(links)),
+                'new tab': () => page = newTab(page, url = pick(links)),
+                refresh: () => page = refreshed(page, url),
+                view: () => page.run("setView(view === 'music' ? 'science' : 'music'); " + pick(['1', 'remember(); 1'])),
+                section: () => page.run('tab(VIEW_TABS[view][' + pick([0, 1, 2, 3]) + ']); seek(' + pick([1, 3]) + '); 1'),
+                undo: () => page.$('undo').onclick(),
+                redo: () => page.$('redo').onclick(),
+                tour: () => page.run('startTour(' + pick([0, 1]) + '); 1'),
+                next: () => page.run('touring') && page.$('tourNext').click(),
+                close: () => page.run('touring') && page.$('tourClose').click(),
+                'link in the open page': () => {
+                    page.run('location.hash = ' + JSON.stringify(url = pick([links.at(-1), '#s=x'])) + '; location.search = ""; 1');
+                    page.fire('hashchange')
+                },
+                Explorer: () => {
+                    page = explore(page, pick(['?from=studio', '?lib=1', '']), pick([undefined, chooseExample]));
+                    url = '?from=explore'
+                }
+            };
+        for (let k = 0; k < 40; k++) {
+            const name = pick(Object.keys(steps));
+            steps[name]();
+            way.push(name + ' ' + url.slice(0, 20));
+            leave(page);
+            for (const kind of ['localStorage', 'sessionStorage']) assert.deepEqual(core(copyOf(page, kind)), kept, kind + ', seed ' + seed + ': ' + way.join(', '))
+        }
+        page = newTab(page, '?lib=0');
+        page.run("$('tempo').value = 99; refresh(); 1");
+        leave(page);
+        assert.equal(copyOf(page).project.settings.tempo, '99')
+    }
+});
+
 test('fewer rows can be opened while the Note editor shows a later one', async () => {
     const short = '>one\nACGTACGT',
         editing = () => {

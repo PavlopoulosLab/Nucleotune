@@ -87,8 +87,13 @@ function openProject(x) {
         const { sound, role, octave, level, pan, mute, solo } = x.rows[i];
         Object.assign(r, { sound, role, octave: clamp(Math.round(octave), -3, 3), level: clamp(level, 0, 100), pan, mute: mute === true, solo: solo === true, ...safeTone(x.rows[i]) })
     });
-    shapes = Array.isArray(x.shapes) ? rows.map((r, i) => SS.safeShape(x.shapes[i], Array.from(r.seq).filter(a => !gap(a)).length)) : [];
-    known = Array.isArray(x.known) ? rows.map((r, i) => SS.safeKnown(x.known[i], Array.from(r.seq).filter(a => !gap(a)).length)) : [];
+    // A list with nothing in it is empty, as it is after loading sequences.
+    const forRows = (list, safe) => {
+        const read = Array.isArray(list) ? rows.map((r, i) => safe(list[i], Array.from(r.seq).filter(a => !gap(a)).length)) : [];
+        return read.some(Boolean) ? read : []
+    };
+    shapes = forRows(x.shapes, SS.safeShape);
+    known = forRows(x.known, SS.safeKnown);
     take = safeTake(x.take);
     edits = SS.safeEdits(x.edits, L, ROW_MODES);
     marks = (Array.isArray(x.marks) ? x.marks : []).filter(i => Number.isInteger(i) && i >= 0 && i < L);

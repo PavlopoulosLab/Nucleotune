@@ -8,14 +8,19 @@ let past = [],
     present = null,
     undoTimer;
 
+// The settings that are the visitor's work.
+const madeIn = settings => Object.fromEntries(Object.entries(settings).filter(([id]) => !NOT_UNDONE.includes(id)));
+
 // Sequences are kept apart: they can be large, and steps that do not change them share one copy.
 // The menu of alphabets goes along, but on its own it is no step: it is about the next sequences.
 function snapshot() {
     const { raw, variantText, shapes, known, ...rest } = projectState();
-    rest.settings = Object.fromEntries(Object.entries(rest.settings).filter(([id]) => !NOT_UNDONE.includes(id)));
+    rest.settings = madeIn(rest.settings);
     return { raw, variantText, shapes, known, source, menu: val('type'), text: JSON.stringify(rest) }
 }
-const same = (a, b) => a.text === b.text && a.raw === b.raw && a.variantText === b.variantText && a.shapes === b.shapes && a.known === b.known;
+// Structures and annotations are mostly the very same lists. Opening a project makes new ones with the same in them.
+const alike = (a, b) => a === b || JSON.stringify(a) === JSON.stringify(b),
+    same = (a, b) => a.text === b.text && a.raw === b.raw && a.variantText === b.variantText && alike(a.shapes, b.shapes) && alike(a.known, b.known);
 
 // What changed between two steps, in the words used on screen.
 function changed(a, b) {
@@ -25,8 +30,8 @@ function changed(a, b) {
     // The same letters read as another alphabet.
     if (x.settings.type !== y.settings.type) return 'Alphabet';
     if (a.variantText !== b.variantText) return 'Variants';
-    if (a.shapes !== b.shapes) return 'Structures';
-    if (a.known !== b.known) return 'Annotations';
+    if (!alike(a.shapes, b.shapes)) return 'Structures';
+    if (!alike(a.known, b.known)) return 'Annotations';
     const differs = k => JSON.stringify(x[k]) !== JSON.stringify(y[k]),
         ids = Object.keys(y.settings).filter(id => x.settings[id] !== y.settings[id]);
     if (differs('view')) return 'View';
@@ -44,25 +49,50 @@ function showUndo() {
     }
 }
 
+// What is open now, as a step. One in which nothing is the visitor's, such as an example opened by a link, carries
+// `under`: { work } with the work to keep in its place, or null when they had none. Undo brings it back with the
+// step. Every other step is their own work.
+let seen = null;
+function here() {
+    const now = snapshot();
+    return [present, seen].find(s => s && same(s, now)) ?? now
+}
+// Seeing the same thing in the other view changes nothing in it. `seen` is that, until it is a step.
+const setViewBeforeUndo = setView;
+setView = function(...args) {
+    if (!present) return setViewBeforeUndo(...args);
+    const { under } = here(),
+        old = lastKept.projects.has(projectText());
+    setViewBeforeUndo(...args);
+    if (under) seen = { ...snapshot(), under };
+    if (old) lastKept.projects.add(projectText())
+};
+
 function remember() {
     clearTimeout(undoTimer);
     if (!rows.length) return;
-    const state = snapshot();
-    if (present && same(state, present)) return;
+    const state = here();
+    seen = null;
+    if (state === present) return;
     if (present) {
         past.push(present);
         if (past.length > UNDO_LIMIT) past.shift();
         future = []
     }
     present = state;
-    forgetUnder(state);
     showUndo()
 }
 
-function startUndo() {
+function startUndo(under) {
     past = [];
     future = [];
-    present = snapshot();
+    standAt({ under })
+}
+// After a step was brought back. The page may write a value back in its own way, so it is read again.
+function standAt(state) {
+    clearTimeout(undoTimer);
+    seen = null;
+    present = { ...snapshot(), under: state.under };
     showUndo()
 }
 
@@ -139,10 +169,7 @@ function step(from, to, word) {
     }
     from().pop();
     to().push(was);
-    clearTimeout(undoTimer);
-    // The page may write a value back in its own way, so the restored state is read again.
-    present = snapshot();
-    showUndo();
+    standAt(state);
     tell(word + ': ' + what)
 }
 const undo = () => step(() => past, () => future, 'Undone'),
