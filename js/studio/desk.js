@@ -4,7 +4,7 @@
 const TONE = { high: [-12, 12], low: [-12, 12], echo: [0, 100], reverb: [0, 100] },
     PLAYERS = ['Chord', 'Bass', 'Drum'],
     STRIP_NAMES = { sound: 'Sound', role: 'Role', octave: 'Octave', high: 'High', low: 'Low', echo: 'Echo', reverb: 'Reverb', pan: 'Pan', level: 'Level', mute: 'Mute', solo: 'Solo' },
-    KITS = ['Studio kit', 'Soft brushes', 'Electronic', 'Hand percussion'],
+    KITS = ['Studio kit', 'Soft brushes', 'Electronic', 'Hand percussion', ...Object.keys(MORE_KITS)],
     // Where the band players stand unless they are moved.
     BAND_PAN = [-23, 0, 6],
     capital = s => s[0].toUpperCase() + s.slice(1),
@@ -18,7 +18,7 @@ const signed = n => (n > 0 ? '+' : '') + n,
 function stripHtml(channel, title, plain, keys, at, value, choices = {}) {
     const name = k => ' aria-label="' + esc(STRIP_NAMES[k] + ', ' + plain) + '"',
         has = k => keys.includes(k),
-        select = k => '<label class="pick"><span>' + STRIP_NAMES[k] + '</span><select' + name(k) + at(k) + '>' + choices[k].map(x => '<option' + (String(x) === String(value(k)) ? ' selected' : '') + '>' + esc(x) + '</option>').join('') + '</select></label>',
+        select = k => '<label class="pick"><span>' + STRIP_NAMES[k] + '</span><select' + name(k) + at(k) + '>' + (k === 'sound' && choices[k] !== KITS ? instrumentOptions(choices[k], value(k)) : choices[k].map(x => '<option' + (String(x) === String(value(k)) ? ' selected' : '') + '>' + esc(x) + '</option>').join('')) + '</select></label>',
         slide = (k, min, max) => '<input type="range" min="' + min + '" max="' + max + '" value="' + value(k) + '"' + name(k) + at(k) + '>',
         said = k => '<span class="said">' + stripText(k, value(k)) + '</span>',
         knob = (k, [min, max]) => '<label class="knob"><span>' + STRIP_NAMES[k] + said(k) + '</span>' + slide(k, min, max) + '</label>',

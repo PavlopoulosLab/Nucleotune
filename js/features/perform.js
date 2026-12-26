@@ -1,6 +1,6 @@
 'use strict';
 // Playing along: keys, a MIDI keyboard, and a part of your own that becomes notes of the piece.
-$('takeSound').innerHTML = opts(['Same as the first row', ...instruments.slice(0, -1)]);
+$('takeSound').innerHTML = opts(['Same as the first row']) + instrumentOptions(instruments.slice(0, -1));
 let recording = false;
 const held = new Map();
 let liveChain = null,

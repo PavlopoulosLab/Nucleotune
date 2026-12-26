@@ -214,7 +214,7 @@ const progressions = ['1564', '1645', '2511', '1451', '1625', '1415', '111144115
 
 // The settings a style stands for.
 function presetValues(i) {
-    let [s, b, t, k, sc, pr, inst] = styles[i], anal = i >= 13;
+    let [s, b, t, k, sc, pr, inst] = styles[i], anal = i === 13 || i === 14;
     return {
         mode: anal ? i === 13 ? 'Direct' : 'Differences' : 'Arranged',
         tempo: t,
@@ -247,7 +247,9 @@ function presetValues(i) {
         accent: 0,
         stops: '',
         ...anal ? Object.fromEntries(FX.map(id => [id, 0])) : {},
-        prog: $('prog').options[Math.max(0, progressions.indexOf(pr))].value
+        prog: $('prog').options[Math.max(0, progressions.indexOf(pr))].value,
+        // What a style from js/data/rhythms.js does its own way.
+        ...styles[i][8]
     }
 }
 

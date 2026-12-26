@@ -11,12 +11,13 @@
         DRUMS = { 36: ['F', 4, 'Bass drum'], 37: ['C', 5, 'Side stick', 'x'], 38: ['C', 5, 'Snare'], 42: ['G', 5, 'Closed hi-hat', 'x'], 45: ['A', 4, 'Low tom'], 46: ['G', 5, 'Open hi-hat', 'x'], 49: ['A', 5, 'Crash cymbal', 'x'], 52: ['B', 5, 'Chinese cymbal', 'x'], 53: ['F', 5, 'Ride bell', 'x'] },
         esc = s => String(s).replace(/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD]/g, '').replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[x]);
 
-    // Splits a stretch of time into lengths that have a written form, showing the beats.
-    function split(from, to, beat, triplets) {
+    // Splits a stretch of time into lengths that have a written form, showing the beats. Beats are of one length, or begin at `starts`.
+    function split(from, to, beat, triplets, starts) {
         const out = [];
         while (from < to) {
-            const inBeat = from % beat,
-                room = inBeat ? Math.min(to, from - inBeat + beat) - from : to - from,
+            const inBeat = starts ? from - starts.findLast(x => x <= from) : from % beat,
+                ends = starts ? starts.find(x => x > from) ?? to : from - inBeat + beat,
+                room = inBeat ? Math.min(to, ends) - from : to - from,
                 [length, type, dots, triplet] = VALUES.find(([n, , , t]) => n <= room && (!t || triplets || room % 3));
             out.push({ from, length, type, dots, triplet });
             from += length
@@ -45,6 +46,8 @@
         const { beats, unit, columns, perBar, parts } = score,
             bar = DIVISIONS * 4 * beats / unit,
             beat = unit === 8 && beats % 3 === 0 ? DIVISIONS * 1.5 : unit === 8 ? DIVISIONS / 2 : DIVISIONS,
+            // Uneven groups, such as 2 + 2 + 2 + 3 eighths, given in quarter notes.
+            groupStarts = score.groups?.map((_, i, all) => all.slice(0, i).reduce((a, x) => a + x, 0) * DIVISIONS),
             triplets = perBar % 3 === 0 && bar / perBar % 3 !== 0,
             at = column => Math.round(column * bar / perBar),
             bars = Math.max(1, Math.ceil(columns / perBar)),
@@ -70,7 +73,7 @@
                 for (let a = from; a < to;) {
                     const stop = Math.min(to, (Math.floor(a / bar) + 1) * bar),
                         shift = Math.floor(a / bar) * bar;
-                    for (const p of split(a - shift, stop - shift, beat, triplets)) pieces.push([p, shift / bar]);
+                    for (const p of split(a - shift, stop - shift, beat, triplets, groupStarts)) pieces.push([p, shift / bar]);
                     a = stop
                 }
                 pieces.forEach(([piece, m], i) => measures[m].push({ ...piece, chord: notes, tieIn: !!chord && i > 0 && !part.drums, tieOut: !!chord && i < pieces.length - 1 && !part.drums, short: short && pieces.length === 1 }))
@@ -86,7 +89,7 @@
             if (now < end) write(now, end, null);
             return { ...part, measures, clef: part.drums ? 'drums' : average < 57 ? 'F' : 'G' }
         };
-        return { ...score, flats: !!score.flats, bar, beat, bars, parts: parts.map(lay) }
+        return { ...score, flats: !!score.flats, bar, beat, starts: groupStarts, bars, parts: parts.map(lay) }
     };
 
     SS.musicXml = score => {

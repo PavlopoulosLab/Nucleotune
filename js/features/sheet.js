@@ -6,6 +6,8 @@ const scorePart = e => /^Row /.test(e.src) || BAND.includes(e.src) ? e.src : e.s
 function scoreData() {
     const { ticks, n, d, dt } = timing(),
         parts = new Map(),
+        rhythm = val('mode') === 'Arranged' && RHYTHMS[val('beat')],
+        grouped = rhythm?.groups && rhythm.groups.reduce((a, x) => a + x) === n * 4 / d * rhythm.steps,
         minor = scales[val('scale')].includes(3) && !scales[val('scale')].includes(4);
     for (const e of events()) {
         const id = scorePart(e) + (e.sound === 'Drums' ? ' drums' : '');
@@ -23,6 +25,7 @@ function scoreData() {
         unit: d,
         perBar: ticks,
         columns: plan.length,
+        ...grouped ? { groups: rhythm.groups.map(x => x / rhythm.steps) } : {},
         flats: (minor ? ['D', 'G', 'C', 'F', 'A#', 'D#'] : ['F', 'A#', 'D#', 'G#']).includes(val('key')),
         parts: [...parts.values()].sort((a, b) => a.row - b.row)
     }

@@ -89,6 +89,9 @@ function filter(o = chain) {
 }
 
 function sound(o, e, at) {
+    // The later instruments and kits are played in synth.js.
+    if (Object.hasOwn(PATCHES, e.sound)) return playPatch(o, e, at);
+    if (e.sound === 'Drums' && Object.hasOwn(MORE_KITS, val('sound2'))) return playDrum(o, e, at);
     let {
         c,
         cache,

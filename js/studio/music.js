@@ -220,6 +220,19 @@ function makePlan() {
             add(r.sound, r.sound === 'Drums' ? drumFor(x) : shaped ?? p + oct + 12 * r.octave, l, (kind === 'Protein' ? v * accent(x) : v) * shapeLoudness(k, i) * knownLoudness(i) * agreement(c), r.pan / 100, 'Row ' + (k + 1), kind === 'Protein' ? brightness(x) : undefined, effect === null ? shapeRoughness(k, i) : effect)
         }
         if (!arr || form === 'Rows only' || solo && !alone || !c.n) continue;
+        // The later styles have their rhythms in js/data/rhythms.js.
+        if (Object.hasOwn(RHYTHMS, beat)) {
+            const rhythm = RHYTHMS[beat],
+                quarters = n * 4 / d,
+                notes = rhythmNotes(rhythm, { bar: b, s, perBar: ticks, quarters, chord, next: degree(+prog[(b + 1) % prog.length] - 1) });
+            if (rhythm.opens && j && j % phrase === 0) notes.push({ part: 2, p: rhythm.opens, v: DRUM_TOUCH[rhythm.opens] });
+            for (const { part, p, steps, v } of notes) {
+                if (part === 2 && form === 'Build & resolve' && b === 0 && s) continue;
+                lane = 'band' + part;
+                add(part === 2 ? 'Drums' : back[part][0], part === 2 ? p : p + oct, part === 2 ? .13 : dt * ticks / quarters / rhythm.steps * steps * .9, v * back[part][1] * [.4, .9, 1][part], back[part][2], ['Harmony', 'Bass', 'Kit'][part])
+            }
+            continue
+        }
         let u = Math.floor(phase * 8),
             off = s % 2 === 1,
             reg = beat === 'Reggae',
