@@ -199,7 +199,7 @@ const connect = page => {
     return { hanging, began: () => page.run('sent.filter(b => (b[0] & 0xf0) === 0x90 && b[2]).map(b => b[1])'), clear: () => page.run('sent = []; heard = []; 1') }
 };
 
-test('every way of playing a key sounds in the app and on the connected instrument, also with the built-in sound muted', async () => {
+test('every way of playing a key sounds in the app, and all but a MIDI keyboard on the connected instrument, also with the built-in sound muted', async () => {
     const page = open(), { run, $ } = page, { hanging, began, clear } = connect(page),
         key = $('keys').children.find(k => k.dataset.note === '64');
     const ways = {
@@ -213,8 +213,10 @@ test('every way of playing a key sounds in the app and on the connected instrume
         press();
         await page.settle();
         assert.deepEqual(run('heard.map(e => e.p)'), [64], name + ' in the app');
-        assert.deepEqual(began(), [64], name + ' on the instrument');
-        assert.deepEqual(hanging(), [64], name + ' is held');
+        // What comes in by MIDI is not sent on, because it could come back for ever.
+        const there = name === 'MIDI keyboard' ? [] : [64];
+        assert.deepEqual(began(), there, name + ' on the instrument');
+        assert.deepEqual(hanging(), there, name + ' is held');
         await release();
         await page.settle();
         assert.deepEqual(hanging(), [], name + ' ends');
@@ -348,4 +350,172 @@ test('nothing goes on running after the sound has stopped, with every effect on'
     assert.ok(left() > 0);
     for (let k = 0; k < 3; k++) await page.pass(9000);
     assert.equal(left(), 0)
+});
+
+test('nothing that a port returns is sent on, so no name of a port and no program behind it can make a loop', async () => {
+    const page = open(), { run } = page, { began, hanging, clear } = connect(page), bus = { id: 'b', name: 'Bus B' };
+    page.give('bus', bus);
+    run("midiAccess = { inputs: new Map([['b', bus]]), outputs: new Map() }; listMidiInputs(); $('midiOnly').checked = false; $('mode').value = 'Direct'; $('from').value = 1; $('to').value = 4; range(); $('loop').checked = false; refresh(); 1");
+    const back = {
+        'as it was': d => d,
+        'on another channel': ([s, ...rest]) => [s | 5, ...rest],
+        'an octave higher and softer': ([s, p, v]) => [s, p + 12, v >> 1]
+    };
+    for (const [how, change] of Object.entries(back)) {
+        let returned = 0;
+        page.give('comesBack', b => ++returned < 3000 && Promise.resolve().then(() => bus.onmidimessage({ data: Uint8Array.from(change(b)) })));
+        run('midiPort.send = b => { sent.push([...b]); if (b[0] >> 4 === 8 || b[0] >> 4 === 9) comesBack(b) }; 1');
+        clear();
+        run('play(); 1');
+        await page.settle();
+        for (let k = 0; k < 40; k++) {
+            page.playTo(page.made[0].currentTime + .1);
+            await page.settle()
+        }
+        assert.equal(run('playing'), false);
+        assert.equal(began().length, run('events().length'), 'the piece, returned ' + how);
+        if (how === 'as it was') assert.equal(run('heard.length'), run('events().length'), 'and what comes back is not played along with it');
+        run('[...held.keys()].forEach(letKey); midiHeld.clear(); 1');
+        clear();
+        letter(page, 'keydown', 'KeyD');
+        await page.settle();
+        letter(page, 'keyup', 'KeyD');
+        await page.settle();
+        assert.deepEqual([began(), hanging()], [[64], []], 'a key, returned ' + how);
+        run('[...held.keys()].forEach(letKey); midiHeld.clear(); 1')
+    }
+});
+
+test('a MIDI keyboard can play the same notes as the piece at the same time', async () => {
+    const page = open(), { run } = page, { clear } = connect(page);
+    run("play(); 1");
+    await page.settle();
+    const [status, p, v] = run('sent.find(b => b[0] >> 4 === 9)');
+    clear();
+    page.give('keyDown', [status, p, v + 1]);
+    run("hearMidi({ data: keyDown }, { id: 'k', name: 'Keys' }); 1");
+    await page.settle();
+    assert.deepEqual(run('heard.map(e => e.p)'), [p])
+});
+
+test('after a jump during a video the music goes on in every pass of the loop', async () => {
+    const page = open('?view=music&lib=0'), { run, $ } = page;
+    page.give('MediaStream', class { getTracks() { return [] } });
+    // A browser tells the end of a recording a little later.
+    page.give('MediaRecorder', class {
+        static isTypeSupported() { return true }
+        constructor() { page.recorder = this }
+        start() { this.state = 'recording' }
+        stop() { this.state = 'inactive' }
+        end() { this.ondataavailable({ data: { size: 9 } }); this.onstop() }
+    });
+    page.give('captureTest', () => ({ getVideoTracks: () => [] }));
+    run("{ const el = document.createElement.bind(document); document.createElement = n => { const e = el(n); if (n === 'canvas') e.captureStream = captureTest; return e } } soundAwake = async () => true; $('from').value = 1; $('to').value = 16; range(); $('fadeIn').value = 0; $('fadeOut').value = 1; $('loop').checked = true; refresh(); 1");
+    $('videoStart').click();
+    await page.settle();
+    page.clock(1);
+    run('seek(5); 1');
+    await page.settle();
+    page.recorder.end();
+    assert.equal($('loop').checked, true);
+    const length = run('plan.length * timing().dt'), end = run('start') + length;
+    page.playTo(end + 1);
+    assert.equal(run('playing'), true);
+    // Nothing that is still planned for the fade makes the music quiet.
+    const steps = run('chain.fade.gain.steps').sort((a, b) => a[2] - b[2]);
+    assert.equal(steps.at(-1)[1], 1, JSON.stringify(steps))
+});
+
+test('a note played early for the first column of the next pass is kept there on the beat grid', async () => {
+    const recorded = async (at, loop, grid = 'On the beat grid') => {
+        const page = open(), { run, $ } = page;
+        run("$('mode').value = 'Direct'; $('meter').value = '4/4'; $('step').value = 'Quarter note'; $('tempo').value = 120; $('from').value = 1; $('to').value = 8; range(); $('loop').checked = " + loop + "; $('takeFit').checked = false; $('takeGrid').value = '" + grid + "'; 1");
+        $('takeRecord').click();
+        await page.settle();
+        const t0 = run('start'), dt = run('timing().dt');
+        page.playTo(t0 + (at - .3) * dt);
+        page.clock(t0 + at * dt);
+        run('holdKey(61); 1');
+        await page.settle();
+        page.clock(t0 + (at + .1) * dt);
+        run('letKey(61); stop(); 1');
+        await page.settle();
+        return run('take.map(n => n.at)')
+    };
+    for (const at of [7.6, 7.7, 7.85]) assert.deepEqual(await recorded(at, true), [0], 'Loop on, ' + at);
+    assert.deepEqual(await recorded(6.85, true), [7]);
+    assert.deepEqual(await recorded(7.7, false), [7], 'without Loop it stays in the last column');
+    assert.deepEqual(await recorded(8.2, false), [], 'after the end there is no column');
+    // The player notices the new pass a moment after it has begun.
+    const [late] = await recorded(8.02, true, 'As played');
+    assert.ok(Math.abs(late - .02) < 1e-6, 'kept at ' + late);
+    assert.deepEqual(await recorded(-.05, false), [0])
+});
+
+test('a key played more than half a column before the first beat means the first beat, on the grid as well', () => {
+    const { run } = open();
+    for (const grid of ['As played', 'On the beat grid']) {
+        run("$('takeGrid').value = '" + grid + "'; fresh = []; keepNote(60, .8, -.7, 1); keepNote(62, .8, -1.2, 1); 1");
+        assert.deepEqual(run('fresh.map(n => n.at - A)'), [0], grid)
+    }
+});
+
+// What is sent to the instrument, with the time it is meant for. Without one it goes out at once.
+const timedPort = page => page.run("globalThis.sent = []; midiPort.send = (b, when) => { const now = performance.now(); sent.push({ status: b[0] >> 4, on: b[0] >> 4 === 9 && b[2] > 0, key: (b[0] & 15) + ' ' + b[1], p: b[1], now, when: when ?? now }) }; 1");
+
+test('a held piano key sounds on without a break on the instrument when the music starts, jumps, stops or changes', async () => {
+    const page = open(), { run } = page;
+    connect(page);
+    timedPort(page);
+    letter(page, 'keydown', 'KeyD');
+    await page.settle();
+    const [{ key }] = run('sent.filter(m => m.on)');
+    for (const step of ['play()', 'seek(5)', 'refresh()', 'silence()', 'play()', 'stop()']) {
+        run('sent = []; ' + step + '; 1');
+        await page.settle();
+        page.tick();
+        assert.deepEqual(run('sent.filter(m => m.status === 11)'), [], step + ' silences the whole instrument');
+        assert.deepEqual(run('sent').filter(m => m.key === key && !m.on && m.when <= m.now), [], step + ' ends the key')
+    }
+    run('sent = []; 1');
+    letter(page, 'keyup', 'KeyD');
+    assert.deepEqual(run('sent.map(m => [m.status, m.key])'), [[8, key]])
+});
+
+test('choosing another instrument leaves nothing sounding on the one before', async () => {
+    const page = open(), { run, $ } = page, port = (id, name) => ({ id, name, sent: [], send(b) { this.sent.push([...b]) } }),
+        one = port('1', 'One'), two = port('2', 'Two');
+    page.give('access', { inputs: new Map(), outputs: new Map([['1', one], ['2', two]]) });
+    run("midiAccess = access; $('takeFit').checked = false; listMidiPorts(); 1");
+    letter(page, 'keydown', 'KeyD');
+    await page.settle();
+    one.sent = [];
+    // Something else was plugged in. The instrument is the same.
+    run('listMidiPorts(); 1');
+    assert.deepEqual(one.sent, []);
+    $('midiOut').value = '2';
+    $('midiOut').onchange();
+    assert.equal(one.sent.filter(b => b[1] === 123).length, 16)
+});
+
+test('after Stop and after a jump no note that was sent ahead goes on sounding on the instrument', async () => {
+    const page = open(), { run } = page;
+    connect(page);
+    run("$('mode').value = 'Direct'; $('tempo').value = 200; refresh(); 1");
+    for (const step of ['stop()', 'seek(20)']) {
+        timedPort(page);
+        run('play(); 1');
+        await page.settle();
+        page.playTo(page.made[0].currentTime + 1);
+        const before = run('sent.length'), at = run('performance.now()'), ahead = run('sent').filter(m => m.on && m.when > at);
+        assert.ok(ahead.length, 'some notes are on their way');
+        run(step + '; 1');
+        await page.settle();
+        const offs = run('sent').slice(before).filter(m => m.status === 8);
+        for (const m of ahead) assert.ok(offs.some(o => o.key === m.key && o.when > m.when && o.when < Math.max(m.when, o.now) + 10), step + ' ends ' + m.key);
+        // Those that sound already end at once.
+        const sounding = run('sent').slice(0, before).filter(m => m.on && m.when <= at && run('sent').slice(0, before).some(o => !o.on && o.key === m.key && o.when > at + 50));
+        for (const m of sounding) assert.ok(offs.some(o => o.key === m.key && o.when < o.now + 10), step + ' ends the sounding ' + m.key);
+        run('stop(); 1')
+    }
 });
