@@ -14,6 +14,9 @@ const now = () => {
         known: ROW_MODES.includes(mode) && known.some(Boolean),
         residues: codons || letters && kind === 'Protein' && mode !== 'Imported SNVs',
         rests: num('random') > 0,
+        // Strips of the mixer send to one echo and one room, which go by the settings for the whole mix.
+        // The research mappings leave the strips out.
+        sent: k => bio < 0 && (rows.some(r => r[k]) || arranged && PLAYERS.some((_, i) => num(bandId(k, i)))),
         drums: arranged || codons || rows.some(r => r.sound === 'Drums')
     }
 };
@@ -82,10 +85,10 @@ const PARAMETERS = [
     ['Filters and effects', 'threshold', 'Low complexity cutoff', unit('bits'), () => val('lcMode') !== 'Highlight'],
     ['Filters and effects', 'accent', 'SNV bell level', null, always],
     ['Filters and effects', 'fxReverb', 'Reverb', percent, always],
-    ['Filters and effects', 'fxRoom', 'Reverb space', null, () => num('fxReverb') > 0],
+    ['Filters and effects', 'fxRoom', 'Reverb space', null, m => num('fxReverb') > 0 || m.sent('reverb')],
     ['Filters and effects', 'fxEcho', 'Echo', percent, always],
-    ['Filters and effects', 'fxEchoTime', 'Echo every', null, () => num('fxEcho') > 0],
-    ['Filters and effects', 'fxRepeats', 'Echo repeats', percent, () => num('fxEcho') > 0],
+    ['Filters and effects', 'fxEchoTime', 'Echo every', null, m => num('fxEcho') > 0 || m.sent('echo')],
+    ['Filters and effects', 'fxRepeats', 'Echo repeats', percent, m => num('fxEcho') > 0 || m.sent('echo')],
     ['Filters and effects', 'fxChorus', 'Chorus', percent, always],
     ['Filters and effects', 'fxDrive', 'Warmth', percent, always],
     ['Filters and effects', 'fxBass', 'Bass', unit('dB'), always],
@@ -102,6 +105,37 @@ const PARAMETERS = [
         return ['Band', id, name + ' ' + k, switched ? () => 'On' : v => stripText(k, +v), m => m.arranged && (switched ? $(id).checked : num(id) !== BAND_REST[id])]
     }))
 ].map(([group, id, label, write, uses]) => ({ group, id, label, write: write ?? (v => v), uses }));
+
+// A share link carries the sound of the view that is not in front too, as far as it differs from what that view starts with.
+function otherSound() {
+    const s = sounds[view === 'music' ? 'science' : 'music'];
+    if (!s) return;
+    const style = styles[styleNumber(s.style)][0],
+        mode = s.mode ?? 'Arranged',
+        usual = usualSound(mode, styleNumber(style)),
+        own = Object.fromEntries(Object.entries(only(OWN_IDS, s)).map(([id, x]) => [id, TRAVEL[id]?.(String(x)) ?? x]).filter(([id, x]) => String(x) !== String(usual[id])));
+    return view === 'science' && mode === 'Arranged' && style === val('style') && !Object.keys(own).length ? undefined : { ...own, style, mode }
+}
+// Only what the page knows. Values that do not fit are left out when the view is opened.
+function safeOther(o) {
+    const own = Object.entries(only(OWN_IDS, o)).filter(([id, x]) => ['string', 'number', 'boolean'].includes(typeof x) && (!PATTERNS[id] || PATTERNS[id].test(x)));
+    // The research mappings belong to the scientist view.
+    return Object.fromEntries(own.filter(([id, x]) => id !== 'mode' || view === 'music' || !bioModes.includes(x)))
+}
+const collectView = collectState;
+collectState = function() {
+    const o = otherSound();
+    return { ...collectView(), ...o ? { o } : {} }
+};
+const applyView = applyState;
+applyState = function(state) {
+    if (!applyView(state)) return false;
+    // Older links from the musician view may name settings that only the scientist view shows, so they go there.
+    if (view === 'music') sounds.science = safeOther({ ...only(Object.keys(SCIENCE_REST), state.c), ...state.o });
+    else sounds.music = safeOther(state.o);
+    clearHidden();
+    return true
+};
 
 const valueOf = p => String(p.write(val(p.id)));
 const unusedParameters = () => {

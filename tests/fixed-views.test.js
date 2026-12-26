@@ -1,0 +1,311 @@
+// What each view plays, shows and keeps for itself.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { openStudio } from './helpers/studio.js';
+import { FakeAudio } from './helpers/audio.js';
+
+// Whether a control is there in a view: its section belongs to the view, and nothing around it is for the other one.
+const HAS = `const has = (view, id) => {
+    for (let e = $(id); e; e = e.parentElement) {
+        if (e.classList.contains(view === 'music' ? 'science-only' : 'music-only')) return false;
+        if (/^p\\d+$/.test(e.id ?? '') && !VIEW_TABS[view].includes(+e.id.slice(1))) return false
+    }
+    return true
+};
+// Everything that shapes the sound and that only the other view shows. The note map is one for both, and so is what makes it.
+const missing = view => [...PARAMETERS.map(p => p.id), 'style'].filter(id => !has(view, id) && !['key', 'scale', 'mapBy'].includes(id));
+const turn = ids => { for (const id of ids) {
+    const e = $(id);
+    if (e.type === 'checkbox') e.checked = !e.checked;
+    else if (id === 'stops') e.value = '2-9, 30';
+    else if (id === 'groups') e.value = 'ACDEFGHIKLMNPQRSTVWY 40 Piano';
+    else if (e.tagName === 'SELECT') e.selectedIndex = e.selectedIndex === e.options.length - 1 ? 0 : e.options.length - 1;
+    else if (id !== 'custom') e.value = +e.value === +e.max ? e.min : e.max
+} };
+const heard = () => [events(), num('fadeIn'), num('fadeOut'), soundTail(), ...FX.map(num), $('bypass').checked];1`,
+    // A pair of proteins with annotations, a structure for each and an uncertain letter, so that every setting has something to act on.
+    DATA = `(globinPair(), rows[0].seq, load('>HBB_HUMAN P68871\\n' + rows[0].seq.replace('K', 'X') + '\\n>E7V\\n' + rows[1].seq, 'pair'), preset(0), addKnown([TOUR_GLOBIN]),
+        shapes = rows.map(r => { const n = r.seq.length; return { name: 'x', chain: 'A', identity: 1, exposure: Array.from({ length: n }, (_, i) => i % 10 / 10), trust: Array.from({ length: n }, (_, i) => i % 60), ca: Array.from({ length: n }, (_, i) => [i, i % 7, i % 3]) } }), setView('music'), sounds.science = null, refresh(), 1)`,
+    studio = (url = '') => {
+        const page = openStudio({ url });
+        page.give('AudioContext', FakeAudio);
+        page.run(HAS);
+        return page
+    },
+    choose = (page, mode) => {
+        page.$('mode').value = mode;
+        page.$('mode').onchange()
+    },
+    plainDirect = run => run(`events().length === rows.reduce((n, r) => n + [...r.seq].filter(x => !gap(x)).length, 0)
+        && events().every(e => e.p === map[rows[+e.src.slice(4) - 1].seq[e.i]] && Math.abs(e.at - e.i * timing().dt) < 1e-9)`);
+
+test('nothing a musician sets that a scientist cannot see changes what the scientist hears', () => {
+    const hidden = studio().run("missing('science')");
+    for (const id of ['swing', 'human', 'breath', 'step', 'meter', 'sustain', 'fxEcho', 'fxRoom', 'fxReverb', 'fadeIn', 'bypass', 'beat', 'prog', 'form', 'density', 'seed', 'style']) assert.ok(hidden.includes(id), id);
+    for (const mode of ['Arranged', 'Direct', 'Consensus', 'Differences']) {
+        const plain = studio(), wild = studio();
+        for (const p of [plain, wild]) { p.run(DATA); p.run("rows[0].echo = 40; rows[1].reverb = 30; $('refTone').value = 'Every bar'; refresh()"); choose(p, mode) }
+        // A style also sets what both views share, so its own menu is tried in a test below.
+        wild.run("(turn(missing('science').filter(id => id !== 'style')), refresh(), 1)");
+        assert.notDeepEqual(wild.run('heard()'), plain.run('heard()'), mode + ': the musician hears it');
+        for (const p of [plain, wild]) p.run("setView('science')");
+        assert.equal(wild.$('mode').value, mode);
+        assert.deepEqual(wild.run('heard()'), plain.run('heard()'), mode + ' at the first visit');
+        const once = wild.run('heard()');
+        wild.run("(setView('music'), turn(missing('science').filter(id => id !== 'style')), refresh(), setView('science'), 1)");
+        assert.deepEqual(wild.run('heard()'), once, mode + ' at a later visit')
+    }
+});
+
+test('nothing a scientist sets that a musician cannot see changes what the musician hears', () => {
+    const hidden = studio().run("missing('music')");
+    for (const id of ['consLoud', 'bright', 'charge', 'rough', 'rare', 'site', 'lcMode', 'shapeLoud', 'shapeRough', 'shapePitch', 'markAt', 'domainLoud', 'effectRough', 'foldRhythm']) assert.ok(hidden.includes(id), id);
+    for (const mode of ['Arranged', 'Direct']) {
+        const page = studio();
+        page.run(DATA);
+        choose(page, mode);
+        const before = page.run('heard()');
+        // One at a time, because one setting can hide another, and then all of them.
+        for (const ids of [...hidden.map(id => [id]), hidden]) {
+            const wanted = page.run(`(setView('science'), turn(${JSON.stringify(ids)}), refresh(), ${JSON.stringify(ids)}.map(id => $(id).value))`);
+            page.run("setView('music')");
+            assert.deepEqual(page.run('heard()'), before, mode + ' ' + ids);
+            page.run("setView('science')");
+            assert.deepEqual(page.run(`${JSON.stringify(ids)}.map(id => $(id).value)`), wanted, 'the scientist finds it as it was')
+        }
+    }
+});
+
+test('Direct plays the data itself at the first visit of a scientist, however the musician had it', () => {
+    for (const style of [1, 2, 5, 9]) {
+        const page = studio('?lib=0');
+        page.run(`preset(${style}); ACTIONS.fx(2); $('oct').value = 1; $('stops').value = '3-9'; $('random').value = 30`);
+        choose(page, 'Direct');
+        assert.equal(plainDirect(page.run), false);
+        page.run("setView('science')");
+        assert.equal(page.$('mode').value, 'Direct');
+        assert.equal(plainDirect(page.run), true);
+        assert.deepEqual(page.run("['fxEcho', 'fxReverb', 'swing', 'human', 'breath'].map(num)"), [0, 0, 0, 0, 0]);
+        assert.doesNotMatch(page.$('soundNote').textContent, /settings are on/);
+        assert.equal(page.run('soundTail()'), 2);
+        // And the musician finds everything again.
+        page.run("setView('music')");
+        assert.deepEqual(page.run("['swing', 'fxReverb', 'oct', 'random'].map(num)"), [style === 2 ? 55 : 0, 60, 1, 30])
+    }
+});
+
+test('each view keeps its own style, and says so', () => {
+    const page = studio('?lib=0');
+    page.run("preset(2); setView('science')");
+    const before = page.run('events().map(e => [e.i, e.src])');
+    page.run("setView('music'); $('style').value = 'Night drive'; $('style').onchange(); setView('science')");
+    assert.equal(page.$('style').value, 'After hours');
+    assert.deepEqual(page.run('events().map(e => [e.i, e.src])'), before);
+    page.run("setView('music')");
+    assert.equal(page.$('style').value, 'Night drive');
+    assert.equal(page.$('desc').textContent, page.run('styles[6][7]'))
+});
+
+test('Compare rows in the scientist view leaves the arrangement of the musician alone', () => {
+    const page = studio('?lib=0');
+    page.run("preset(2); $('fxReverb').value = 25; refresh(); setView('science'); ACTIONS.compareRows()");
+    assert.equal(page.$('mode').value, 'Direct');
+    page.run("setView('music')");
+    assert.deepEqual(page.run("[val('mode'), val('style'), num('swing'), num('fxReverb'), num('human')]"), ['Arranged', 'After hours', 55, 25, 6])
+});
+
+// A musician and a scientist who each set things of their own.
+const both = page => {
+    page.run("pick(0); preset(2); $('swing').value = 40; $('step').value = 'Quarter note'; $('fxReverb').value = 35; $('fxRoom').value = 'Cathedral'; $('stops').value = '4, 8'; $('seed').value = 77; refresh()");
+    page.run("setView('science')");
+    choose(page, 'Direct');
+    page.run("$('consLoud').value = 'Conservation'; $('bright').value = 'Residue size'; $('rare').value = 3; refresh()")
+};
+const seen = page => ['music', 'science'].map(v => page.run(`(setView('${v}'), [val('mode'), [...missing('music'), ...missing('science')].map(id => $(id).value), heard()])`));
+
+test('a session, a refresh, Undo and a share link keep the sound of both views', () => {
+    for (const front of ['music', 'science']) {
+        const first = studio();
+        both(first);
+        first.run(`setView('${front}'); remember()`);
+        const link = first.run('shareLink()'),
+            work = JSON.stringify(first.run('projectState()')),
+            session = first.run('sessionText()'),
+            expected = seen(first);
+        first.run(`setView('${front}')`);
+        assert.notDeepEqual(expected[0], expected[1]);
+
+        const file = studio();
+        assert.equal(file.run(`openSession(${JSON.stringify(session)})`), true);
+        assert.equal(file.run('view'), front);
+        assert.deepEqual(seen(file), expected, 'session, ' + front);
+
+        const undone = studio();
+        undone.run(`openProject(${work}); startUndo(); $('tempo').value = 150; refresh(); $('undo').click()`);
+        assert.deepEqual(seen(undone), expected, 'Undo, ' + front);
+
+        first.fire('pagehide');
+        const again = openStudio({ sessionStorage: first.sessionStorage, navigation: 'reload' });
+        again.run(HAS);
+        assert.equal(again.run('view'), front);
+        assert.deepEqual(seen(again), expected, 'refresh, ' + front);
+
+        // Also into a page where both views were set otherwise.
+        const other = studio();
+        other.run("preset(6); $('swing').value = 11; $('human').value = 30; setView('science'); $('markAt').value = 'Both'; $('site').value = 'Variable'; refresh()");
+        other.run(`applyState(SS.decodeSettings(${JSON.stringify(link.split('#s=')[1])}))`);
+        assert.equal(other.run('view'), front);
+        assert.deepEqual(seen(other), expected, 'link, ' + front)
+    }
+});
+
+test('a link cannot bring the other view a value the page does not know', () => {
+    const page = studio('?lib=0'),
+        state = page.run('shrink(collectState())');
+    state.o = { style: 'No such style', mode: 'No such mode', stops: '<b>1</b>', custom: 7, consLoud: { a: 1 }, seat: 1, rare: 4 };
+    assert.equal(page.run(`applyState(${JSON.stringify(state)})`), true);
+    page.run("setView('science')");
+    assert.deepEqual(page.run("[val('mode'), val('stops'), val('consLoud'), num('rare'), val('style')]"), ['Arranged', '', 'Nothing', 4, page.run("(setView('music'), val('style'))")]);
+    for (const o of [7, 'x', [], null]) assert.equal(page.run(`applyState(${JSON.stringify({ ...state, o })})`), true)
+});
+
+test('an older session gives each view the settings it can show, and none it cannot', () => {
+    // Before, both views shared all but these.
+    const own = ['swing', 'human', 'random', 'mask', 'stops', 'drop', 'breath', 'site', 'lcMode', 'accent', 'oct', 'rare', 'common', 'bypass', 'fxBass', 'fxTreble', 'fxDrive', 'fxChorus', 'fxEcho', 'fxReverb', 'fadeIn', 'fadeOut', 'fxEchoTime', 'fxRepeats', 'mode'],
+        older = x => {
+            for (const v of ['music', 'science']) if (x.sounds[v]) x.sounds[v] = Object.fromEntries(own.map(id => [id, x.sounds[v][id]]));
+            return x
+        };
+    for (const front of ['music', 'science']) {
+        const first = studio();
+        both(first);
+        first.run(`setView('${front}')`);
+        const x = older(first.run('projectState()'));
+        Object.assign(x.settings, { consLoud: 'Conservation', bright: 'Residue size', step: 'Quarter note', seed: '77', sustain: '20' });
+        const page = studio();
+        assert.equal(page.run(`openSession(${JSON.stringify(JSON.stringify(x))})`), true);
+        page.run("setView('music')");
+        assert.deepEqual(page.run("[val('consLoud'), val('bright'), val('step'), num('seed'), num('sustain'), num('swing'), val('mode')]"), ['Nothing', 'Nothing', 'Quarter note', 77, 20, 40, 'Arranged'], front);
+        page.run("setView('science')");
+        assert.deepEqual(page.run("[val('consLoud'), val('bright'), num('swing'), val('mode')]"), ['Conservation', 'Residue size', 0, 'Direct'], front)
+    }
+});
+
+test('an older link does the same', () => {
+    const page = studio('?lib=0'),
+        state = page.run('shrink(collectState())');
+    Object.assign(state.c, { consLoud: 'Conservation', site: 'Variable', swing: 30 });
+    page.run(`applyState(${JSON.stringify(state)})`);
+    assert.deepEqual(page.run("[view, val('consLoud'), val('site'), num('swing')]"), ['music', 'Nothing', 'All', 30]);
+    page.run("setView('science')");
+    assert.deepEqual(page.run("[val('consLoud'), val('site'), num('swing')]"), ['Conservation', 'Variable', 0])
+});
+
+test('Open Export in Help shows the exports of the view you are in', () => {
+    for (const [view, at] of [['science', 28], ['music', 26]]) {
+        const { run } = studio();
+        run(`(setView('${view}'), $('helpLaunch').onclick(), $('manualNav').onclick({ target: [...$('manualNav').querySelectorAll('button')].find(b => SS_DOCS[+b.dataset.id].title === 'Exports and reproducibility') }), $('manualGo').onclick())`);
+        assert.deepEqual(run('[view, page]'), [view, at])
+    }
+});
+
+test('Open score and Open piano in Help end in a section of the musician view, also after a refresh', () => {
+    for (const target of ['notes', 'piano']) {
+        const page = studio();
+        page.run(`(setView('science'), tab(4), $('helpLaunch').onclick(), $('manualNav').onclick({ target: [...$('manualNav').querySelectorAll('button')].find(b => SS_DOCS[+b.dataset.id].target === '${target}') }), $('manualGo').onclick())`);
+        assert.equal(page.run('view'), 'music');
+        assert.equal(page.run('VIEW_TABS.music.includes(page)'), true);
+        assert.equal(page.run("$('p' + page).hidden || partOf(page).hidden"), false, 'the section is open');
+        page.fire('pagehide');
+        assert.equal(openStudio({ sessionStorage: page.sessionStorage, navigation: 'reload' }).run('view'), 'music')
+    }
+});
+
+test('Restore mix still works after a refresh or an Undo, and is off when there is nothing to restore', () => {
+    const start = "$('type').value = 'Protein'; load('>a\\nMKVLA\\n>b\\nMKVLG\\n>c\\nMRILG\\n>d\\nMRILA', 'four'); preset(2); rows[2].mute = true; rows[1].pan = 33; rows[3].level = 21; mixer(); refresh(); setView('science'); remember();1",
+        mix = 'rows.map(({ mute, solo, pan, level }) => [mute, solo, pan, level])';
+    for (const [hear, back] of [["hearPair('a')", 'cmpRestore'], ["hearBranch('only')", 'branchBack'], ["hearBranch('sides')", 'branchBack']]) {
+        const page = studio();
+        page.run(start);
+        const before = page.run(`[${mix}, val('mode'), events()]`);
+        assert.equal(page.$(back).disabled, true);
+        page.run(`${hear}; remember();1`);
+        assert.equal(page.$(back).disabled, false);
+        assert.notDeepEqual(page.run(mix), before[0]);
+        page.run("$('tempo').value = 150; refresh(); $('undo').click()");
+        assert.equal(page.$(back).disabled, false, 'after Undo');
+        page.fire('pagehide');
+        const again = openStudio({ sessionStorage: page.sessionStorage, navigation: 'reload' });
+        for (const p of [page, again]) {
+            p.$(back).click();
+            assert.deepEqual(p.run(`[${mix}, val('mode'), events()]`), before);
+            assert.equal(p.$(back).disabled, true)
+        }
+        // Undo of the Hear itself takes the kept mix back with it, and new sequences have none.
+        page.run(`remember(); ${hear}; remember(); $('undo').click()`);
+        assert.equal(page.$(back).disabled, true);
+        page.run(`${hear}; pick(0)`);
+        assert.equal(page.$(back).disabled, true)
+    }
+});
+
+test('a kept mix from a file that does not fit the rows is left out', () => {
+    const page = studio();
+    page.run("pick(0); setView('science'); hearPair('a'); hearBranch('only')");
+    const x = page.run('projectState()');
+    for (const bad of [{ rows: [] }, { rows: x.rows.map(() => null) }, 7]) {
+        page.run(`openProject(${JSON.stringify({ ...x, sounds: { ...x.sounds, beforePair: bad, beforeBranch: bad } })})`);
+        assert.deepEqual(page.run("[$('cmpRestore').disabled, $('branchBack').disabled]"), [true, true])
+    }
+});
+
+test('the panel counts the variants that sound in Imported SNVs', () => {
+    const page = studio();
+    page.run("demo(1); setView('science')");
+    choose(page, 'Imported SNVs');
+    const sounding = page.run('events().length');
+    assert.ok(sounding > 0);
+    assert.match(page.$('mapFollow').textContent, new RegExp('^' + sounding + ' of ' + sounding + ' letters sound\\. 100% of them keep the exact note'));
+    page.run("map[events()[0] && cols[events()[0].i].v[0].a] = -1; refresh()");
+    assert.deepEqual(page.run('[mappingShare().heard, mappingShare().of]'), Array(2).fill(page.run('events().length')));
+    page.run('chooseRows([])');
+    assert.match(page.$('mapFollow').textContent, /No letter sounds/)
+});
+
+test('the window before playing never says 60 seconds', () => {
+    const page = studio();
+    page.run("$('type').value = 'Protein'; load('>x\\n' + 'MKVLA'.repeat(80).slice(0, 319), 'Long'); preset(0)");
+    page.$('play').click();
+    assert.match(page.$('playWhat').textContent, /, 2 min 0 s\.$/);
+    page.run("load('>x\\n' + 'MKVLA'.repeat(80).slice(0, 159), 'Long'); preset(0)");
+    page.$('play').click();
+    assert.match(page.$('playWhat').textContent, /, 1 min 0 s\.$/)
+});
+
+test('the echo and the room of a mixer strip count as in use', () => {
+    const page = studio('?lib=0'),
+        idle = () => page.run("unusedParameters().map(p => p.id).filter(id => ['fxRoom', 'fxEchoTime', 'fxRepeats'].includes(id))");
+    page.run("$('fxEcho').value = $('fxReverb').value = 0; refresh()");
+    assert.deepEqual(idle(), ['fxRoom', 'fxEchoTime', 'fxRepeats']);
+    page.run('rows[0].echo = 60; refresh()');
+    assert.deepEqual(idle(), ['fxRoom']);
+    page.run("rows[0].echo = 0; $('bandReverb1').value = 50; refresh()");
+    assert.deepEqual(idle(), ['fxEchoTime', 'fxRepeats']);
+    assert.equal(page.run("usedParameters()['Filters and effects']['Reverb space']"), 'Hall');
+    page.run("$('mode').value = 'Direct'; refresh()");
+    assert.deepEqual(idle(), ['fxRoom', 'fxEchoTime', 'fxRepeats'], 'the band is off here')
+});
+
+test('the stops of an old alignment do not come back in the musician view', () => {
+    const page = studio();
+    page.run("$('stops').value = '4, 8'; refresh(); setView('science'); $('type').value = 'DNA'; load('>new\\nACGTACGTACGT', 'New'); setView('music')");
+    assert.equal(page.$('stops').value, '');
+    assert.equal(page.run('plan[3].rest'), false)
+});
+
+test('the instrument a musician plays along with does not change how a scientist hears the tree', async () => {
+    const page = studio();
+    page.run("$('takeSound').value = 'Violin'; $('type').value = 'Protein'; load('>a\\nMKVLA\\n>b\\nMKVLG\\n>c\\nMRILG'); setView('science'); const played = [], ring = sound; sound = (o, e, at) => (played.push(e.sound), ring(o, e, at));1");
+    await page.$('treeHear').click();
+    assert.deepEqual(page.run('[...new Set(played)].sort()'), ['Pad', page.run('rows[0].sound')].sort())
+});

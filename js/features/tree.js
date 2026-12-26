@@ -3,8 +3,7 @@
 let treeFor = null,
     treeNow = null,
     branches = [],
-    treeSpots = [],
-    mixBefore = null;
+    treeSpots = [];
 const TREE_LETTERS = 2e8;
 
 // Null when there are too few rows, or too many to compare quickly.
@@ -66,15 +65,15 @@ function fillBranches() {
     $('branch').replaceChildren(...branches.map((b, k) => new Option(b.list.length + ' rows: ' + shortNames(b.list), k)));
     $('branch').value = '0'
 }
-// The mixer as it was before the first branch was heard.
-const keepMix = () => mixBefore ??= rows.map(({ mute, solo, pan, level }) => ({ mute, solo, pan, level }));
+// The mixer as it was before the first branch was heard. It is kept with the sounds, so that Undo and a refresh keep it too.
+const keepMix = () => sounds.beforeBranch ??= rows.map(({ mute, solo, pan, level }) => ({ mute, solo, pan, level }));
 function hearBranch(how) {
     const list = branches[num('branch')]?.list;
     if (!list) return;
     const on = playing;
     keepMix();
     if (how === 'sides') rows.forEach((r, j) => r.pan = list.includes(j) ? -70 : 70);
-    else rows.forEach((r, j) => r.pan = mixBefore[j].pan);
+    else rows.forEach((r, j) => r.pan = sounds.beforeBranch[j].pan);
     chooseRows(rows.map((_, j) => j).filter(j => how === 'sides' || list.includes(j) === (how === 'only')));
     // While music is on, it goes on from where it is.
     if (!on) hearIt()
@@ -103,6 +102,8 @@ function treeNotes() {
         row: n.row
     }))
 }
+// The instrument of the first row. What the musician plays along with has no menu in this view.
+const treeSound = () => rows[0].sound === 'Drums' ? 'Piano' : rows[0].sound;
 // The sound of the tree while it lasts.
 let treeOut = null;
 function hushTree() {
@@ -118,7 +119,7 @@ async function hearTree() {
     silence();
     const o = treeOut = routing(ctx),
         now = ctx.currentTime + .1;
-    for (const n of list) sound(o, { sound: n.row === null ? 'Pad' : liveSound(), p: n.p, l: n.l, v: (n.row === null ? .5 : .8) * num('volume') / 100, pan: n.pan }, now + n.at);
+    for (const n of list) sound(o, { sound: n.row === null ? 'Pad' : treeSound(), p: n.p, l: n.l, v: (n.row === null ? .5 : .8) * num('volume') / 100, pan: n.pan }, now + n.at);
     setTimeout(() => {
         if (treeOut === o) hushTree()
     }, (TREE_SECONDS + 3) * 1000)
@@ -128,11 +129,13 @@ $('branchOnly').onclick = () => hearBranch('only');
 $('branchRest').onclick = () => hearBranch('rest');
 $('branchSides').onclick = () => hearBranch('sides');
 $('branchBack').onclick = () => {
-    if (!mixBefore) return;
-    rows.forEach((r, j) => Object.assign(r, mixBefore[j]));
-    mixBefore = null;
+    if (!sounds.beforeBranch) return;
+    rows.forEach((r, j) => Object.assign(r, sounds.beforeBranch[j]));
+    sounds.beforeBranch = null;
     mixer();
-    refresh()
+    refresh();
+    // This button is off now, so the keyboard goes on from the first one.
+    $('branchOnly').focus()
 };
 $('branch').onchange = () => draw();
 $('treeShow').onclick = () => {
@@ -140,7 +143,10 @@ $('treeShow').onclick = () => {
     showTreeButton();
     draw()
 };
-const showTreeButton = () => $('treeShow').textContent = treeShown() ? 'Hide the tree' : 'Show beside the alignment';
+const showTreeButton = () => {
+    $('treeShow').textContent = treeShown() ? 'Hide the tree' : 'Show beside the alignment';
+    $('branchBack').disabled = !sounds.beforeBranch
+};
 $('rowOrder').addEventListener('change', showTreeButton);
 $('newick').onclick = () => SS.download('rows.nwk', SS.newick(rowTree(), rows.map(r => r.name)));
 // A branching point is a button too.
@@ -157,9 +163,16 @@ $('grid').addEventListener('click', e => {
 });
 const loadBeforeTree = load;
 load = function(src, title) {
-    mixBefore = null;
     loadBeforeTree(src, title);
-    fillBranches()
+    sounds.beforeBranch = null;
+    fillBranches();
+    showTreeButton()
+};
+const openBeforeTree = openProject;
+openProject = function(x) {
+    openBeforeTree(x);
+    sounds.beforeBranch = safeMix(x.sounds?.beforeBranch);
+    showTreeButton()
 };
 const refreshBeforeTree = refresh;
 refresh = function() {

@@ -52,15 +52,18 @@ $('manualPrev').onclick=()=>select(filtered[filtered.indexOf(current)-1]);
 $('manualNext').onclick=()=>select(filtered[filtered.indexOf(current)+1]);
 $('manualMenu').onclick=()=>dialog.classList.toggle('showList');
 $('manualGo').onclick=()=>{
- let d=docs[current];dialog.close();
- if(d.tab>=0)tab(d.tab,true);
+ let d=docs[current],
+  // Some topics belong to a section of each view, such as the two for exports. The one that this view has goes first.
+  at=d.tab<0||VIEW_TABS[view].includes(d.tab)?d.tab:heads.find(([i,topic])=>topic===current&&VIEW_TABS[view].includes(i))?.[0]??d.tab;
+ dialog.close();
+ if(at>=0)tab(at,true);
  if(['library','importer'].includes(d.target))openSource(d.target);
- if(['notes','piano'].includes(d.target)&&view!=='music')setView('music',false);
+ if(['notes','piano'].includes(d.target)&&view!=='music')setView('music');
  if(d.target==='notes')showStage('score');
  if(d.target==='piano')showPiano(true);
- let el=document.querySelector(d.selector);
+ let el=at===d.tab?document.querySelector(d.selector):partOf(at);
  for(let up=el;up;up=up.parentElement)if(up.tagName==='DETAILS')up.open=true;
- if(el)el.scrollIntoView({block:d.tab<0?'nearest':'start'})
+ if(el)el.scrollIntoView({block:at<0?'nearest':'start'})
 };
 dialog.onkeydown=e=>e.stopPropagation();
 window.addEventListener('keydown',e=>{if(e.key==='?'&&!e.ctrlKey&&!e.metaKey&&!dialog.open&&!$('studyBox').open&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();open()}});

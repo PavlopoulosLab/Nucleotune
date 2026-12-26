@@ -8,24 +8,30 @@ function mappingShare() {
     const oct = 12 * num('oct'),
         all = val('mode') === 'Consensus',
         heardNow = heardRows(),
-        mine = all ? e => e.src === 'Consensus' : e => /^Row \d+$/.test(e.src),
-        letterOf = e => all ? cols[e.i].top : rows[+e.src.slice(4) - 1].seq[e.i],
-        shiftOf = e => oct + 12 * (all ? rows[heardNow[0]]?.octave ?? 0 : rows[+e.src.slice(4) - 1].octave);
+        variants = val('mode') === 'Imported SNVs',
+        // These two modes play one line for all rows, with the first row that is heard.
+        line = all || variants,
+        // The alternate bases of a column, spelled as the sequences are.
+        changes = c => c.v.map(x => kind === 'RNA' ? x.a.replace('T', 'U') : x.a.replace('U', 'T')),
+        mine = line ? e => e.src === val('mode') : e => /^Row \d+$/.test(e.src),
+        lettersAt = e => variants ? changes(cols[e.i]) : [all ? cols[e.i].top : rows[+e.src.slice(4) - 1].seq[e.i]],
+        shiftOf = e => oct + 12 * (line ? rows[heardNow[0]]?.octave ?? 0 : rows[+e.src.slice(4) - 1].octave);
     let heard = 0,
         exact = 0,
         sameName = 0;
     for (const e of events()) {
         if (e.sound === 'Drums' || e.hand || !mine(e)) continue;
-        const want = map[letterOf(e)];
-        if (!(want >= 0)) continue;
+        // A column with several variants plays them all, so a note may be any of them.
+        const want = lettersAt(e).map(x => map[x]).filter(p => p >= 0);
+        if (!want.length) continue;
         heard++;
-        if (e.p === want + shiftOf(e)) exact++;
-        if (((e.p - want) % 12 + 12) % 12 === 0) sameName++
+        if (want.some(p => e.p === p + shiftOf(e))) exact++;
+        if (want.some(p => (e.p - p) % 12 === 0)) sameName++
     }
     // Every letter that could have sounded, whether it did or not.
     let of = 0;
     for (let i = A; i <= B; i++)
-        if (all) of += map[cols[i].top] >= 0 ? 1 : 0;
+        if (line) of += (all ? [cols[i].top] : changes(cols[i])).filter(x => map[x] >= 0).length;
         else
             for (const j of heardNow)
                 if (map[rows[j].seq[i]] >= 0) of++;
