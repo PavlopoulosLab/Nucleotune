@@ -17,8 +17,9 @@ window.addEventListener('keydown', e => {
 // A button that hides, switches itself off or is written anew loses the focus, and the next Tab would start at the top of
 // the page. The focus goes to the same button where it was written anew, or to what opened the part that closed. Any other
 // button beside it is one the visitor did not choose, and the next Enter would press it. So there the focus rests on the
-// place around it, where Enter and Space do nothing and Tab goes on from. A button that was off only while it worked gets
-// the focus back. After a mouse click a lost focus stays lost until the next Tab, and Space stays with Play.
+// place around it, where Enter does nothing and Tab goes on from. Space can only pause there, and Escape leaves it. A button
+// that was off only while it worked gets the focus back. After a mouse click a lost focus stays lost until the next Tab, and
+// Space stays with Play.
 const PRESSABLE = 'button, a[href], select, summary, input[type=checkbox], input[type=range]',
     openers = new WeakMap; // for each window, what had the focus before it opened, and whether a pointer opened it
 let focused = null, // the control last in focus, and its place in everything around it: [[parent, number], ...]
@@ -103,6 +104,12 @@ function giveBack() {
     focused.e.focus()
 }
 
+// Back to the page as a whole, where Space is Play.
+function leaveRest() {
+    rest.blur();
+    letBe = true
+}
+
 // `tab` is the press of the Tab key, which goes on from here by itself.
 function keepFocus(tab = null) {
     if (!focused || !isLost() && !(tab && resting())) return;
@@ -134,16 +141,16 @@ window.addEventListener('keydown', e => {
         return keepFocus(e)
     }
     if (resting()) {
-        // The button that was pressed is off or gone, so a press does nothing.
-        if (press) {
+        // The button that was pressed is off or gone, so a press does nothing. But Space may always pause the music.
+        if (press && (e.key === 'Enter' || e.repeat || !playing)) {
             e.preventDefault();
             return e.stopImmediatePropagation()
         }
+        if (e.ctrlKey || e.metaKey) return;
+        // Escape may first close what is around the place, and then the focus goes to what opened that.
+        if (e.key === 'Escape') return setTimeout(() => resting() && inSight(rest) && leaveRest());
         // Any other key is meant for the page, and so are those that follow.
-        if (e.key === 'Escape' || e.ctrlKey || e.metaKey) return;
-        rest.blur();
-        letBe = true;
-        return
+        return leaveRest()
     }
     // A key that found no control was meant for the page.
     letBe = isLost();

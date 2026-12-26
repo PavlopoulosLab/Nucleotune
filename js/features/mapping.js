@@ -32,6 +32,8 @@ function showFit() {
     $('roughNote').textContent = many ? many + ' uncertain letter' + (many > 1 ? 's' : '') + ': ' + unsure.map(x => x + ' ' + counts[x]).join(', ') : 'No uncertain letters in this sequence.';
     $('proteinSound').hidden = $('chargeSound').hidden = kind !== 'Protein' && val('mode') !== 'Codons';
     $('codonSettings').hidden = kind === 'Protein' || val('mode') !== 'Codons';
+    $('orderNote').hidden = val('mapBy') === 'Alphabetical';
+    $('orderNote').textContent = 'Reset notes keeps the order of letters in use, ' + val('mapBy') + '. You can choose another under Find the best notes.';
     if (page !== 5) return;
     const mode = val('mode'),
         shifted = mode === 'Arranged' ? 'This describes Direct mode. Arranged moves notes to fit the chords, so the score does not hold there.' : ['Direct', 'Differences', 'Consensus'].includes(mode) ? '' : 'The current listening mode does not play this note map.' + (mode === 'Codons' ? ' Codons take their notes from the home note and the palette.' : '');
@@ -50,12 +52,8 @@ setView = function(name, showPanel) {
         }
     viewBeforeFit(name, showPanel)
 };
-// The musician view has no menu for the order of the letters, so there the reset goes back to the plain one.
-const resetNotes = $('remap').onclick;
-$('remap').onclick = () => {
-    if (view === 'music') $('mapBy').value = 'Alphabetical';
-    resetNotes()
-};
+// The musician view has no menu for the order of the letters, only the table that compares them. So it says which one a reset keeps.
+$('remap').insertAdjacentHTML('afterend', '<p id="orderNote" class="hint music-only" hidden></p>');
 const refreshBeforeFit = refresh;
 refresh = function() {
     refreshBeforeFit();

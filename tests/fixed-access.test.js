@@ -366,6 +366,39 @@ test('a second Enter or Space never presses a button beside the one that is gone
     assert.equal(run('plays'), 1)
 });
 
+test('Space pauses the music and Escape leaves the place where the focus rests', () => {
+    const { $, run, enter, key, now } = withFocus();
+    run(LETTERS);
+    run('startUndo(); var plays = 0; $("play").onclick = () => { plays++; playing = !playing }; 1');
+    const lastUndo = () => {
+        run('$("tempo").value = 99; refresh(); remember(); 1');
+        while (!$('undo').disabled) enter($('undo'));
+        assert.ok(now() === $('undo').parentElement, nameOf(now()))
+    };
+    // Pausing changes nothing in the work, and the Space after it is for Play too.
+    lastUndo();
+    run('playing = true; 1');
+    const heard = [' ', ' ', ' '].map(k => (key(k), run('playing')));
+    assert.deepEqual(heard, [false, true, false]);
+    // In silence only Escape gives Space back, and Enter presses nothing either way.
+    lastUndo();
+    key(' ');
+    assert.equal(run('playing'), false);
+    run('playing = true; 1');
+    key('Enter');
+    assert.equal(run('playing'), true);
+    run('playing = false; 1');
+    key('Escape');
+    assert.equal(nameOf(now()), 'nothing');
+    key('Enter');
+    assert.equal(run('playing'), false);
+    key(' ');
+    assert.equal(run('playing'), true);
+    // Tab still goes on from there.
+    key('Tab');
+    assert.equal(nameOf(now()), 'redo')
+});
+
 test('a button that is off while it works has the focus again when it is on', () => {
     const { $, run, enter, key, settle, now } = withFocus();
     run(LETTERS);
@@ -458,21 +491,22 @@ test('the scientist has the menus that make the note map beside it, and they are
     assert.deepEqual(run('Object.keys(projectState().settings)'), fresh.settings)
 });
 
-test('Reset notes gives a musician the plain order, not one that only the scientist can see', () => {
-    const { $, run } = openStudio();
+test('Reset notes keeps the order of letters that a musician chose, and says so', () => {
+    const { $, run } = openStudio(),
+        said = () => $('orderNote').hidden ? '' : $('orderNote').textContent;
     run(LETTERS);
     const plain = run('map');
-    run("setView('science'); $('mapBy').value = 'Water affinity'; $('remap').onclick(); 1");
+    // The table under Find the best notes.
+    run("tab(5); usePalette('mapBy', 'Water affinity'); 1");
     const chosen = run('map');
     assert.notDeepEqual(chosen, plain);
     run("map.A = 77; $('remap').onclick(); 1");
-    assert.deepEqual(run('map'), chosen, 'the scientist sees the menu');
-    run("setView('music'); 1");
     assert.deepEqual(run('map'), chosen);
-    $('remap').onclick();
+    assert.match(said(), /Water affinity.*Find the best notes/);
+    // An order from the scientist is named in the same way, and the table leads back to the plain one.
+    run("usePalette('mapBy', 'Alphabetical'); 1");
     assert.deepEqual(run('map'), plain);
-    // And the scientist is told the truth about it.
-    assert.equal(run("setView('science'), val('mapBy')"), 'Alphabetical')
+    assert.equal(said(), '')
 });
 
 /* the alignment */
