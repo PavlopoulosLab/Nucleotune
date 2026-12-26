@@ -57,10 +57,10 @@
   <p id="scoreNote" class="hint"></p>
   </div>
   <div id="aligncard" role="group" aria-label="Alignment">
-  <canvas id="overview" height="53"></canvas>
+  <canvas id="overview" height="53" role="img" aria-label="Overview of the whole alignment, with a frame around the columns shown below"></canvas>
   <p id="trackKey" class="science-only"><span id="measureKey"><span class="sw" style="background:var(--cv-a);margin-left:0"></span>Consensus share <span class="sw" style="background:var(--cv-g)"></span>Entropy </span><span class="sw" style="background:var(--cv-t)"></span>Low complexity <span class="sw" style="background:var(--cv-snv)"></span>Imported SNV</p>
   <p id="place"></p>
-  <div id="gridBox"><canvas id="gridHead"></canvas><canvas id="knownLanes" role="img" aria-label="Known biology of the letters shown" hidden></canvas><canvas id="grid"></canvas><canvas id="gridFoot" role="img" aria-label="Conservation, consensus and occupancy of the columns shown"></canvas></div>
+  <div id="gridBox"><canvas id="gridHead" role="img" aria-label="Column numbers of the letters shown"></canvas><canvas id="knownLanes" role="img" aria-label="Known biology of the letters shown" hidden></canvas><canvas id="grid" role="img" aria-label="Letters of every sequence around the current column. The Explorer reads them as text."></canvas><canvas id="gridFoot" role="img" aria-label="Conservation, consensus and occupancy of the columns shown"></canvas></div>
   <div class="row" id="readout"><div id="info"></div><div id="cellInfo"></div></div>
   <p id="knownNow" hidden></p>
   <p id="paletteKey" class="science-only"></p>

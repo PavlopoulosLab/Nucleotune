@@ -9,6 +9,7 @@ const $ = id => document.getElementById(id),
 let al, title = '', pos = 0,
     regions = [],
     target = null, // the region, gap or variant last jumped to, until the next step
+    reached = null, // the finding last jumped to or saved, until the next step
     markAt = null,
     findings = [];
 
@@ -48,6 +49,7 @@ function show() {
 
 function move(i, kept = null) {
     target = kept;
+    reached = null;
     pos = clamp(i, 0, al.length - 1);
     show();
     if ($('stepSound').checked) tone()
@@ -67,7 +69,7 @@ const EMPTY = {
     finding: 'No findings saved yet.',
     variant: 'No variants. Add them under Reference and variants.'
 };
-const placesOf = kind => kind === 'conserved' ? regions : kind === 'finding' ? [...findings].sort((a, b) => a.from - b.from) : SS.places(al, kind);
+const placesOf = kind => kind === 'conserved' ? regions : kind === 'finding' ? [...findings].sort((a, b) => a.from - b.from || a.to - b.to) : SS.places(al, kind);
 
 function announce(kind, p, i, n) {
     const head = KINDS[kind][2] + ' ' + (i + 1) + ' of ' + n,
@@ -92,13 +94,18 @@ function jump(kind, step) {
     const list = placesOf(kind),
         [one, many] = KINDS[kind];
     if (!list.length) return say(EMPTY[kind] ?? 'No ' + many + ' in this alignment.');
-    const i = step > 0 ? list.findIndex(p => p.from > pos) : list.findLastIndex(p => p.from < pos);
-    if (i < 0) return say(step > 0 ? 'No later ' + one + '. The last one starts at column ' + (list.at(-1).from + 1) + '.' : 'No earlier ' + one + '. The first one starts at column ' + (list[0].from + 1) + '.');
-    goTo(kind, list[i], i, list.length)
+    // Findings may share a column, so the way goes on from the one reached last. Without one, those of this column come first.
+    const at = list.indexOf(reached),
+        next = kind === 'finding' && step > 0 ? p => p.from >= pos : p => p.from > pos,
+        i = at >= 0 ? at + step : step > 0 ? list.findIndex(next) : list.findLastIndex(p => p.from < pos);
+    if (!list[i]) return say(step > 0 ? 'No later ' + one + '. The last one starts at column ' + (list.at(-1).from + 1) + '.' : 'No earlier ' + one + '. The first one starts at column ' + (list[0].from + 1) + '.');
+    // A finding has one number everywhere, the one it has in the list and the report.
+    goTo(kind, list[i], kind === 'finding' ? findings.indexOf(list[i]) : i, list.length)
 }
 
 function goTo(kind, p, i, n) {
     move(p.from, { from: p.from, to: p.to, what: kind === 'finding' ? p.what : KINDS[kind][2] });
+    if (kind === 'finding') reached = p;
     say(announce(kind, p, i, n))
 }
 
@@ -311,6 +318,7 @@ function save() {
     const range = markAt !== null && markAt !== pos ? { from: Math.min(markAt, pos), to: Math.max(markAt, pos), what: 'Range' } :
         target ?? { from: pos, to: pos, what: 'Column' };
     findings.push(SS.finding(al, { ...range, rule: range.what === 'Conserved region' ? SS.ruleText(al, rule()) : '' }));
+    reached = findings.at(-1);
     markAt = null;
     listFindings();
     keep();
@@ -346,7 +354,7 @@ function listFindings() {
             $('position').focus()
         };
         remove.onclick = () => {
-            if (f.note && !confirm('Remove finding ' + n + ' and its note?')) return;
+            if (f.note && !confirm('Remove finding ' + n + ' and its note? It is at ' + SS.spanText(f.from, f.to) + '.')) return;
             findings.splice(i, 1);
             listFindings();
             keep();

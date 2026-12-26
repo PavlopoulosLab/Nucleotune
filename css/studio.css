@@ -344,9 +344,9 @@ body:has(#manual[open]) { overflow: hidden; }
 }
 /* A phone or a narrow window: what you look at on top, the panel under it, and the menu at the bottom. */
 @media (max-width: 860px) {
-    .topbar { gap: 8px; padding: 6px 10px; }
+    .topbar { flex-wrap: wrap; gap: 6px 8px; padding: 6px 10px; }
     .brand .logo { width: 50px; }
-    .brand h1, #explorerLink, .views .long, #undo, #redo { display: none; }
+    .brand h1, #explorerLink, .views .long { display: none; }
     #menu .narrow { display: block; }
     .tools { margin-left: auto; }
     main { display: flex; flex-direction: column; }
@@ -381,6 +381,21 @@ body:has(#manual[open]) { overflow: hidden; }
     #position { min-width: 0; }
     #piano { padding-inline: 10px; }
     #keys { width: 800px; }
+}
+/* The narrowest phones: everything in the top bar draws together, so that it stays on one line. */
+@media (max-width: 480px) {
+    .topbar { gap: 6px; padding-inline: 8px; }
+    .brand .logo { width: 38px; }
+    .topbar .views { padding: 2px; gap: 0; }
+    .topbar .views button { padding-inline: 7px; font-size: 14px; }
+    .tools { gap: 4px; }
+    .tools > button { padding-inline: 7px; }
+}
+@media (max-width: 355px) {
+    .brand .logo { width: 30px; }
+    .topbar .views button { padding-inline: 4px; font-size: 13px; }
+    .tools > button { padding-inline: 5px; font-size: 14px; }
+    nav#tabs button { flex: 1 1 auto; }
 }
 /* Too low for things that stay put, such as a phone on its side or a page magnified four times: everything simply follows and the page scrolls. */
 @media (max-height: 500px) {
@@ -562,3 +577,9 @@ body:has(#manual[open]) { overflow: hidden; }
     #tourClose { order: 2; }
 }
 #treeWorks .row + .row { margin-top: 10px; }
+/* Lower or narrower still, two bars would leave no room to read between them, so they scroll away as well. */
+@media (max-height: 500px) and (max-width: 500px), (max-height: 330px) {
+    #rail, #bar { position: static; }
+    .part { scroll-margin-top: 0; }
+    #notice, #engraving, #tour, #videoBar { bottom: 10px; }
+}

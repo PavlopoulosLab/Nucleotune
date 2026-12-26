@@ -10,7 +10,8 @@ let colors = [],
     motifAsked = '',
     paletteKind = null,
     treeRoom = 0;
-const LOGO = 58;
+const LOGO = 58,
+    FADED = .25; // what is left of the color of a letter outside the range, not in a match, or in a silent row
 
 // What the palette says about a letter in a column. On the screen the Letters palette follows the theme.
 function paletteColor(letter, i, printed) {
@@ -46,7 +47,25 @@ function viewOrder() {
 }
 
 // Screen colors of the Letters palette follow the theme. Other palettes are the same in both themes.
-const themed = a => ({ A: teal, C: P.c, T: amber, U: amber, G: purple })[a] || SS.letterColor(a);
+// On light paper lines and notes are darker than this, but tiles stay pale for the letters on them, as in the saved figures.
+const themed = a => P.cursor === '#ffffff' && { A: teal, C: P.c, T: amber, U: amber, G: purple }[a] || SS.letterColor(a);
+
+// A color as it is, or moved toward the strongest ink of the theme until it stands out this much from what is behind it.
+const legibleSeen = new Map;
+function legible(color, behind, least) {
+    const key = [color, behind, least, P.cursor].join();
+    if (!legibleSeen.has(key)) {
+        const light = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0),
+            contrast = x => (Math.max(light(x), light(behind)) + .05) / (Math.min(light(x), light(behind)) + .05);
+        let made = color;
+        for (let k = 1; k <= 20 && contrast(made) < least; k++) made = SS.mix(P.cursor, k / 20, color);
+        legibleSeen.set(key, made)
+    }
+    return legibleSeen.get(key)
+}
+// The faintest ink that can still be read. Letters need more than drawings do.
+const READ = 4.5,
+    SEE = 3;
 
 function drawLogo(g, i, x, z, base) {
     const scale = (LOGO - 4) / SS.logoTop(kind);
@@ -54,7 +73,7 @@ function drawLogo(g, i, x, z, base) {
     // Smallest at the bottom, so the most common letter is on top.
     for (const { letter, bits } of SS.logo(cols[i], kind, rows.length).reverse()) {
         const h = bits * scale,
-            color = paletteColor(letter, i) ?? P.text;
+            color = legible(paletteColor(letter, i) ?? P.text, P.bg, SEE);
         if (h < .5) continue;
         if (z < 12 || h < 4) rect(g, color, x, y - h, Math.max(1, z - 1), h);
         else {
@@ -98,13 +117,14 @@ function drawGrid(o, w) {
     o.strokeRect(w * first / L + .5, .5, Math.max(3, w * (end - first) / L - 1), 52);
     if (logo) text(head, 'Logo, ' + SS.logoTop(kind).toFixed(1) + ' bits', 0, base - 4, P.label);
     names.forEach((j, line) => {
-        g.globalAlpha = audible[j] ? 1 : .45;
-        text(g, (j === reference ? '◆ ' : '') + rows[j].name.slice(0, Math.floor((left - treeRoom) / 7) - 3), treeRoom, step * line + (small ? 11 : 15), j === reference ? teal : P.label);
-        g.globalAlpha = 1
+        const color = j === reference ? teal : P.label;
+        text(g, (j === reference ? '◆ ' : '') + rows[j].name.slice(0, Math.floor((left - treeRoom) / 7) - 3), treeRoom, step * line + (small ? 11 : 15), legible(audible[j] ? color : SS.mix(color, .45, P.bg), P.bg, READ))
     });
     for (let i = first; i < end; i++) {
         const c = cols[i],
-            x = left + (i - first) * z;
+            x = left + (i - first) * z,
+            // What lies under the letters: the column of the cursor is tinted.
+            paper = i === pos ? SS.mix(P.column, (parseInt(P.column.slice(7), 16) || 0) / 255, P.bg) : P.bg;
         if (i === pos) {
             rect(head, P.column, x, 0, z, 90);
             rect(g, P.column, x, 0, z, step * rows.length)
@@ -118,13 +138,15 @@ function drawGrid(o, w) {
                 a = r.seq[i],
                 y = 1 + step * line,
                 same = different && j !== reference && a === c.ref && !gap(a),
-                color = same ? null : gap(a) ? P.gap : colorOf(a, i);
-            g.globalAlpha = i < A || i > B ? .25 : science && motifHits.length && !motifCells[j]?.has(i) ? .3 : !audible[j] ? .36 : 1;
+                dim = i < A || i > B || science && motifHits.length && !motifCells[j]?.has(i) || !audible[j],
+                full = same ? null : gap(a) ? P.gap : colorOf(a, i),
+                color = dim && full ? SS.mix(full, FADED, paper) : full,
+                // On a faded tile the letter is only as strong as reading it takes.
+                ink = dim ? legible(color ?? paper, color ?? paper, READ) : same || !color ? P.label : gap(a) ? P.gaptext : plain ? P.celltext : SS.inkOn(color);
             if (color) rect(g, color, small ? x : x + 1, y, small ? z : z - 2, tall);
-            if (!small) text(g, same ? '·' : a, x + z / 2 - 4, y + 15, same || !color ? P.label : gap(a) ? P.gaptext : plain ? P.celltext : SS.inkOn(color));
-            if (science && !small && !same && !gap(a) && !gap(c.ref) && a !== c.ref) rect(g, plain || !color ? P.mark : SS.inkOn(color), x + 2, y + 18, z - 4, 2);
-            if (science && c.v.some(v => v.a.replace('U', 'T') === a.replace('U', 'T'))) rect(g, pink, x + (small ? 0 : 1), y, small ? z : z - 2, 4);
-            g.globalAlpha = 1
+            if (!small) text(g, same ? '·' : a, x + z / 2 - 4, y + 15, ink);
+            if (science && !small && !same && !gap(a) && !gap(c.ref) && a !== c.ref) rect(g, dim ? ink : plain || !color ? P.mark : SS.inkOn(color), x + 2, y + 18, z - 4, 2);
+            if (science && c.v.some(v => v.a.replace('U', 'T') === a.replace('U', 'T'))) rect(g, dim ? SS.mix(pink, FADED, paper) : pink, x + (small ? 0 : 1), y, small ? z : z - 2, 4)
         })
     }
     drawKnown();
