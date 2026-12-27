@@ -61,12 +61,12 @@ The bundled examples work without an internet connection. Fetching records and B
 The Studio has four tabs at the top, and each tab holds only its own tools, so nothing appears in two places:
 
 - **Data** brings sequences in and takes work out: examples, your files, public databases, exports, sessions and sharing
-- **Musician** shapes the sound: style, tempo, harmony, rhythm, the mixer, effects and the notes. It shows the moving **Score**, the **Sheet music** and the **Waves**
+- **Musician** shapes the sound: style, tempo, harmony, rhythm, the mixer, effects and the notes. It shows the moving **Score**, the **Sheet music**, the **Waves** and the **Piano**
 - **Bioscientist** reads the biology: variants, conservation, annotations, structures and molecular properties. It shows the **Alignment**, the **Structure** and the **Maps**
-- **Statistician** tests and compares rows. It shows the **Plots**, with the alignment of the rows you compare and the part you hear under them
+- **Statistician** tests and compares rows. It shows the **Plots**, with the alignment of the rows you compare and the part you hear under them. The line between plot and alignment is dragged to share the room
 
 - **On the left** is the panel of the chosen tab. Its sections are framed and start folded, so you see everything a tab offers. Where a tab has two groups, such as Open and Export, they sit side by side as two tabs of their own. The arrow at the top folds the panel to a strip of icons, one per section
-- **In the middle** is what you look at, and it stays there
+- **In the middle** is what you look at, and it stays there. A handle under each view, a line with three dots, makes it taller or shorter: drag it, or use the arrow keys, and double-click for the usual height. Each view keeps its own height
 - **At the bottom** is the play bar: Play, Stop, an 8-second preview, the position with a box to pull around the part you want to hear, Loop and Volume
 - **Menu**, at the top, has Help and the colors: Light, Dark, High contrast, and Colorblind safe in light or dark
 - **From a database**, what comes back is shown in a window first: tick the records or species to import
@@ -77,16 +77,18 @@ The Studio has four tabs at the top, and each tab holds only its own tools, so n
 | **Export** | Data | Sound and video, Sheet music and MIDI, Figures, Tables and sequences, Sessions and sharing |
 | **Sound** | Musician | Style and tempo, Key and harmony, Rhythm and rests, Mixer, Effects |
 | **Notes** | Musician | Find the best notes, Note map, Note editor, Letter groups, Which notes sound, From a tune to a sequence |
-| **Biology** | Bioscientist | Variants, Conserved stretches and tree, Protein annotations, Protein structures, Molecular properties, Find regions, Repeats and melody |
+| **Biology** | Bioscientist | Conserved stretches and tree, Protein annotations, Protein structures, Molecular properties, Find regions, Repeats and melody, Variants |
 | **Tests and comparisons** | Statistician | Statistics, Two or three rows, Many rows, Compare two sequences, Listening studies |
 
 ## Features
 
 **I am a Musician**
 - Twenty-seven styles, from reggae, jazz and house to salsa, tango, chiptune and a Greek zeibekiko in 9/8, with a rhythm and pattern editor, and frequency filters
-- Live score on a wavy five-line staff, and a three-octave keyboard that lights up
+- Live score on a wavy five-line staff, and a keyboard of three octaves that lights up. Every key shows its note and the computer key that plays it, and Octave down and up move the whole piano from C1 to C7
+- A Piano view beside the Waves: a large piano over the alignment to play along with what you hear. On a tablet several fingers play a chord and a finger can slide along the keys. Every note played is written under the keys, and keys pressed together show as one chord with its name
+- Chords from motifs: known motifs, words that come back and conserved blocks each get a chord progression of their own. A motif like an earlier one starts near its chord on the circle, an unlike one far from it, and the same motif always sounds with the same harmony
 - A mixer: a strip for each sequence, the chords, the bass and the drums, each with level, live meter, pan, tone, echo, reverb, mute and solo, and a master strip
-- A note editor: change, move, add or remove single notes on a piano roll. The sequence never changes, and the scientist view always plays the data without edits
+- A note editor: change, move, add or remove single notes on a piano roll. The sequence never changes, and the Bioscientist tab always plays the data without edits
 - Studio effects for the whole mix: reverb, echo in time with the music, chorus, warmth, bass, treble and fades, with ready-made sounds
 - Play along on the piano, the computer keys or a MIDI keyboard, kept in key if you like, and record it as a part of the piece. Count-in and click track
 - Tempo by number or by name, in both views, and live MIDI output
@@ -97,7 +99,7 @@ The Studio has four tabs at the top, and each tab holds only its own tools, so n
 - Find the best notes: tries thousands of note mappings, uses the one with the highest forecast and recommends several others. For proteins, one keeps similar amino acids close in pitch and one keeps them close on the circle of fifths, so that mild differences between rows blend. In Arranged mode each scheme brings chords that move between neighbors on the circle
 
 **I am a Statistician**
-- Opens on the alignment with the tests, the comparisons and the listening studies, and has what it takes to load and hear the rows. It hears the data as the scientist view does
+- Opens on the alignment with the tests, the comparisons and the listening studies, and has what it takes to load and hear the rows. It hears the data as the Bioscientist tab does
 - Statistics: could a rhythm, repeat or motif be chance, where a sequence changes, whether two groups of rows differ, the periodicity spectrum, and whether one row is closer to the reference than another
 - Two or three rows: identity with its 95% Wilson interval, whether the differences cluster (index of dispersion test), the most common letter changes, and with a third row the relative rate test of Tajima (1993) and an odd-one-out test
 - Many rows: principal components, the site-independent energy of every row with a z that marks rows that fit the family badly, columns that change together (mutual information with the correction of Dunn et al. 2008, tested against shuffled columns), and a conservation landscape in which conserved letters pull the plane into wells
@@ -151,7 +153,7 @@ The Studio has four tabs at the top, and each tab holds only its own tools, so n
 - Undo and redo, and sessions saved to one readable JSON file with every parameter
 - A panel that lists the parameters behind whatever is playing
 - Work survives a refresh
-- Dark theme by default, with a light theme one click away
+- Five color themes: Light by default, Dark, High contrast, and Colorblind safe in light or dark. The sheet music follows the theme
 - Searchable help with worked examples
 
 ## Vision and hearing

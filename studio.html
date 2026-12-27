@@ -42,7 +42,7 @@
 <main>
 <section id="screen" aria-label="Score and alignment">
   <div class="row compact" id="screenTop"><div><h2 id="dataLabel"></h2><div class="row compact"><span id="alphabet" class="badge"></span><div class="stats" id="stats"></div></div></div>
-    <div class="row push"><div class="views" id="stageButtons" role="group" aria-label="What to show"><button id="showMoving" class="music-only" aria-pressed="true">Score</button><button id="showSheet" class="music-only" aria-pressed="false">Sheet music</button><button id="showRows" class="science-only" aria-pressed="false">Alignment</button><button id="showStructure" class="science-only" aria-pressed="false">Structure</button><button id="showMaps" class="science-only" aria-pressed="false">Maps</button><button id="showWaves" class="music-only" aria-pressed="false">Waves</button><button id="showPlots" class="stats-only" aria-pressed="false">Plots</button></div>
+    <div class="row push"><div class="views" id="stageButtons" role="group" aria-label="What to show"><button id="showMoving" class="music-only" aria-pressed="true">Score</button><button id="showSheet" class="music-only" aria-pressed="false">Sheet music</button><button id="showRows" class="science-only" aria-pressed="false">Alignment</button><button id="showStructure" class="science-only" aria-pressed="false">Structure</button><button id="showMaps" class="science-only" aria-pressed="false">Maps</button><button id="showWaves" class="music-only" aria-pressed="false">Waves</button><button id="showPianoView" class="music-only" aria-pressed="false">Piano</button><button id="showPlots" class="stats-only" aria-pressed="false">Plots</button></div>
     <button id="treeToggle" class="science-only" aria-pressed="false">Tree</button>
     <button id="lookOpen" class="icon" aria-label="Zoom and colors" aria-expanded="false" aria-controls="lookBox"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1.5 10S4.5 4.5 10 4.5 18.5 10 18.5 10 15.5 15.5 10 15.5 1.5 10 1.5 10Z"/><circle cx="10" cy="10" r="2.5"/></svg></button></div></div>
   <div id="lookBox" class="row compact" role="group" aria-label="Zoom and colors" hidden><label class="science-only">Layout <select id="layoutAs"><option>One line</option><option>Wrapped</option></select></label><label>Zoom <select id="zoom"><option>3</option><option>8</option><option>14</option><option selected>22</option><option>30</option><option>40</option></select></label><label class="science-only">Colors <select id="palette"></select></label><label class="science-only">Show colors <select id="shade"><option>Everywhere</option><option>Stronger where conserved</option><option>In 50% of rows or more</option><option>In 80% of rows or more</option><option>In every row</option></select></label><label class="science-only">Order rows <select id="rowOrder"><option>As loaded</option><option>Most like the reference</option><option>Name</option><option>Tree</option></select></label><label class="science-only">Overview <select id="overviewAs"><option>Consensus and entropy</option><option>Whole alignment</option></select></label><label class="science-only"><input id="logo" type="checkbox"> Sequence logo</label><label class="science-only" id="logoFixLabel" hidden><input id="logoFix" type="checkbox" checked> Correct it for few rows</label><label class="science-only" id="foldLabel" hidden><input id="foldOn" type="checkbox" checked> Helices and strands</label><label class="science-only"><input id="summary" type="checkbox" checked> Rows below</label><button id="enlarge" aria-pressed="false">Enlarge</button></div>
@@ -57,6 +57,7 @@
   <div id="structure" role="group" aria-label="Structure" hidden><details id="shapeAdd" class="fold" open><summary>Add structures</summary><div id="shapeForm"></div></details><div id="shapeStage" hidden></div></div>
   <div id="maps" role="group" aria-label="Maps" hidden></div>
   <div id="plots" class="stats-only" role="group" aria-label="Plots in three dimensions" hidden></div>
+  <div id="pianoStage" role="group" aria-label="Piano view" hidden><p class="hint" id="pianoStageNote">Play along with what you hear. On a tablet, several fingers play a chord.</p></div>
   <div id="waves" role="group" aria-label="Waves" hidden>
   <div class="row compact"><div class="views" role="group" aria-label="Waves to show"><button id="waveAll" aria-pressed="true">All channels</button><button id="waveTwo" aria-pressed="false">Compare two</button></div><div id="wavePick" class="row compact" hidden><label>A <select id="waveA"></select></label><label>B <select id="waveB"></select></label></div></div>
   <div id="waveRows"></div>
@@ -173,8 +174,9 @@
 </section>
 </main>
 <div id="bar">
+<span id="pianoHome" hidden></span>
 <div id="piano" role="group" aria-label="Piano" hidden>
-  <div class="row compact"><button id="takeRecord" aria-pressed="false">● Record what I play</button><button id="takeClear" disabled>Delete my part</button><span class="mouse-only row" id="octaveBox" role="group" aria-label="Octave of the letter keys"><button id="octaveDown">Octave down</button><button id="octaveUp">Octave up</button><span class="hint">Letter keys play <span id="typedRange" role="status">C4 to C5</span></span></span><span id="takeStatus" role="status"></span></div>
+  <div class="row compact"><button id="takeRecord" aria-pressed="false">● Record what I play</button><button id="takeClear" disabled>Delete my part</button><span class="row" id="octaveBox" role="group" aria-label="Octave of the piano"><button id="octaveDown">Octave down</button><button id="octaveUp">Octave up</button><span class="hint mouse-only">Letter keys play <span id="typedRange" role="status">C4 to C5</span></span></span><span id="takeStatus" role="status"></span></div>
   <div id="keysBox"><div id="keys" role="group" aria-label="Piano keyboard"></div></div>
   <details id="alongBox" class="fold"><summary>Instrument, MIDI and timing</summary>
   <div class="row compact"><button id="midiIn">Connect a MIDI keyboard</button><button id="midiConnect">Play on a MIDI instrument</button><select id="midiOut" aria-label="MIDI output" hidden></select><label id="midiOnlyLabel" hidden><input type="checkbox" id="midiOnly"> Mute built-in sound</label></div>
@@ -226,6 +228,8 @@
 <script src="js/core/frommusic.js"></script>
 <script src="js/core/tree.js"></script>
 <script src="js/core/stats.js"></script>
+<script src="js/core/motifs.js"></script>
+<script src="js/core/motifchords.js"></script>
 <script src="js/core/multi.js"></script>
 <script src="js/core/noteedits.js"></script>
 <script src="js/core/zip.js"></script>
@@ -286,8 +290,10 @@
 <script src="js/features/summary.js"></script>
 <script src="js/features/viewer.js"></script>
 <script src="js/features/perform.js"></script>
+<script src="js/features/pianoview.js"></script>
 <script src="js/features/video.js"></script>
 <script src="js/features/glide.js"></script>
+<script src="js/features/motifchords.js"></script>
 <script src="js/features/lessons.js"></script>
 <script src="js/features/rows.js"></script>
 <script src="js/features/schemes.js"></script>
@@ -301,6 +307,7 @@
 <script src="js/features/plot3d.js"></script>
 <script src="js/features/statsview.js"></script>
 <script src="js/features/statalign.js"></script>
+<script src="js/features/grips.js"></script>
 <script src="js/features/blast.js"></script>
 <script src="js/data/tours.js"></script>
 <script src="js/features/tour.js"></script>

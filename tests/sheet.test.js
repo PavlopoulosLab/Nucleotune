@@ -285,3 +285,28 @@ test('a drum stroke is written once, with rests after it, however long its colum
         }
     }
 });
+
+test('every view in the middle has a handle under it, and the height it sets stays for that view alone', () => {
+    const page = openStudio({ url: '?lib=0' }), { run, $ } = page;
+    assert.deepEqual(run("Object.keys(GRIPS).filter(v => $('grip-' + v)?.getAttribute('role') === 'separator')"), ['score', 'sheet', 'waves', 'piano', 'rows', 'structure', 'maps', 'plots']);
+    run("gripHeight('maps', 600); gripHeight('rows', 300); 1");
+    const again = openStudio({ url: '?lib=0', localStorage: page.localStorage });
+    assert.deepEqual(again.run("['maps', 'rows', 'plots'].map(v => $(GRIPS[v]).style.getPropertyValue('--sized-h'))"), ['600px', '300px', '']);
+    // The arrow keys on a handle change it too.
+    again.run("$('grip-maps').onkeydown({ key: 'Home', preventDefault() {}, stopPropagation() {} }); 1");
+    assert.equal(again.$('maps').classList.contains('sized'), false)
+});
+
+test('the handle under the sheet sets its height, which stays, and a double-click fits it again', () => {
+    const page = openStudio({ url: '?lib=7' }), { run, $ } = page;
+    $('showSheet').click();
+    run("sheetHeight(420); 1");
+    assert.equal($('sheetScroll').classList.contains('sized'), true);
+    assert.equal(run("$('sheetScroll').style.getPropertyValue('--sized-h')"), '420px');
+    run("sheetHeight(20); 1");
+    assert.equal(run("$('sheetScroll').style.getPropertyValue('--sized-h')"), '140px', 'never too small to read');
+    run("sheetHeight(500); 1");
+    assert.equal(openStudio({ url: '?lib=7', localStorage: page.localStorage }).run("$('sheetScroll').style.getPropertyValue('--sized-h')"), '500px', 'remembered');
+    $('grip-sheet').ondblclick();
+    assert.equal($('sheetScroll').classList.contains('sized'), false)
+});

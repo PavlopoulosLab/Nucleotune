@@ -1,9 +1,9 @@
 'use strict';
 // What the middle of the Studio shows, how wide the panel is, and the drawer with the piano. All of it is remembered in this browser.
 const FRAME = 'ss-frame',
-    STAGES = { showMoving: 'score', showSheet: 'sheet', showRows: 'rows', showStructure: 'structure', showMaps: 'maps', showWaves: 'waves', showPlots: 'plots' },
+    STAGES = { showMoving: 'score', showSheet: 'sheet', showRows: 'rows', showStructure: 'structure', showMaps: 'maps', showWaves: 'waves', showPianoView: 'piano', showPlots: 'plots' },
     // What each tab can show in the middle. The first is where it starts. The musician has the letters under every picture.
-    VIEW_STAGES = { data: ['rows'], music: ['score', 'sheet', 'waves'], science: ['rows', 'structure', 'maps'], stats: ['plots'] },
+    VIEW_STAGES = { data: ['rows'], music: ['score', 'sheet', 'waves', 'piano'], science: ['rows', 'structure', 'maps'], stats: ['plots'] },
     SCIENCE_STAGES = VIEW_STAGES.science,
     STATS_STAGES = VIEW_STAGES.stats,
     MUSIC_STAGES = VIEW_STAGES.music,
@@ -30,6 +30,7 @@ function showStage(what) {
     for (const [id, name] of Object.entries(STAGES)) $(id).setAttribute('aria-pressed', String(name === what));
     $('notes').hidden = !['score', 'sheet'].includes(what);
     $('waves').hidden = what !== 'waves';
+    $('pianoStage').hidden = what !== 'piano';
     $('structure').hidden = what !== 'structure';
     $('maps').hidden = what !== 'maps';
     $('plots').hidden = what !== 'plots';

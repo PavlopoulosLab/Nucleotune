@@ -106,7 +106,7 @@ const MENU = [
         ['Export', 'save', [6, 26, 27, 28, 32]],
         ['Sound', 'shape', [11, 0, 2, 1, 3]],
         ['Notes', 'notes', [20, 5, 14, 22, 23, 21]],
-        ['Biology', 'analyze', [19, 18, 12, 10, 8, 24, 13]],
+        ['Biology', 'analyze', [18, 12, 10, 8, 24, 13, 19]],
         ['Tests and comparisons', 'analyze', [4, 30, 31, 9, 25]]
     ],
     // Data loads and saves, the musician shapes every sound, the scientist reads the biology, the statistician tests.

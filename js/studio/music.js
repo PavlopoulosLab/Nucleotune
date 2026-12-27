@@ -96,6 +96,8 @@ function makePlan() {
         n,
         d
     } = timing(), beat = val('beat'), mode = val('mode'), arr = mode === 'Arranged', sc = scales[val('scale')], di = chordSteps(val('scale')), root = 48 + names.indexOf(val('key')), prog = progressions[$('prog').selectedIndex], len = B - A + 1, solo = rows.some(x => x.solo), seed = num('seed'), pattern = patterns[$('mask').selectedIndex] || val('custom').replace(/[^x!.]/gi, '').toLowerCase() || 'x', phrase = ticks * num('phrase'), swing = num('swing') / 200, hum = num('human') / 1000, density = num('density') / 100, gate = num('sustain') / 100, oct = 12 * num('oct'), form = val('form'), threshold = num('random') / 100, breath = num('breath'), drop = num('drop'), site = val('site'), lc = val('lcMode'), rare = num('rare'), common = num('common'), alone = bandAlone(), back = [0, 1, 2].map(j => [val('sound' + j), $('bandMute' + j).checked || alone && !$('bandSolo' + j).checked ? 0 : num('back' + j) / 100, num('bandPan' + j) / 100]), bell = num('accent') / 100, refStep = REF_EVERY[val('refTone')], refEvery = refStep < 0 ? ticks : refStep, use = CODON_USE[val('codonUse')];
+    // The chords of the motifs, when they choose the chords: read once for the whole plan.
+    const motifChord = arr ? globalThis.motifChords?.() : null;
     manual = val('stops').split(',').map(s => s.trim().split('-').map(Number)).filter(a => a[0] > 0);
     plan = [];
     let ct = 0;
@@ -121,7 +123,8 @@ function makePlan() {
             s = j % ticks,
             phase = s / ticks,
             turn = Math.floor(j / phrase),
-            ch = chordOf(b);
+            // A motif chooses the chords of its own columns, where that is switched on.
+            ch = motifChord?.get(i)?.degree ?? chordOf(b);
         let chord = [degree(ch), degree(ch + 2), degree(ch + 4)],
             name = names[chord[0] % 12] + (chord[1] - chord[0] === 3 ? 'm' : ''),
             t = (j + (j % 2 ? swing : 0)) * dt,

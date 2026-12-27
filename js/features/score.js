@@ -10,7 +10,9 @@ function drawScore() {
     if (!plan.length || $('notes').hidden) return;
     if (sheetShown) return followSheet();
     // Two fifths of what is in sight, so that the letters below it stay in sight too.
-    const H = clamp(Math.round(Math.min(innerHeight, $('screen').clientHeight || innerHeight) * .4), 104, 360),
+    // A height set with the handle under the score is used whole, less the line of text under the picture.
+    const sized = document.body.dataset.show === 'score' && $('notes').classList.contains('sized') && parseFloat($('notes').style.getPropertyValue('--sized-h')),
+        H = sized ? Math.max(104, Math.round(sized - ($('scoreNote')?.offsetHeight ?? 0) - 12)) : clamp(Math.round(Math.min(innerHeight, $('screen').clientHeight || innerHeight) * .4), 104, 360),
         [g, w] = surface('score', H),
         now = playing ? ctx.currentTime - start : plan[pos - A]?.t ?? 0,
         head = w * .2,

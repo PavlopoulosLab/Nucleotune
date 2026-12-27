@@ -94,7 +94,7 @@ test('a section of another tab brings that tab with it', () => {
 });
 
 test('each tab opens on its first section, and a link can still open any other', () => {
-    for (const [url, shown] of [['', 'Style and tempo'], ['?lib=0&view=science', 'Variants'], ['?lib=0&view=data', 'Import'], ['?lib=0&view=stats&tab=9', 'Compare two sequences'], ['?tab=0', 'Key and harmony']]) {
+    for (const [url, shown] of [['', 'Style and tempo'], ['?lib=0&view=science', 'Conserved stretches and tree'], ['?lib=0&view=data', 'Import'], ['?lib=0&view=stats&tab=9', 'Compare two sequences'], ['?tab=0', 'Key and harmony']]) {
         const { run } = openStudio({ url });
         assert.equal(run('pages[page]'), shown, url);
         assert.deepEqual(run("pages.filter((_, i) => $('p' + i) && !$('p' + i).hidden)"), [shown], url)
@@ -246,13 +246,13 @@ test('changing to the musician view leaves the other sources as they are', () =>
     assert.equal($('library').hidden, false)
 });
 
-test('help on variants leads a musician to the scientist view, where they are', () => {
+test('help on variants leads a musician to the Bioscientist tab, where they are', () => {
     const { run, $ } = openStudio({ url: '?lib=0' });
     const topic = run("SS_DOCS.findIndex(t => t.target === 'p19')");
     run("($('helpLaunch').onclick(), $('manualNav').onclick({ target: [...$('manualNav').querySelectorAll('button')].find(b => +b.dataset.id === " + topic + ") }), $('manualGo').onclick(), 1)");
     assert.equal(run('view'), 'science');
     assert.equal($('p19').hidden, false);
-    assert.match(run('SS_DOCS[' + topic + '].html'), /BioMedical Scientist/)
+    assert.match(run('SS_DOCS[' + topic + '].html'), /Bioscientist tab/)
 });
 
 test('the letter table is folded until it is opened, and stays as it was left', () => {

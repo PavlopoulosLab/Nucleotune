@@ -178,7 +178,7 @@ load = function(src, title) {
 // Whether letters pressed on `t` belong to it. A box or a slider has no use for them. A list jumps to an entry with
 // them, but not next to the piano, where they are its keys.
 const takesLetters = t => t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' && !t.closest?.('#piano') || t.tagName === 'INPUT' && !['range', 'checkbox', 'radio', 'button', 'file'].includes(t.type);
-const OCTAVES = 2, // how far the letters move from middle C, down and up
+const OCTAVES = 2, // how far the letters move from middle C, down and up, and the piano with them
     typedDown = new Map(); // the note each letter started, because the octave may change before it is up
 let typedOctave = 0;
 function moveOctave(by) {
@@ -186,10 +186,15 @@ function moveOctave(by) {
     const low = TYPED.KeyA + 12 * typedOctave;
     $('typedRange').textContent = pitch(low) + ' to ' + pitch(low + 12);
     $('octaveDown').disabled = typedOctave === -OCTAVES;
-    $('octaveUp').disabled = typedOctave === OCTAVES
+    $('octaveUp').disabled = typedOctave === OCTAVES;
+    // The piano moves with the letters, and shows which key each letter plays.
+    placeKeys(48 + 12 * typedOctave);
+    const letterOf = new Map(Object.entries(TYPED).map(([code, p]) => [String(p + 12 * typedOctave), code.slice(3)]));
+    for (const key of $('keys').children) key.typed.textContent = letterOf.get(key.dataset.note) ?? ''
 }
 $('octaveDown').onclick = () => moveOctave(-1);
 $('octaveUp').onclick = () => moveOctave(1);
+moveOctave(0);
 window.addEventListener('keydown', e => {
     const step = { KeyZ: -1, KeyX: 1 }[e.code];
     if (!TYPED[e.code] && !step || view !== 'music' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;

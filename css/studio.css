@@ -768,8 +768,11 @@ body:has(#manual[open]) { overflow: hidden; }
 .moreTip:hover, .moreTip[aria-expanded=true] { background: var(--raised); }
 
 /* The rows a plot is about, under it. */
-#plotAlign { flex: none; margin: 0; padding: 8px 12px; }
-#plotAlign summary { cursor: pointer; }
+#plotAlign { flex: none; margin: 0; padding: 0 12px 8px; }
+#plotAlign > .row b { font-size: 15px; }
+#plotAlign.shut :is(.plotAlignBox, #plotAlignNote, label) { display: none; }
+#plots .splitGrip { display: grid; margin: 4px 0 0; }
+.plotAlignBox.sized { height: var(--align-h); max-height: none; }
 .plotAlignBox { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px; max-height: 260px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; }
 #plotAlignNames div { height: 18px; line-height: 18px; font-size: 13px; white-space: nowrap; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; padding-top: 1px; }
 .plotAlignScroll { overflow-x: auto; }
@@ -799,3 +802,42 @@ body:has(#manual[open]) { overflow: hidden; }
 #pickTable tr:has(input:checked) td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
 #pickActions { justify-content: flex-end; margin-top: 12px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* A list of choices of one kind, such as stretches to hear: even columns, and the button for all of them across the bottom. */
+.choices { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.8em, 1fr)); gap: 6px; }
+.choices > button { width: 100%; justify-content: center; }
+.choices > button:last-child:not([data-do^="listen"]) { grid-column: 1 / -1; }
+/* The handle under the main box of each view sets its height. */
+.viewGrip { display: none; position: relative; height: 18px; margin: 2px 0 4px; cursor: row-resize; touch-action: none; place-items: center; flex: none; }
+/* A line across the whole width, and a grip with three dots in the middle of it. */
+.viewGrip::before { content: ""; position: absolute; inset: 8px 0 auto; height: 2px; border-radius: 1px; background: var(--line); }
+.viewGrip::after { content: "⋯"; position: relative; display: grid; place-items: center; width: 56px; height: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised, var(--surface)); color: var(--muted); font: 700 14px/1 Arial, sans-serif; }
+.viewGrip:hover::before, .viewGrip:focus-visible::before, .viewGrip.dragging::before { background: var(--accent); }
+.viewGrip:hover::after, .viewGrip:focus-visible::after, .viewGrip.dragging::after { border-color: var(--accent); color: var(--accent); }
+:is([data-show=score] #grip-score, [data-show=sheet] #grip-sheet, [data-show=waves] #grip-waves, [data-show=piano] #grip-piano, [data-show=rows] #grip-rows, [data-show=structure] #grip-structure, [data-show=maps] #grip-maps, [data-show=plots] #grip-plots) { display: grid; }
+/* A box given a height keeps it: what lies below moves down, and the middle scrolls. */
+[data-show=score] #notes.sized, #screen .sized:is(#waves, #pianoStage, #aligncard, #structure, #maps, #plots, #sheetScroll) { flex: none; height: var(--sized-h); max-height: none; min-height: 0; }
+[data-show=sheet] :is(#notes, #sheetView):has(#sheetScroll.sized) { flex: none; align-self: stretch; width: 100%; }
+/* The motifs and the chords each one plays. */
+.motifChords { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.motifChords li { display: grid; grid-template-columns: auto 1fr; column-gap: 8px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; }
+.motifChords li > button { grid-row: span 3; }
+.motifChords .mono { overflow-wrap: anywhere; font-weight: 600; }
+.motifChords .chords { font-weight: 600; color: var(--group, var(--accent)); }
+/* The Piano view: the piano of the drawer, larger, with what was played under it. */
+[data-show=piano] #pianoStage { flex: none; display: flex; flex-direction: column; gap: 6px; }
+#pianoStage #pianoStageNote { margin: 0; }
+.piano-view #piano { border: 1px solid var(--line); border-radius: 10px; max-height: none; }
+.piano-view #keys { height: clamp(150px, 26vh, 260px); touch-action: none; }
+.piano-view #keysBox { overflow-x: visible; }
+#playedBox { margin-top: 8px; flex-wrap: nowrap; }
+#played { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; white-space: nowrap; min-height: 2em; align-items: center; }
+.playedNote { padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; font: 600 13px/1.6 var(--mono, Menlo, monospace); }
+.playedNote.chord { border-color: var(--accent); }
+/* The note on every key, and the letter of the computer keyboard above it. A tap on either still reaches the key. */
+#keys button { flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; }
+#keys button > span { pointer-events: none; line-height: 1; }
+#keys .keyName { font-weight: 600; }
+#keys .keyType { font: 600 13px/1 var(--sans); color: var(--accent); opacity: .85; }
+#keys .black .keyType { color: #9fd3c7; }
+#keys .keyType:empty { display: none; }
+@media (pointer: coarse) { #keys .keyType { display: none; } }

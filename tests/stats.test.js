@@ -438,3 +438,15 @@ test('the sixteen globins fall into their two families', async () => {
     assert.ok(run('split.clear.length') > 40);
     assert.ok(run('split.clear.every(c => c.p <= c.corrected)'))
 });
+
+test('a line, not a fold, shares the room between the plot and the alignment of its rows, and is kept', () => {
+    const page = openStudio({ url: '?lib=0&view=stats' }), { run, $ } = page;
+    assert.equal(run("$('plotAlign').tagName"), 'DIV', 'no longer a fold');
+    assert.equal($('plotAlignGrip').getAttribute('role'), 'separator');
+    $('plotAlignGrip').onkeydown({ key: 'End', preventDefault() {} });
+    assert.equal(run("$('plotAlign').classList.contains('shut')"), true, 'dragged to the bottom, the rows go away');
+    assert.equal(page.localStorage.getItem('ss-plot-align-h'), '0');
+    $('plotAlignGrip').ondblclick();
+    assert.equal(run("$('plotAlign').classList.contains('shut')"), false);
+    assert.equal(page.localStorage.getItem('ss-plot-align-h'), null, 'the usual height is not stored')
+});

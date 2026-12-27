@@ -14,7 +14,7 @@ const inside = (run, box, id) => run(`(() => { for (let e = $('${id}'); e; e = e
 const TABS = {
     Data: ['## Open', 'Import', 'Rows you hear', 'Range and search', '## Export', 'Sound and video', 'Sheet music and MIDI', 'Figures', 'Tables and sequences', 'Sessions and sharing'],
     Musician: ['## Sound', 'Style and tempo', 'Key and harmony', 'Rhythm and rests', 'Mixer', 'Effects', '## Notes', 'Find the best notes', 'Note map', 'Note editor', 'Letter groups', 'Which notes sound', 'From a tune to a sequence'],
-    Bioscientist: ['Variants', 'Conserved stretches and tree', 'Protein annotations', 'Protein structures', 'Molecular properties', 'Find regions', 'Repeats and melody'],
+    Bioscientist: ['Conserved stretches and tree', 'Protein annotations', 'Protein structures', 'Molecular properties', 'Find regions', 'Repeats and melody', 'Variants'],
     Statistician: ['Statistics', 'Two or three rows', 'Many rows', 'Compare two sequences', 'Listening studies']
 };
 

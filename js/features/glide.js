@@ -109,7 +109,7 @@ function showRuns() {
     stopGlide();
     showGlide();
     const list = conservedRuns();
-    $('glideList').innerHTML = list.length ? '<p>' + list.length + (list.length === 1 ? ' stretch' : ' stretches') + ' of ' + KEPT_LEAST + ' or more columns where at least 90% of the rows agree' + (list.length > 12 ? '. The 12 longest:' : ', longest first:') + '</p><div class="row compact">' + list.slice(0, 12).map(([a, b]) => '<button ' + act('listen', a, b) + ' aria-label="Hear columns ' + (a + 1) + ' to ' + (b + 1) + '">▶︎ ' + (a + 1) + ' to ' + (b + 1) + '</button>').join('') + '<button ' + act('allColumns') + '>Whole alignment</button></div>' : '<p>No stretch of ' + KEPT_LEAST + ' columns where at least 90% of the rows agree.</p>'
+    $('glideList').innerHTML = list.length ? '<p>' + list.length + (list.length === 1 ? ' stretch' : ' stretches') + ' of ' + KEPT_LEAST + ' or more columns where at least 90% of the rows agree' + (list.length > 12 ? '. The 12 longest:' : ', longest first:') + '</p><div class="choices">' + list.slice(0, 12).map(([a, b]) => '<button ' + act('listen', a, b) + ' aria-label="Hear columns ' + (a + 1) + ' to ' + (b + 1) + '">▶︎ ' + (a + 1) + ' to ' + (b + 1) + '</button>').join('') + '<button ' + act('allColumns') + '>Whole alignment</button></div>' : '<p>No stretch of ' + KEPT_LEAST + ' columns where at least 90% of the rows agree.</p>'
 }
 ACTIONS.allColumns = () => $('entire').click();
 $('glide').onclick = () => gliding ? stopGlide() : startGlide().catch(e => tell(e.message));
