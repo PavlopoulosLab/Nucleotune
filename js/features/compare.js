@@ -18,6 +18,7 @@ function showComparison() {
         r = SS.comparePair(a.seq, b.seq);
     $('cmpStats').innerHTML = [
         ['Identity', r.identity === null ? 'NA' : pct(r.identity)],
+        ['95% interval', r.compared ? SS.wilson(r.identical, r.compared).map(x => (100 * x).toFixed(0)).join(' to ') + '%' : 'NA'],
         ['Compared columns', r.compared],
         ['Differences', r.diff.length]
     ].map(([k, v]) => '<div class="stat"><strong>' + v + '</strong><small>' + k + '</small></div>').join('');
@@ -32,7 +33,8 @@ function fillComparison() {
     showComparison()
 }
 
-function hearPair(kind) {
+// Sets the mixer and the sound for two rows, and plays nothing yet.
+function setPair(kind) {
     const a = num('cmpA'),
         b = num('cmpB');
     sounds.beforePair ??= {
@@ -52,7 +54,10 @@ function hearPair(kind) {
         r.pan = kind === 'both' && a !== b ? j === a ? -100 : j === b ? 100 : 0 : 0
     });
     putSound({ mode: kind === 'diff' ? 'Differences' : 'Direct', ...PLAIN });
-    mixer();
+    mixer()
+}
+function hearPair(kind) {
+    setPair(kind);
     pos = A;
     refresh();
     play()
@@ -75,13 +80,28 @@ for (const b of $('p9').querySelectorAll('[data-hear]')) b.onclick = () => hearP
 $('cmpRestore').onclick = restoreMix;
 const loadRows = load;
 load = function(src, title) {
+    const before = sounds.beforePair;
     loadRows(src, title);
-    fillComparison()
+    fillComparison();
+    // The mixer is new with the sequences. The sound from before the comparison comes back with them.
+    if (before) {
+        putSound(before.sound);
+        refresh()
+    }
 };
 const openBeforeCompare = openProject;
 openProject = function(x) {
     openBeforeCompare(x);
     sounds.beforePair = safePair(x.sounds?.beforePair);
+    if (sounds.beforePair) {
+        // Which two they were can be heard: A is in the left ear and B in the right.
+        const [a, b] = [-100, 100].map(side => rows.findIndex(r => !r.mute && r.pan === side));
+        if (a >= 0 && b >= 0) {
+            $('cmpA').value = String(a);
+            $('cmpB').value = String(b);
+            showComparison()
+        }
+    }
     showRestore()
 };
 const refreshBeforeCompare = refresh;

@@ -234,6 +234,25 @@ async function audition(x) {
     }, ctx.currentTime);
     setTimeout(() => drop(o), 1500)
 }
+// Notes that are played apart from the music, such as the tree or a finding: [{ at, sound, p, l, v, pan }], `at` in seconds.
+let asideOut = null;
+function hushAside() {
+    if (asideOut) drop(asideOut);
+    asideOut = null
+}
+silenceListeners.push(hushAside);
+async function playAside(list) {
+    if (!list.length) return;
+    await audio();
+    // This also ends one that still sounds.
+    silence();
+    const o = asideOut = routing(ctx),
+        now = ctx.currentTime + .1;
+    for (const { at, ...e } of list) sound(o, { ...e, v: e.v * num('volume') / 100 }, now + at);
+    setTimeout(() => {
+        if (asideOut === o) hushAside()
+    }, (Math.max(...list.map(e => e.at + e.l)) + 3) * 1000)
+}
 // Set just before playback starts again by itself, after a jump or a change of settings.
 let resuming = false,
     // When each pass of the music that plays began.

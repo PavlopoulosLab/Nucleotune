@@ -45,9 +45,10 @@
 <div id="rail"><nav id="tabs" aria-label="Menu"></nav><button id="slim" aria-expanded="true" aria-controls="tabs" aria-label="Names in the menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 5 7 10l5 5"/></svg></button></div>
 <section id="screen" aria-label="Score and alignment">
   <div class="row compact" id="screenTop"><div><h2 id="dataLabel"></h2><div class="row compact"><span id="alphabet" class="badge"></span><div class="stats" id="stats"></div></div></div>
-    <div class="row push"><div class="views music-only" role="group" aria-label="What to show"><button id="showMoving" aria-pressed="true">Score</button><button id="showSheet" aria-pressed="false">Sheet music</button><button id="showRows" aria-pressed="false">Alignment</button></div>
+    <div class="row push"><div class="views" role="group" aria-label="What to show"><button id="showMoving" class="music-only" aria-pressed="true">Score</button><button id="showSheet" class="music-only" aria-pressed="false">Sheet music</button><button id="showRows" aria-pressed="false">Alignment</button><button id="showStructure" class="science-only" aria-pressed="false">Structure</button><button id="showMaps" class="science-only" aria-pressed="false">Maps</button><button id="showWaves" aria-pressed="false">Waves</button></div>
+    <button id="treeToggle" class="science-only" aria-pressed="false">Tree</button>
     <button id="lookOpen" class="icon" aria-label="Zoom and colors" aria-expanded="false" aria-controls="lookBox"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1.5 10S4.5 4.5 10 4.5 18.5 10 18.5 10 15.5 15.5 10 15.5 1.5 10 1.5 10Z"/><circle cx="10" cy="10" r="2.5"/></svg></button></div></div>
-  <div id="lookBox" class="row compact" role="group" aria-label="Zoom and colors" hidden><label>Zoom <select id="zoom"><option>3</option><option>8</option><option>14</option><option selected>22</option><option>30</option><option>40</option></select></label><label class="science-only">Colors <select id="palette"></select></label><label class="science-only">Show colors <select id="shade"><option>Everywhere</option><option>Stronger where conserved</option><option>In 50% of rows or more</option><option>In 80% of rows or more</option><option>In every row</option></select></label><label class="science-only">Order rows <select id="rowOrder"><option>As loaded</option><option>Most like the reference</option><option>Name</option><option>Tree</option></select></label><label class="science-only">Overview <select id="overviewAs"><option>Consensus and entropy</option><option>Whole alignment</option></select></label><label class="science-only"><input id="logo" type="checkbox"> Sequence logo</label><label class="science-only"><input id="summary" type="checkbox" checked> Rows below</label><button id="enlarge" aria-pressed="false">Enlarge</button></div>
+  <div id="lookBox" class="row compact" role="group" aria-label="Zoom and colors" hidden><label class="science-only">Layout <select id="layoutAs"><option>One line</option><option>Wrapped</option></select></label><label>Zoom <select id="zoom"><option>3</option><option>8</option><option>14</option><option selected>22</option><option>30</option><option>40</option></select></label><label class="science-only">Colors <select id="palette"></select></label><label class="science-only">Show colors <select id="shade"><option>Everywhere</option><option>Stronger where conserved</option><option>In 50% of rows or more</option><option>In 80% of rows or more</option><option>In every row</option></select></label><label class="science-only">Order rows <select id="rowOrder"><option>As loaded</option><option>Most like the reference</option><option>Name</option><option>Tree</option></select></label><label class="science-only">Overview <select id="overviewAs"><option>Consensus and entropy</option><option>Whole alignment</option></select></label><label class="science-only"><input id="logo" type="checkbox"> Sequence logo</label><label class="science-only" id="logoFixLabel" hidden><input id="logoFix" type="checkbox" checked> Correct it for few rows</label><label class="science-only" id="foldLabel" hidden><input id="foldOn" type="checkbox" checked> Helices and strands</label><label class="science-only"><input id="summary" type="checkbox" checked> Rows below</label><button id="enlarge" aria-pressed="false">Enlarge</button></div>
   <div id="notes" role="group" aria-label="Score">
   <canvas id="score" height="230" role="img" aria-label="Notes scrolling along a wavy five-line staff"></canvas>
   <div id="sheetView" hidden>
@@ -56,11 +57,20 @@
   </div>
   <p id="scoreNote" class="hint"></p>
   </div>
+  <div id="structure" role="group" aria-label="Structure" hidden><details id="shapeAdd" class="fold" open><summary>Add structures</summary><div id="shapeForm"></div></details><div id="shapeStage" hidden></div></div>
+  <div id="maps" role="group" aria-label="Maps" hidden></div>
+  <div id="waves" role="group" aria-label="Waves" hidden>
+  <div class="row compact"><div class="views" role="group" aria-label="Waves to show"><button id="waveAll" aria-pressed="true">All channels</button><button id="waveTwo" aria-pressed="false">Compare two</button></div><div id="wavePick" class="row compact" hidden><label>A <select id="waveA"></select></label><label>B <select id="waveB"></select></label></div></div>
+  <div id="waveRows"></div>
+  <canvas id="wavePair" role="img" aria-label="The waves of two sequences, one above the line and one below it" hidden></canvas>
+  <p id="waveNote" class="hint" role="status"></p>
+  </div>
   <div id="aligncard" role="group" aria-label="Alignment">
   <canvas id="overview" height="53" role="img" aria-label="Overview of the whole alignment, with a frame around the columns shown below"></canvas>
   <p id="trackKey" class="science-only"><span id="measureKey"><span class="sw" style="background:var(--cv-a);margin-left:0"></span>Consensus share <span class="sw" style="background:var(--cv-g)"></span>Entropy </span><span class="sw" style="background:var(--cv-t)"></span>Low complexity <span class="sw" style="background:var(--cv-snv)"></span>Imported SNV</p>
   <p id="place"></p>
-  <div id="gridBox"><canvas id="gridHead" role="img" aria-label="Column numbers of the letters shown"></canvas><canvas id="knownLanes" role="img" aria-label="Known biology of the letters shown" hidden></canvas><canvas id="grid" role="img" aria-label="Letters of every sequence around the current column. The Explorer reads them as text."></canvas><canvas id="gridFoot" role="img" aria-label="Conservation, consensus and occupancy of the columns shown"></canvas></div>
+  <div id="gridBox"><canvas id="gridHead" role="img" aria-label="Column numbers of the letters shown"></canvas><canvas id="foldTrack" role="img" aria-label="Fold and exposure of the letters shown" hidden></canvas><canvas id="knownLanes" role="img" aria-label="Known biology of the letters shown" hidden></canvas><canvas id="grid" role="img" aria-label="Letters of every sequence around the current column. The Explorer reads them as text."></canvas><canvas id="gridFoot" role="img" aria-label="Conservation, consensus and occupancy of the columns shown"></canvas></div>
+  <div id="wrapBox" hidden><div><canvas id="wrap" role="img" aria-label="The whole alignment in lines. The Explorer reads it as text."></canvas><div id="wrapNow"></div></div><p class="hint" id="wrapNote"></p></div>
   <div class="row" id="readout"><div id="info"></div><div id="cellInfo"></div></div>
   <p id="knownNow" hidden></p>
   <p id="paletteKey" class="science-only"></p>
@@ -114,7 +124,9 @@
   <div id="treeWorks">
   <div class="row compact"><button id="treeShow">Show beside the alignment</button><button id="treeHear">Hear the tree</button><button id="newick">Save tree (Newick)</button></div>
   <div class="row compact"><label>Branch <select id="branch"></select></label><button id="branchOnly">Hear only this branch</button><button id="branchRest">Hear the others</button><button id="branchSides">Branch left, others right</button><button id="branchBack">Restore mix</button></div>
-  <p class="hint">Hear the tree plays the tree itself: every branch is a note, read outwards from the root, which lasts as long as the branch and rises in pitch the further it lies from the root. It is a sketch of the shape, not a measurement. Click a branching point in the tree to hear the rows below it. Built by neighbor joining from the share of different letters, and rooted in the middle. It has no support values, so use a phylogenetics program for conclusions about evolution.</p>
+  <div class="row compact"><button id="supportGo">Test the branches</button><label id="supportFadeBox" hidden><input id="supportFade" type="checkbox"> Fade branches under 70</label></div>
+  <p id="supportNote" role="status"></p>
+  <p class="hint">Hear the tree plays the tree itself: every branch is a note, read outwards from the root, which lasts as long as the branch and rises in pitch the further it lies from the root. It is a sketch of the shape, not a measurement. Click a branching point in the tree to hear the rows below it. Built by neighbor joining from the share of different letters, and rooted in the middle. Test the branches builds it again from redrawn columns, up to 1,000 times, and counts how often each branch comes back (Felsenstein, 1985). For conclusions about evolution, use a phylogenetics program with a model of how sequences change.</p>
   </div>
   </div>
   <p id="fewRows">A tree needs three sequences or more.</p>
@@ -170,7 +182,7 @@
 </div>
 <p id="glideNote" role="status" hidden><b>A quick preview, not the music.</b> One tone, high where the rows you hear agree and low where they differ. For the music, press Play.</p>
 <details id="used" hidden><summary>Parameters in use <span id="usedNow"></span></summary><div id="usedScroll"><div id="usedBody"></div></div></details>
-<div class="dock"><button class="primary" id="play">▶︎ Play</button><button id="stop">■ Stop</button><button id="glide" aria-describedby="glideNote">Preview (8 s)</button><span id="position" class="mono"></span><input type="range" min="1" id="seek" aria-label="Column"><span id="now" class="mono"></span><button id="pianoOpen" class="music-only" aria-expanded="false" aria-controls="piano">Piano</button><label><input id="loop" type="checkbox"> Loop</label><label class="vol">Volume <input type="range" id="volume" min="0" max="100" value="72"></label></div></div>
+<div class="dock"><button class="primary" id="play">▶︎ Play</button><button id="stop">■ Stop</button><button id="glide" aria-describedby="glideNote">Preview (8 s)</button><span id="position" class="mono"></span><div id="track"><div id="trim" role="group" aria-label="Part to play"><div id="trimBox"></div><button id="trimStart" role="slider" aria-label="First column to play"></button><button id="trimEnd" role="slider" aria-label="Last column to play"></button><span id="trimNow" hidden></span></div><input type="range" min="1" id="seek" aria-label="Column"></div><button id="trimAll" hidden>Play all</button><span id="now" class="mono"></span><button id="pianoOpen" class="music-only" aria-expanded="false" aria-controls="piano">Piano</button><label><input id="loop" type="checkbox"> Loop</label><label class="vol">Volume <input type="range" id="volume" min="0" max="100" value="72"></label></div></div>
 <div id="engraving" role="group" aria-label="Saving the score" hidden><label for="engravingBar" id="engravingText"></label><progress id="engravingBar" value="0" max="1"></progress><button id="engravingStop">Cancel</button></div>
 <div id="videoBar" role="group" aria-label="Recording a video" hidden><label for="videoTime">Recording the video. Keep this tab in view.</label><progress id="videoTime" value="0" max="1"></progress><button id="videoStop">Stop and save</button></div>
 <section id="tour" aria-labelledby="tourTitle" hidden><div class="row compact"><h2 id="tourTitle" tabindex="-1"></h2><span class="push" id="tourCount"></span><button id="tourClose">Close</button></div><p id="tourText" role="status"></p><div class="row compact"><button id="tourBack">Back</button><button id="tourAgain">▶︎ Play</button><button class="primary" id="tourNext">Next</button></div></section>
@@ -205,9 +217,12 @@
 <script src="js/core/study.js"></script>
 <script src="js/core/structure.js"></script>
 <script src="js/core/walk.js"></script>
+<script src="js/core/solid.js"></script>
+<script src="js/core/maps.js"></script>
 <script src="js/core/annotations.js"></script>
 <script src="js/core/frommusic.js"></script>
 <script src="js/core/tree.js"></script>
+<script src="js/core/stats.js"></script>
 <script src="js/core/noteedits.js"></script>
 <script src="js/core/zip.js"></script>
 <script src="js/core/melody.js"></script>
@@ -260,7 +275,9 @@
 <script src="js/features/study.js"></script>
 <script src="js/studio/manual.js"></script>
 <script src="js/features/sheet.js"></script>
+<script src="js/features/waves.js"></script>
 <script src="js/features/stage.js"></script>
+<script src="js/features/trim.js"></script>
 <script src="js/features/summary.js"></script>
 <script src="js/features/viewer.js"></script>
 <script src="js/features/perform.js"></script>
@@ -271,7 +288,10 @@
 <script src="js/features/schemes.js"></script>
 <script src="js/features/frommusic.js"></script>
 <script src="js/features/tree.js"></script>
+<script src="js/features/stats.js"></script>
+<script src="js/features/solid.js"></script>
 <script src="js/features/structure3d.js"></script>
+<script src="js/features/maps.js"></script>
 <script src="js/features/blast.js"></script>
 <script src="js/data/tours.js"></script>
 <script src="js/features/tour.js"></script>

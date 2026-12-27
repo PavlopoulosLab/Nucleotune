@@ -147,10 +147,10 @@
     SS.inkOn = hex => 1.05 / (light(hex) + .05) > (light(hex) + .05) / .055 ? '#ffffff' : '#04101f';
 
     // Sequence logo: the height of a column is its information in bits, shared by how common each letter is.
-    // Gaps make a column shorter. There is no correction for small samples.
+    // Gaps make a column shorter. `corrected` takes away what a few rows show by chance (SS.fewRows).
     SS.logoTop = kind => Math.log2(kind === 'Protein' ? 20 : 4);
-    SS.logo = (c, kind, rows) => {
-        const height = Math.max(0, SS.logoTop(kind) - c.h) * c.n / rows;
+    SS.logo = (c, kind, rows, corrected = false) => {
+        const height = Math.max(0, SS.logoTop(kind) - c.h - (corrected ? SS.fewRows(c.n, kind) : 0)) * c.n / rows;
         return Object.keys(c.c).map(letter => ({ letter, bits: c.c[letter] / c.n * height })).sort((a, b) => b.bits - a.bits || (a.letter < b.letter ? 1 : -1))
     };
 

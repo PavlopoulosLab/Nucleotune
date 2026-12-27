@@ -240,15 +240,17 @@
         const exposure = Array(letters.length).fill(null),
             ca = Array(letters.length).fill(null),
             trust = Array(letters.length).fill(null),
+            atoms = Array.from(letters, () => []),
             // Kept with the chain, since several rows may ask for it.
             all = chain.exposure ??= SS.exposure(chain);
         hit.at.forEach((j, i) => {
             if (j < 0) return;
             exposure[j] = round(all[i]);
             ca[j] = chain.residues[i].ca.map(round);
+            atoms[j] = chain.residues[i].atoms;
             trust[j] = chain.residues[i].b === null ? null : round(chain.residues[i].b)
         });
-        return { name: '', chain: chain.id, identity: round(hit.identity), exposure, ca, trust, plddt: !!chain.plddt }
+        return { name: '', chain: chain.id, identity: round(hit.identity), exposure, ca, trust, plddt: !!chain.plddt, atoms: SS.packAtoms?.(atoms, ca) ?? '' }
     };
     // Checks a structure that comes from a saved file.
     SS.safeShape = (s, letters) => {
@@ -257,7 +259,7 @@
         if (!list(s.exposure, x => typeof x === 'number' && x >= 0 && x <= 1) || !list(s.ca, x => Array.isArray(x) && x.length === 3 && x.every(v => Number.isFinite(v) && Math.abs(v) < 1e5))) return null;
         const trust = s.trust === undefined ? Array(letters).fill(null) : s.trust;
         if (!list(trust, x => typeof x === 'number' && x >= 0 && x <= 1e4)) return null;
-        return { name: s.name.slice(0, 200), chain: s.chain.slice(0, 40), identity: s.identity, exposure: s.exposure, ca: s.ca, trust: telling(trust), plddt: !!s.plddt }
+        return { name: s.name.slice(0, 200), chain: s.chain.slice(0, 40), identity: s.identity, exposure: s.exposure, ca: s.ca, trust: telling(trust), plddt: !!s.plddt, atoms: typeof s.atoms === 'string' && s.atoms.length < 4e6 && /^[A-Za-z0-9+/]*=*$/.test(s.atoms) ? s.atoms : '' }
     };
 
     /* superposition */
@@ -314,12 +316,12 @@
     };
     // Distance of every residue from the reference residue in its column, after superposing the alpha carbons of all
     // columns that both rows have. With fit off, the coordinates are used as they are in the files.
-    // Also gives the moved alpha carbons, for drawing.
+    // Also gives the moved alpha carbons and the moves, for drawing.
     SS.structureDistances = (seqs, shapes, ref, fit = true) => {
         const at = seqs.map(SS.letterNumbers),
             // Without a reference structure there are no distances, but the others can still be drawn together.
             base = shapes[ref] ? ref : shapes.findIndex(Boolean),
-            out = { distance: [], rmsd: [], pairs: [], moved: [] };
+            out = { distance: [], rmsd: [], pairs: [], moved: [], moves: [] };
         seqs.forEach((_, r) => {
             const shape = shapes[r],
                 none = () => Array(at[r].length).fill(null);
@@ -328,6 +330,7 @@
                 out.rmsd.push(null);
                 out.pairs.push(0);
                 out.moved.push(null);
+                out.moves.push(null);
                 return
             }
             const both = at[r].map((k, i) => [k < 0 ? null : shape.ca[k], at[base][i] < 0 ? null : shapes[base].ca[at[base][i]]]),
@@ -336,6 +339,7 @@
                 move = r !== base && fit && enough ? SS.superpose(shared.map(x => x[0]), shared.map(x => x[1])).move : p => p,
                 real = base === ref && enough;
             out.moved.push(shape.ca.map(p => p && move(p)));
+            out.moves.push(move);
             out.distance.push(real ? both.map(([p, q]) => p && q ? apart(move(p), q) : null) : none());
             out.pairs.push(real ? shared.length : 0);
             out.rmsd.push(real ? meanApart(shared.map(x => move(x[0])), shared.map(x => x[1])) : null)

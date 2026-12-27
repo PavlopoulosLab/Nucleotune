@@ -109,7 +109,7 @@ test('sessions and undo keep structures, new sequences drop them, and links neve
 
 test('the panel names structures safely and lists what was measured', () => {
     const { run, $ } = openStudio();
-    run(align + add([['<img src=x>.pdb', pdb(ONE)], ['two.pdb', pdb(TWO, 'B', { 20: 9 })]]) + 'tab(10);1');
+    run(align + add([['<img src=x>.pdb', pdb(ONE)], ['two.pdb', pdb(TWO, 'B', { 20: 9 })]]) + 'showStructure();tab(10);1');
     assert.equal(run("document.querySelectorAll('img').filter(i => i.attrs.src === 'x').length"), 0);
     assert.match($('shapeTable').textContent, /two\.pdb/);
     assert.match($('shapeTable').textContent, /21/);
@@ -140,4 +140,86 @@ test('codes are told apart before anything is requested', () => {
     assert.deepEqual(run("structureCodes('1a3n, 3HRW;P69905 1a3n')"), ['1A3N', '3HRW', 'P69905']);
     assert.throws(() => run("structureCodes('../etc')"));
     assert.throws(() => run("structureCodes('" + Array.from({ length: 13 }, (_, i) => '1AA' + 'ABCDEFGHIJKLM'[i]).join(' ') + "')"))
+});
+
+/* the Structure tab */
+const inTab = (extra = '') => {
+    const page = openStudio({ url: '?view=science' });
+    // A helix of twenty residues, and the same one shifted.
+    page.run("(helix = d => ({ name: 'x', chain: 'A', identity: 1, exposure: Array(20).fill(.5), ca: Array.from({ length: 20 }, (_, i) => [2.3 * Math.cos(i * 1.745) + d * (i > 12), 2.3 * Math.sin(i * 1.745), 1.5 * i]), trust: Array(20).fill(20), plddt: false, atoms: '' }), $('type').value = 'Protein', load('>one\\nMKTAYIAKQRQISFVKSHFS\\n>two\\nMKTAYLAKQRQISFVRSHFS\\n>three\\nMQTAYIAKERQISFVKSHFS'), 1)");
+    page.run("(shapes = [helix(0), helix(3), null], refresh(), $('showStructure').onclick(), 1)");
+    page.run(extra + ';1');
+    return page
+};
+
+test('the structure has a tab of its own, for the scientist only', () => {
+    const { $, run } = inTab();
+    assert.deepEqual([$('structure').hidden, $('shapeStage').hidden, run('shapesShown()')], [false, false, true]);
+    run("(setView('music'), 1)");
+    assert.equal($('structure').hidden, true);
+    run("(setView('science'), 1)");
+    assert.equal($('structure').hidden, false)
+});
+
+test('files and codes are asked for in the tab, and the section under Analyze leads there', () => {
+    const { $, run } = openStudio({ url: '?lib=0&view=science' });
+    run('(tab(10), 1)');
+    assert.equal($('shapeNeeds').hidden, false);
+    $('shapeGo').click();
+    assert.equal(run('document.body.dataset.show'), 'structure');
+    assert.equal($('shapeAdd').open, true);
+    for (const id of ['shapeFiles', 'shapeIds', 'shapeGet']) assert.ok(run(`$('structure').contains($('${id}'))`), id)
+});
+
+test('one structure or all of them can be shown, and a row without one is not offered', () => {
+    const { $, run } = inTab();
+    assert.deepEqual(run("Array.from($('shapeWhich').options, o => o.value)"), ['all', '0', '1']);
+    assert.deepEqual(run('drawnChains().map(c => c.j)'), [0, 1]);
+    run("($('shapeWhich').value = '1', 1)");
+    assert.deepEqual(run('drawnChains().map(c => c.j)'), [1]);
+    // It is a matter of this alignment, so it does not go into shared settings.
+    assert.equal(run("'shapeWhich' in controls()"), false)
+});
+
+test('every way of coloring gives each residue a color', () => {
+    const { run } = inTab();
+    for (const color of run('SHAPE_COLORS')) {
+        const colors = run(`($('shapeColor').value = ${JSON.stringify(color)}, residueColors(1))`);
+        assert.equal(colors.length, 20, color);
+        for (const c of colors) assert.ok(c.length === 3 && c.every(v => v >= 0 && v <= 255), color)
+    }
+    // Column 6 differs between the rows, column 5 does not.
+    const colors = run("($('shapeColor').value = 'Conservation', residueColors(0))");
+    assert.notDeepEqual(colors[5], colors[4]);
+    assert.deepEqual(colors[4], colors[3])
+});
+
+test('putty is thicker where the structures part, and with one structure where it is less sure', () => {
+    const { run } = inTab("$('shapeFit').value = 'As in the files'; $('shapeFit').onchange?.()");
+    const thick = run('puttyOf(0)');
+    assert.equal(thick.length, 20);
+    assert.ok(Math.min(...thick.slice(13)) > Math.max(...thick.slice(0, 12)), thick.join());
+    const alone = run('(shapes = [helix(0), null, null], shapes[0].trust[3] = 60, refresh(), puttyOf(0))');
+    assert.ok(alone[3] > alone[4])
+});
+
+test('a project saved before atoms were kept still draws every style', () => {
+    const { run } = inTab();
+    for (const style of ['Ribbon', 'Tube', 'Balls and sticks', 'Atoms', 'Surface']) assert.ok(run(`solidOf(shapes[0], '${style}').index.length`) > 0, style);
+    assert.equal(run("solidOf(shapes[0], 'spots').length"), 20)
+});
+
+test('the picture moves with the hand while the camera waits', () => {
+    const { $, run } = inTab();
+    const key = (key, shiftKey = false) => $('shape3d').onkeydown({ key, shiftKey, preventDefault() {}, stopPropagation() {} });
+    const before = run('JSON.stringify(turned)');
+    key('ArrowLeft');
+    assert.notEqual(run('JSON.stringify(turned)'), before);
+    key('ArrowRight', true);
+    assert.notDeepEqual(run('slid'), [0, 0]);
+    key('+');
+    assert.ok(run('zoomed') > 1);
+    assert.ok(run('waitUntil') > 0);
+    $('shapeReset').click();
+    assert.deepEqual([run('slid'), run('zoomed')], [[0, 0], 1])
 });

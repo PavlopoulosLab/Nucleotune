@@ -2,13 +2,24 @@
 // The Structures panel: loads protein structures, matches them to the rows and maps them to sound.
 const MAX_CODES = 12,
     MAX_STRUCTURE = 3e7;
-$('p10').innerHTML = card('', '<p>Add the structures of the proteins in this alignment, as PDB or mmCIF files. Each chain goes to the row with the same sequence. Files are read in your browser and are not sent anywhere.</p><div class="row compact"><label class="file">Choose structure files<input class="vh" type="file" id="shapeFiles" multiple accept=".pdb,.ent,.cif,.mmcif"></label><label>or get by code <input id="shapeIds" type="text" autocomplete="off" spellcheck="false" maxlength="200" aria-describedby="shapeIdsHint"></label><button id="shapeGet">Get structures</button><button id="shapeExample">Globin example</button></div><p class="hint" id="shapeIdsHint">PDB codes such as 1A3N, or UniProt accessions for AlphaFold models. Only the codes are sent, to rcsb.org or alphafold.ebi.ac.uk.</p><p id="shapeMsg" role="status"></p><div class="row compact" id="shapeAlone" hidden><label>Chain <select id="shapeChain"></select></label><button id="shapeLoad" hidden>Open this structure on its own</button></div>') +
+$('shapeForm').innerHTML = '<p>Each chain goes to the row with the same sequence. If no row has it, the structure can be opened on its own.</p><div class="row compact"><label class="file">Open PDB or mmCIF files<input class="vh" type="file" id="shapeFiles" multiple accept=".pdb,.ent,.cif,.mmcif"></label><label>or get by code <input id="shapeIds" type="text" autocomplete="off" spellcheck="false" maxlength="200" aria-describedby="shapeIdsHint"></label><button id="shapeGet">Get structures</button><button id="shapeExample">Globin example</button></div><p class="hint" id="shapeIdsHint">Codes such as 1A3N come from the Protein Data Bank, and UniProt accessions such as P69905 bring AlphaFold models. Only the codes are sent, to rcsb.org or alphafold.ebi.ac.uk. Files are read in your browser. You can also drop them on the page.</p><p id="shapeMsg" role="status"></p><div class="row compact" id="shapeAlone" hidden><label>Chain <select id="shapeChain"></select></label><button id="shapeLoad" hidden>Open this structure on its own</button></div>';
+$('p10').innerHTML = '<div id="shapeNeeds">' + card('', '<p>There is no structure yet.</p><button id="shapeGo">Add a structure</button>') + '</div>' +
     '<div id="shapeHas" hidden>' +
-    card('Walk along the structure', '<div id="shapeStage"></div>') +
     card('Hear the structure', '<p>Exposure is the share of a residue that water can touch. Distance is how far a residue lies from the reference residue in its column, once the structures are superposed.</p><div class="row"><button id="hearExposure">Hear exposure as loudness</button><button id="hearDepth">Hear exposure as pitch</button><button id="hearDistance">Hear distance as roughness</button><button id="hearTrust">Hear uncertainty as roughness</button></div>' + fields(field('shapeLoud', 'Loudness follows', SHAPE_KINDS, 0, 'Buried or near is quiet. Exposed or far is loud.'), field('shapePitch', 'Pitch follows', ['Letters', 'Exposure'], 0, 'Buried is low and exposed is high. It replaces the letter notes, except in Arranged.'), field('shapeRough', 'Roughness follows', SHAPE_KINDS, 0, 'The more, the rougher. Uncertain letters then sound plain. MIDI does not carry roughness.'), field('shapeFar', 'Full effect at · Å', [1, 20, .5], 3, 'For distance.'), field('shapeFit', 'Positions', ['Superposed on the reference', 'As in the files'], 0, 'Choose the second if your files are already superposed.')) + '<p id="shapeWorks"></p>') +
     card('Measurements', '<div id="shapeTable" class="scroll"></div><div class="row">' + button('shapeCsv', 'Structure values CSV') + '</div><details><summary>How these are calculated</summary><p>Exposure is relative solvent accessibility. A water-sized ball of 1.4 Å is rolled over each chain (Shrake and Rupley, 1973), and the area it touches is divided by the largest area possible for that residue (Tien and others, 2013). Each chain is taken alone, without partner chains, ligands or water, so a surface that is hidden inside a complex counts as exposed. Buried here means under 20%.</p><p>Structures are superposed by least squares on the alpha carbons of all columns shared with the reference row. A large movement of one part, such as a hinge between domains, therefore spreads into the other parts. RMSD is the root mean square of the distances. Change the reference row under Rows you hear.</p><p>A chain is accepted for a row when at least 95% of the letters agree. Residues that are missing from a structure are not measured, and their notes are left as they were. In AlphaFold models, stretches of low confidence have no reliable position.</p></details>') + '</div>';
 
+// The picture has a place of its own in the scientist view, between the alignment and the waves.
+function showStructure() {
+    if (view !== 'science') setView('science');
+    showStage('structure')
+}
+$('shapeGo').onclick = () => {
+    showStructure();
+    $('shapeIds').focus()
+};
+
 /* loading */
+let hadShapes = false;
 let loose = [];
 const shortName = j => rows[j].name.slice(0, 40),
     stem = name => name.replace(/\.(pdb|ent|cif|mmcif)$/i, '');
@@ -112,7 +123,7 @@ async function openStructures(list) {
     const files = [];
     if (list.some(f => f.size > MAX_STRUCTURE)) return tell('Choose structure files under 30 MB.');
     for (const f of list) files.push({ name: f.name, text: await f.text() });
-    tab(10);
+    showStructure();
     addStructures(files);
     tell($('shapeMsg').textContent)
 }
@@ -172,7 +183,7 @@ async function getModel(code) {
         const file = await modelFile(code, record);
         if (rows !== loaded) return;
         if (!addStructures([file])) throw Error('it does not fit this sequence');
-        $('remote').textContent = 'Loaded ' + code + ' with its AlphaFold model. The structure is under Analyze, in the BioMedical Scientist view.';
+        $('remote').textContent = 'Loaded ' + code + ' with its AlphaFold model. The Structure tab of the BioMedical Scientist view shows it.';
         tell('Loaded ' + code + ' with its model · Press Play')
     } catch (e) {
         $('remote').textContent = loaded ? 'Loaded the sequence of ' + code + ', but not its model (' + e.message + ').' : 'Could not get ' + code + ' (' + e.message + ').';
@@ -209,7 +220,7 @@ $('shapeIds').onkeydown = e => {
 };
 $('shapeExample').onclick = () => {
     pick(0);
-    tab(10);
+    showStructure();
     getStructures(['1A3N', '3HRW', '9H0M'])
 };
 
@@ -271,7 +282,11 @@ const angstroms = x => x.toFixed(1) + ' Å',
 function showShapes() {
     const any = shapes.some(Boolean),
         codes = rowAccessions();
-    $('shapeHas').hidden = !any;
+    $('shapeHas').hidden = $('shapeStage').hidden = !any;
+    $('shapeNeeds').hidden = any;
+    // Once there is a picture it matters more than how to get another one.
+    if (any === $('shapeAdd').open && any !== hadShapes) $('shapeAdd').open = !any;
+    hadShapes = any;
     $('shapeIds').placeholder = codes.join(', ') || '1A3N';
     if (!any) return;
     const data = shapeData(),

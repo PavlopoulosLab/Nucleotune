@@ -105,7 +105,7 @@ test('the preview says while it plays that it is not the music', () => {
 });
 
 test('every old panel number still opens the section with what was in it', () => {
-    const held = { 0: 'key', 1: 'mixer', 2: 'beat', 3: 'spectrum', 4: 'fft', 5: 'map', 6: 'wav', 8: 'methods', 9: 'p9', 10: 'shapeGet', 11: 'mode', 12: 'p12', 13: 'selfMap', 14: 'editor' };
+    const held = { 0: 'key', 1: 'mixer', 2: 'beat', 3: 'spectrum', 4: 'fft', 5: 'map', 6: 'wav', 8: 'methods', 9: 'p9', 10: 'shapeCsv', 11: 'mode', 12: 'p12', 13: 'selfMap', 14: 'editor' };
     for (const [i, id] of Object.entries(held)) {
         const { run } = openStudio({ url: '?lib=0&tab=' + i });
         assert.equal(run('page'), +i);

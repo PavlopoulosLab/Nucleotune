@@ -27,7 +27,7 @@ const LANES = {
 const summaryLanes = () => Object.keys(LANES).filter(name => name !== 'Conservation' || kind === 'Protein').map(name => ({ name, ...LANES[name] }));
 
 function drawSummary(end) {
-    const shown = look('summary');
+    const shown = look('summary') && document.body.dataset.show !== 'structure';
     $('gridFoot').hidden = !shown;
     if (!shown) return;
     const signs = cell >= 12,

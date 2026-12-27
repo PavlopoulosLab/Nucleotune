@@ -22,6 +22,12 @@ const works = {
         const page = openStudio({ url: '?lib=0&view=science' });
         page.run("tab(8); 1");
         for (const id of ['findRegions', 'pin']) page.$(id).click();
+        page.run("(() => { tab(4); const { letters, columns } = chanceLetters(), [f] = findPatterns(letters, ''); showFindings([{ ...f, shuffled: [1], reached: 0, p: .5, corrected: .5, row: 0, letters, columns }]) })(); 1");
+        return page
+    },
+    waves: () => {
+        const page = openStudio({ url: '?lib=0' });
+        page.$('showWaves').click();
         return page
     },
     dna: () => {

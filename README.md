@@ -60,11 +60,11 @@ The bundled examples work without an internet connection. Fetching records and B
 
 The Studio asks who you are, **I am a musician** or **I am a BioMedical Scientist**, and keeps the same frame for both:
 
-- **In the middle** is what you look at, and it stays there: the alignment, plain for musicians and with everything known about it for scientists. Musicians also have the moving **Score**, where they start, and the **Sheet music**
+- **In the middle** is what you look at, and it stays there: the alignment, plain for musicians and with everything known about it for scientists. Both views also have the **Waves**, one for every channel. Scientists also have the **Structure** and the **Maps**. Musicians also have the moving **Score**, where they start, and the **Sheet music**
 - **On the left** is one menu of five words, in the same order in both views. On a phone it is at the bottom
 - **On the right** is a panel with the sections of the word you chose, one open at a time. The arrow at its top makes it wider
 - **Everything folds.** Press the open menu word again to close the panel, or a section heading to close the section. The small arrow under the menu leaves only its icons
-- **At the bottom** is the play bar: Play, Stop, an 8-second preview, the position, for musicians a piano that opens above it, Loop and Volume
+- **At the bottom** is the play bar: Play, Stop, an 8-second preview, the position with a box to pull around the part you want to hear, for musicians a piano that opens above it, Loop and Volume
 - **Menu**, at the top, has sessions, sharing, Help and the light theme
 
 | Menu | Sections |
@@ -96,10 +96,12 @@ The Studio asks who you are, **I am a musician** or **I am a BioMedical Scientis
 **I am a BioMedical Scientist**
 - Opens arranged, like the musician view. In the Direct listening mode, all sequences sound together, every letter plays its own note, in its own column, with no band or effects
 - A preview of the whole alignment in 8 seconds, as one tone for the rows you hear, then its conserved stretches one by one
-- Choice of the rows you hear, and a neighbor joining tree beside the alignment to hear one branch against another
+- Choice of the rows you hear, and a neighbor joining tree beside the alignment, shown with one button, to hear one branch against another
 - Domains, sites, folds and disease variants from UniProt and AlphaMissense predictions, seen and heard, with any listed variant played beside the normal protein
 - Repeats by self-similarity, local rhythm by wavelets, rows compared as melodies, and three-base word signatures
 - Consensus share, Shannon entropy, low complexity, sequence periodicity
+- Could this be chance? The strongest rhythm, the longest repeat and a motif of a sequence against 999 shuffled versions, with corrected p values, and each finding can be heard
+- Bootstrap support for the branches of the tree, 95% intervals for identities and for the difference of two rows, and a sequence logo corrected for few rows
 - Single nucleotide variants from VCF, CSV or TSV
 - Note mappings from molecular properties: water affinity and residue size for proteins, purines and pyrimidines or base pairing for DNA and RNA
 - A fit score for any mapping, against BLOSUM62 (with a Mantel test) or transitions and transversions
@@ -107,11 +109,12 @@ The Studio asks who you are, **I am a musician** or **I am a BioMedical Scientis
 - A reference tone, a steady note on the home note of the key, to judge the letters against, and a line saying how many of them keep their mapped note
 - Codon listening in one or all three reading frames, with an instrument for each frame, start and stop cues and frames that fall silent after a stop codon (after Temple 2017), and nearest-neighbor helix stability
 - Two-sequence comparison: identity, difference list, one sequence per ear
-- An alignment viewer with twelve protein and five nucleotide palettes (Clustal X, Zappo, Taylor, hydrophobicity, helix, strand and turn propensity, BLOSUM62, identity, color-blind safe), shading by conservation or by a share of rows, conservation, consensus and occupancy under the letters, the whole alignment as one picture, sequence logo, row sorting, motif search in PROSITE style and a full-window view
+- An alignment viewer with twelve protein and five nucleotide palettes (Clustal X, Zappo, Taylor, hydrophobicity, helix, strand and turn propensity, BLOSUM62, identity, color-blind safe), shading by conservation or by a share of rows, conservation, consensus and occupancy under the letters, the whole alignment as one picture, sequence logo, helices, strands and exposure from a loaded structure, the alignment wrapped in lines, row sorting, motif search in PROSITE style and a full-window view
 - One press to open NCBI BLAST with a chosen sequence filled in
 - Five property mappings adapted from Martin, Meagher and Barker (2021), a region finder and a small listening experiment
 - Letter groups of your own for the group mappings, or the published ones of Dayhoff and Murphy
-- Protein structures from PDB or mmCIF files, or by PDB code or UniProt accession: superposed in 3D, with a marker that walks along each chain as the music plays. Solvent exposure or the distance from a reference structure can set loudness or roughness, and exposure also pitch. A structure without an alignment plays its own sequence
+- Protein structures from PDB or mmCIF files, or by PDB code or UniProt accession: superposed in 3D as ribbon, tube, putty, balls and sticks, atoms or molecular surface, colored by conservation, exposure, distance, uncertainty, palette or fold. A marker walks along each chain as the music plays, and you can turn, zoom, cut and travel over the surface meanwhile. Solvent exposure or the distance from a reference structure can set loudness or roughness, and exposure also pitch. A structure without an alignment plays its own sequence
+- Maps: percent identity of every two rows, a dot plot of two sequences, the contact map of a structure and the distance difference of two
 - How sure a structure is, heard as roughness: B-factors from an experiment, or pLDDT from a predicted model, where the scale turns round
 - Hear the tree itself: every branch a note that begins where the branch begins, lasts as long as it, and rises in pitch away from the root
 - Uncertain letters such as X, B, Z or N heard as a rougher tone
@@ -120,6 +123,9 @@ The Studio asks who you are, **I am a musician** or **I am a BioMedical Scientis
 - CSV and FASTA export
 
 **Everywhere**
+- A live wave for every sequence, the chords, bass, drums and the mix, with mute and solo beside each
+- Two sequences against each other: one in each ear, their waves on both sides of a line, and their letters and notes underneath with the differences shaded
+- A box on the timeline to choose the part that plays: pull its ends or move it along
 - The alignment expands to the whole window. So does the musician's sheet music, which zooms from 50% to 300%
 - An explanation for every control: a short tooltip under the pointer or the Tab key, and all of it with What is this? in the Menu, also on a touch screen
 - A front page that plays insulin, hemoglobin, mitochondrial DNA or your own name
@@ -222,7 +228,7 @@ Ideas for sound: reading frames, cues and the mutation lessons after [Temple (20
 
 Letter groups: [Murphy, Wallqvist and Levy (2000)](https://doi.org/10.1093/protein/13.3.149) as listed in [Biopython](https://biopython.org/), and [Dayhoff's six classes](https://doi.org/10.1093/sysbio/syab027). Roughness near 70 Hz after [Fastl and Zwicker](https://doi.org/10.1007/978-3-540-68888-4). Workload: NASA Task Load Index ([Hart and Staveland 1988](https://doi.org/10.1016/S0166-4115%2808%2962386-9)).
 
-Structures: solvent exposure after [Shrake and Rupley (1973)](https://doi.org/10.1016/0022-2836%2873%2990011-9), relative to the largest areas of [Tien et al. (2013)](https://doi.org/10.1371/journal.pone.0080635). Superposition after [Horn (1987)](https://doi.org/10.1364/JOSAA.4.000629). Each chain is measured alone. In three hemoglobin entries, exposure agreed with Biopython 1.89 (*r* = 0.999, largest difference 0.031 on a scale from 0 to 1), and so did the superposition (RMSD 0.733 Å). Structures come from the [RCSB Protein Data Bank](https://www.rcsb.org/) and the [AlphaFold Protein Structure Database](https://alphafold.ebi.ac.uk/) (CC BY 4.0) when you ask for them. None are bundled.
+Structures: solvent exposure after [Shrake and Rupley (1973)](https://doi.org/10.1016/0022-2836%2873%2990011-9), relative to the largest areas of [Tien et al. (2013)](https://doi.org/10.1371/journal.pone.0080635). Superposition after [Horn (1987)](https://doi.org/10.1364/JOSAA.4.000629). Helices and strands from alpha carbons with the limits of P-SEA ([Labesse et al. 1997](https://doi.org/10.1093/bioinformatics/13.3.291)). The surface is a sum of Gaussians around the atoms ([Blinn 1982](https://doi.org/10.1145/357306.357310)). Each chain is measured alone. In three hemoglobin entries, exposure agreed with Biopython 1.89 (*r* = 0.999, largest difference 0.031 on a scale from 0 to 1), and so did the superposition (RMSD 0.733 Å). Structures come from the [RCSB Protein Data Bank](https://www.rcsb.org/) and the [AlphaFold Protein Structure Database](https://alphafold.ebi.ac.uk/) (CC BY 4.0) when you ask for them. None are bundled.
 
 Codon usage: counted from the [codon usage database](https://www.kazusa.or.jp/codon/) of [Nakamura, Gojobori and Ikemura (2000)](https://doi.org/10.1093/nar/28.1.292) for human, mouse, *Escherichia coli* W3110 and *Saccharomyces cerevisiae*, as relative adaptiveness ([Sharp and Li 1987](https://doi.org/10.1093/nar/15.3.1281)).
 

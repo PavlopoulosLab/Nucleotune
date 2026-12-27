@@ -29,7 +29,7 @@ test('a musician gets a plain alignment, whatever a scientist chose for it', () 
 
 test('the controls of the alignment that need biology are for the scientist', () => {
     const { run } = openStudio();
-    for (const id of ['palette', 'shade', 'rowOrder', 'overviewAs', 'logo', 'summary', 'trackKey', 'paletteKey', 'jump', 'motif', 'letters', 'blast', 'treeBox', 'shapeFiles', 'rare', 'consLoud', 'mapBy', 'bright', 'charge', 'rough', 'fit', 'figSave', 'colcsv', 'foundList']) {
+    for (const id of ['palette', 'shade', 'rowOrder', 'overviewAs', 'logo', 'summary', 'trackKey', 'paletteKey', 'jump', 'motif', 'letters', 'blast', 'treeBox', 'showStructure', 'chanceGo', 'supportGo', 'rare', 'consLoud', 'mapBy', 'bright', 'charge', 'rough', 'fit', 'figSave', 'colcsv', 'foundList']) {
         assert.equal(has(run, 'music', id), false, id);
         assert.equal(has(run, 'science', id), true, id)
     }

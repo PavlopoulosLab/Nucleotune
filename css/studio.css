@@ -76,6 +76,28 @@ nav#tabs svg { width: 24px; height: 24px; fill: none; stroke: var(--group); stro
 [data-show=sheet] #sheetScroll { flex: 1; min-height: 0; max-height: none; }
 [data-show=sheet] #scoreNote { display: none; }
 [data-show=sheet] #aligncard { max-height: 40%; }
+/* the waves: the channels scroll, and the mix under them stays */
+[data-show=waves] #waves { flex: 1 1 0; min-height: 260px; display: flex; flex-direction: column; gap: 8px; }
+:is([data-show=waves], [data-show=maps]) #screen > #aligncard, :is([data-show=waves], [data-show=maps]) :is(#lookOpen, #lookBox, #treeToggle) { display: none; }
+#waves > * { flex: none; }
+#waves > :is(#waveRows, #wavePair) { flex: 1 1 0; min-height: 0; }
+#waveRows:not([hidden]) { position: relative; overflow-y: auto; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; background: var(--cv-bg); }
+.waveRow { flex: 1 0 40px; box-sizing: border-box; max-height: 84px; display: grid; grid-template-columns: 170px auto minmax(0, 1fr); align-items: center; gap: 10px; padding: 3px 0 3px 12px; border-bottom: 1px solid var(--line); background: var(--cv-bg); }
+.waveRow .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; font-weight: 600; }
+.waveRow .pushes { display: flex; gap: 4px; }
+.waveRow .pushes button { width: 32px; padding: 4px 0; font-size: 14px; }
+.waveRow .pushes button[aria-pressed=true]:first-child { background: var(--danger); border-color: var(--danger); color: var(--surface); }
+.waveRow .pushes button[aria-pressed=true]:last-child { background: var(--orange-fill); border-color: var(--orange-fill); color: #04224a; }
+.waveRow .scope { position: relative; align-self: stretch; }
+.waveRow canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.waveRow.mix { position: sticky; bottom: 0; margin-top: auto; border: 0; border-top: 2px solid var(--line); }
+.waveRow.mix > span:empty { width: 68px; }
+.waveRow.silent .name { color: var(--muted); font-weight: 400; }
+#wavePair { width: 100%; border: 1px solid var(--line); border-radius: 10px; }
+#wavePick select { max-width: 190px; }
+#waveNote { margin: 0; font-size: 14px; }
+#screenTop .views button { padding-inline: 12px; }
+#treeToggle[aria-pressed=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
 #screenTop { justify-content: space-between; }
 #dataLabel { font-size: 23px; overflow-wrap: anywhere; }
 #screenTop > div:first-child { flex: 1 1 260px; min-width: 0; }
@@ -99,7 +121,7 @@ body:not([data-show=rows]) :is(#overview, #trackKey) { display: none; }
 #trackKey { font-size: 14px; margin: 6px 0 0; }
 /* on the whole window */
 .bigView main { grid-template-columns: minmax(0, 1fr); }
-.bigView :is(#rail, #panel), .bigView[data-show=sheet] #screen > #aligncard { display: none; }
+.bigView :is(#rail, #panel), :is(.bigView[data-show=sheet], .bigView[data-show=structure]) #screen > #aligncard { display: none; }
 .bigView #sheetPaper { --fit: 1500px; }
 
 /* the panel: a heading for every section, one of them open */
@@ -255,7 +277,21 @@ body[data-view=science] :is(#desc, .music-only), body[data-view=music] :is(#soun
 #bar { flex: none; position: relative; z-index: 7; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: var(--surface); border-top: 1px solid var(--line); }
 .dock { padding: 9px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .dock input[type=range] { width: 100px; }
-.dock #seek { flex: 1; min-width: 85px; }
+#track { flex: 1; min-width: 120px; display: grid; gap: 3px; }
+.dock #seek { width: 100%; margin: 0; }
+/* the part to play: a box over the timeline with an end to pull on each side */
+#trim { position: relative; height: 18px; margin-inline: 16px; border-radius: 4px; background: var(--raised); touch-action: none; user-select: none; }
+#trimBox { position: absolute; inset-block: 0; min-width: 4px; box-sizing: border-box; border-block: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 26%, transparent); cursor: grab; }
+#trimBox:active { cursor: grabbing; }
+#trim button { position: absolute; inset-block: 0; width: 14px; min-width: 0; padding: 0; border: 0; background: var(--accent); cursor: ew-resize; touch-action: none; }
+#trim button::before { content: ""; position: absolute; inset: 5px 6px; background: var(--accent-ink); }
+/* a finger needs more than the eye does */
+#trim button::after { content: ""; position: absolute; inset: -6px -4px; }
+#trimStart { margin-left: -14px; border-radius: 5px 0 0 5px; }
+#trimEnd { border-radius: 0 5px 5px 0; }
+/* its room is kept, so that the box does not move under the hand */
+@media (min-width: 1100px) { #trimAll[hidden] { display: block; visibility: hidden; } }
+#trimNow { position: absolute; bottom: 26px; translate: -50% 0; padding: 4px 9px; border: 1px solid var(--line); border-radius: 7px; background: var(--surface); box-shadow: var(--shadow); font-size: 14px; white-space: nowrap; pointer-events: none; }
 .icon { padding: 7px 9px; line-height: 0; }
 .icon svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
@@ -361,7 +397,9 @@ body:has(#manual[open]) { overflow: hidden; }
     #screenTop > div:first-child { flex-basis: 100%; }
     #screenTop > .push { margin-left: 0; width: 100%; }
     #screenTop .views { flex: 1; }
-    #screenTop .views button { flex: 1; padding-inline: 4px; font-size: 14px; }
+    #screenTop .views button { flex: 1 1 auto; padding-inline: 3px; font-size: 13px; white-space: nowrap; }
+    #screenTop > .push { flex-wrap: nowrap; gap: 5px; }
+    #screenTop > .push > button { padding-inline: 8px; font-size: 14px; }
     #dataLabel { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     #screenTop > div:first-child .row { display: none; }
     .playing-along #panel { display: none; }
@@ -371,10 +409,20 @@ body:has(#manual[open]) { overflow: hidden; }
     #place { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin: 0; }
     #paletteKey, #scoreNote { display: none; }
     .part > div { padding-inline: 12px; }
+    [data-show=waves] #waves { min-height: 150px; gap: 5px; }
+    .waveRow { grid-template-columns: 84px auto minmax(0, 1fr); gap: 6px; padding-left: 8px; }
+    #waveNote { display: none; }
+    :is([data-show=waves], [data-show=structure], [data-show=maps]):not(.folded, .bigView) #screen { flex-basis: 62%; }
+    #waves .views button { padding-block: 4px; }
+    #wavePick:not([hidden]) { width: 100%; flex-wrap: nowrap; }
+    #wavePick label { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; }
+    #wavePick select { flex: 1; min-width: 0; max-width: none; padding-block: 5px; }
     .dock { gap: 6px; padding: 6px 10px; }
     .dock button { padding-inline: 10px; }
     .dock::after { content: ""; order: 5; flex-basis: 100%; }
-    .dock :is(#seek, #position, label) { order: 6; }
+    .dock #track { order: 6; flex-basis: 100%; }
+    .dock :is(#position, #trimAll, label) { order: 7; }
+    #trim { height: 24px; }
     #now { display: none; }
     .dock .vol { gap: 5px; }
     .dock .vol input { width: 64px; }
@@ -516,19 +564,59 @@ body:has(#manual[open]) { overflow: hidden; }
 #kitBox textarea { white-space: pre-wrap; font-family: inherit; }
 #kitBox h2:focus { outline: none; }
 
+/* maps and the wrapped alignment */
+[data-show=maps] #maps { flex: 1 1 0; min-height: 320px; display: flex; flex-direction: column; gap: 8px; }
+#maps > * { flex: none; margin: 0; }
+#maps > .scope { flex: 1 1 0; min-height: 200px; position: relative; }
+#mapCanvas { position: absolute; inset: 0; cursor: crosshair; background: var(--cv-bg); }
+#mapNow { min-height: 20px; font-size: 15px; font-variant-numeric: tabular-nums; }
+#maps select { max-width: 200px; }
+/* the whole alignment in lines is its own overview */
+#aligncard.whole > :is(#overview, #trackKey, #paletteKey, .hint, #knownNow) { display: none; }
+#screen > #aligncard.whole { flex: 1 1 0; }
+#aligncard > #wrapBox { flex: 1 1 0; min-height: 110px; overflow: auto; margin-top: 4px; }
+#aligncard > #wrapBox[hidden], #foldTrack[hidden], #aligncard > #gridBox[hidden] { display: none; }
+#wrapBox > div { position: relative; }
+#wrap { border-radius: 0; cursor: pointer; }
+#wrapNow { position: absolute; box-sizing: border-box; border: 2px solid var(--cv-cursor); border-radius: 3px; pointer-events: none; }
+#foldTrack { display: block; width: 100%; border-radius: 0; }
+
 /* protein structures */
-#shape3d { cursor: grab; background: var(--cv-bg); }
+#structure { position: relative; }
+/* once structures are in, the form for more of them lies over the picture */
+#structure:has(#shapeStage:not([hidden])) > #shapeAdd[open] { position: absolute; inset: 0 0 auto; z-index: 3; padding: 10px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 30px rgb(0 0 0 / .35); }
+[data-show=structure] #structure { flex: 1 1 0; min-height: 340px; display: flex; flex-direction: column; gap: 6px; }
+[data-show=structure] #screen > #aligncard { max-height: 36%; min-height: 0; }
+[data-show=structure] #aligncard > #gridBox { min-height: 90px; }
+[data-show=structure] :is(#place, #readout, #paletteKey, #aligncard .hint, #knownNow) { display: none; }
+[data-show=structure] #structure:has(#shapeStage:not([hidden])) > #shapeAdd:not([open]) { display: none; }
+#structure > * { flex: none; }
+#structure > #shapeStage:not([hidden]) { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+#shapeStage > * { flex: none; }
+#shapeStage > .scope { flex: 1 1 0; min-height: 170px; position: relative; border-radius: 10px; overflow: hidden; }
+#shapeStage .scope > :not(canvas) { position: absolute; }
+#shapeStage #shapeKey { inset: 8px auto auto 8px; max-width: 45%; flex-direction: column; font-size: 14px; pointer-events: none; }
+#shapeStage .scope > :is(#shapeKey, #shapeTips:has(p:not([hidden], :empty))) { padding: 5px 9px; border-radius: 8px; background: color-mix(in srgb, var(--cv-bg) 78%, transparent); color: var(--text); }
+#shapeStage > .scope { container-type: size; }
+@container (max-width: 640px) or (max-height: 215px) { #shapeTips { display: none; } }
+#shapeStage #shapeTips { inset: auto auto 8px 8px; max-width: 42%; pointer-events: none; }
+#shapeStage #shapeZoom { inset: auto 10px 10px auto; }
+#shapeUnder:empty { display: none; }
+#shapeStage canvas { position: absolute; inset: 0; }
+#shapeStage :is(.hint, #shapeKey) { margin: 0; }
+#shapeForm { padding-bottom: 8px; }
+#shapeWhich { max-width: 190px; }
+#shapeCut { width: 90px; }
+#shape3d { cursor: grab; background: var(--cv-bg); touch-action: none; }
 #shape3d:active { cursor: grabbing; }
-#shapeNow { min-height: 42px; margin: 10px 0 6px; font-size: 16px; color: var(--text); font-variant-numeric: tabular-nums; }
+#shapeNow { min-height: 20px; margin: 0; font-size: 15px; color: var(--text); font-variant-numeric: tabular-nums; }
 #shapeKey { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-bottom: 10px; font-size: 15px; color: var(--muted); }
 #shapeKey i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
 #shapeKey .ramp b { display: inline-block; width: 90px; height: 9px; border-radius: 5px; margin: 0 8px; background: linear-gradient(90deg, var(--shape-low), var(--shape-high)); }
 #shapeIds { width: 230px; max-width: 100%; }
 #shapeMsg { min-height: 20px; color: var(--text); }
 #shapeMsg:empty { display: none; }
-#shapeStage, #shapeTable { margin: 12px 0; }
-/* once structures are in, the picture matters more than how to load them */
-#p10:has(#shapeHas:not([hidden])) > section:first-child p:not(#shapeMsg) { display: none; }
+#shapeTable { margin: 12px 0; }
 
 /* Rows you hear */
 #hearNow { color: var(--muted); font-weight: 400; }
@@ -577,9 +665,46 @@ body:has(#manual[open]) { overflow: hidden; }
     #tourClose { order: 2; }
 }
 #treeWorks .row + .row { margin-top: 10px; }
+#supportNote:empty, #chanceNote:empty { display: none; }
+/* Statistics: a finding in words beside its shuffled versions, and identities with their intervals */
+.finding { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); align-items: center; gap: 8px 20px; padding: 14px 0; border-top: 1px solid var(--line); }
+.finding p { margin: 0 0 8px; color: var(--text); overflow-wrap: anywhere; }
+.finding .row button { padding: 4px 8px; }
+.verdict { display: inline-block; padding: 2px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised); color: var(--text); }
+.verdict.sure { border-color: var(--accent); background: var(--accent-soft); }
+.histo { display: block; width: 100%; height: 60px; }
+.histo .bar { fill: var(--muted); opacity: .55; }
+.histo .here { fill: var(--accent); }
+.histo .floor { stroke: var(--line); }
+#nearPair .fields { align-items: end; }
+.nearRows { max-height: 300px; }
+.nearRows > div { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(70px, 1.4fr) 118px; align-items: center; gap: 12px; padding: 5px 0; font-size: 15px; }
+.nearRows > div > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.track { position: relative; height: 12px; border-radius: 6px; background: var(--raised); }
+.track i { position: absolute; top: 5px; height: 2px; background: var(--accent); }
+.track b { position: absolute; top: 1px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--accent); }
 /* Lower or narrower still, two bars would leave no room to read between them, so they scroll away as well. */
 @media (max-height: 500px) and (max-width: 500px), (max-height: 330px) {
     #rail, #bar { position: static; }
     .part { scroll-margin-top: 0; }
     #notice, #engraving, #tour, #videoBar { bottom: 10px; }
+}
+
+/* structures and maps on a phone */
+@media (max-width: 860px) {
+    /* The picture has the room to itself, and its controls stand in one line that scrolls sideways. */
+    [data-show=structure] #screen > #aligncard, [data-show=structure] :is(#lookOpen, #lookBox, #treeToggle) { display: none; }
+    [data-show=structure] #structure, [data-show=maps] #maps { min-height: 150px; }
+    :is(#shapeStage, #maps) > .row { flex-wrap: nowrap; overflow-x: auto; }
+    :is(#shapeStage, #maps) > .row > * { flex: none; }
+    #shapeWhole { display: none; }
+    #shapeStage #shapeKey { flex-direction: row; max-width: calc(100% - 16px); font-size: 13px; gap: 0 10px; padding: 3px 7px; }
+    #shapeKey .ramp b { width: 50px; }
+    #shapeNow { font-size: 13px; max-height: 34px; overflow: auto; }
+    #mapNote { display: none; }
+    #maps > .scope { min-height: 120px; }
+}
+/* No room for the Tree button on the narrowest phones. The tree has its own section under Sequences. */
+@media (max-width: 350px) {
+    #screenTop #treeToggle { display: none; }
 }

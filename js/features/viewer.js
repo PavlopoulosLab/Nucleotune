@@ -71,7 +71,7 @@ function drawLogo(g, i, x, z, base) {
     const scale = (LOGO - 4) / SS.logoTop(kind);
     let y = base;
     // Smallest at the bottom, so the most common letter is on top.
-    for (const { letter, bits } of SS.logo(cols[i], kind, rows.length).reverse()) {
+    for (const { letter, bits } of SS.logo(cols[i], kind, rows.length, $('logoFix').checked).reverse()) {
         const h = bits * scale,
             color = legible(paletteColor(letter, i) ?? P.text, P.bg, SEE);
         if (h < .5) continue;
@@ -115,7 +115,9 @@ function drawGrid(o, w) {
     o.strokeStyle = P.cursor;
     o.lineWidth = 1;
     o.strokeRect(w * first / L + .5, .5, Math.max(3, w * (end - first) / L - 1), 52);
-    if (logo) text(head, 'Logo, ' + SS.logoTop(kind).toFixed(1) + ' bits', 0, base - 4, P.label);
+    $('logoFixLabel').hidden = !logo;
+    // One letter alone tells nothing, so nothing is left of it after the correction.
+    if (logo) text(head, rows.length < 2 && $('logoFix').checked ? 'Logo needs 2 rows' : 'Logo, ' + SS.logoTop(kind).toFixed(1) + ' bits', 0, base - 4, P.label);
     names.forEach((j, line) => {
         const color = j === reference ? teal : P.label;
         text(g, (j === reference ? '◆ ' : '') + rows[j].name.slice(0, Math.floor((left - treeRoom) / 7) - 3), treeRoom, step * line + (small ? 11 : 15), legible(audible[j] ? color : SS.mix(color, .45, P.bg), P.bg, READ))
@@ -219,7 +221,7 @@ $('motif').addEventListener('input', () => {
     if (!val('motif').trim() && motifAsked) $('find').click()
 });
 
-for (const id of ['palette', 'shade', 'letters', 'rowOrder', 'logo', 'summary', 'overviewAs']) $(id).addEventListener('change', () => {
+for (const id of ['palette', 'shade', 'letters', 'rowOrder', 'logo', 'logoFix', 'summary', 'overviewAs']) $(id).addEventListener('change', () => {
     showKey();
     draw()
 });
@@ -254,7 +256,7 @@ $('grid').addEventListener('pointerleave', () => $('cellInfo').textContent = '')
 function enlarge(on) {
     if (on === document.body.classList.contains('bigView')) return;
     document.body.classList.toggle('bigView', on);
-    for (const [id, word] of [['enlarge', 'Enlarge'], ['sheetWhole', 'Expand']]) {
+    for (const [id, word] of [['enlarge', 'Enlarge'], ['sheetWhole', 'Expand'], ['shapeWhole', 'Enlarge']]) {
         $(id).setAttribute('aria-pressed', String(on));
         $(id).textContent = on ? 'Back to normal' : word
     }

@@ -127,19 +127,22 @@ $('flat').onclick = () => {
     refresh()
 };
 
+// Whether nothing of a strip, by its name on the page, can be heard with these settings.
+function isSilent(at) {
+    if (at === 'master') return false;
+    if (/^\d/.test(at)) return !isHeard(rows[at]);
+    const i = onBand(at),
+        alone = bandAlone(),
+        band = val('mode') === 'Arranged' && val('form') !== 'Rows only' && (alone || !rows.some(r => r.solo));
+    return !band || $('bandMute' + i).checked || !num('back' + i) || alone && !$('bandSolo' + i).checked
+}
 // Brings what is written on the strips up to date, and dims the ones that are silent.
 function showDesk() {
     PLAYERS.forEach((_, i) => {
         for (const k of [...Object.keys(TONE), 'pan', 'level']) $(bandId(k, i)).closest('label').querySelector('.said').textContent = stripText(k, num(bandId(k, i)))
     });
     for (const id of ['fxTreble', 'fxBass', 'fxDrive']) $(id).closest('label').querySelector('.said').textContent = stripText(id === 'fxDrive' ? 'echo' : 'low', num(id));
-    const band = val('mode') === 'Arranged' && val('form') !== 'Rows only' && (bandAlone() || !rows.some(r => r.solo)),
-        alone = bandAlone();
-    for (const e of $('p1').querySelectorAll('[data-strip]')) {
-        const at = e.dataset.strip,
-            i = onBand(/^\d/.test(at) ? +at : at);
-        if (at !== 'master') e.classList.toggle('silent', i === null ? !isHeard(rows[at]) : !band || $('bandMute' + i).checked || !num('back' + i) || alone && !$('bandSolo' + i).checked)
-    }
+    for (const e of $('p1').querySelectorAll('[data-strip]')) e.classList.toggle('silent', isSilent(e.dataset.strip));
     $('deskNote').textContent = bioID() >= 0 ? 'This listening mode plays a line of its own, outside the strips. The master strip still shapes it.' : val('mode') !== 'Arranged' ? 'Chords, bass and drums play in Arranged mode only.' : ''
 }
 
@@ -219,16 +222,17 @@ function setMeter(ch, now) {
     meterAt.set(ch, at);
     if (bar) bar.style.transform = 'scaleX(' + at.toFixed(3) + ')'
 }
+// The strongest swing a meter has just heard. 1 is as loud as a file can hold.
+function peakOf(an) {
+    if (meterWave?.length !== an.fftSize) meterWave = new Float32Array(an.fftSize);
+    an.getFloatTimeDomainData(meterWave);
+    let peak = 0;
+    for (const x of meterWave) if (Math.abs(x) > peak) peak = Math.abs(x);
+    return peak
+}
 function showMeters() {
-    const read = an => {
-        if (meterWave?.length !== an.fftSize) meterWave = new Float32Array(an.fftSize);
-        an.getFloatTimeDomainData(meterWave);
-        let peak = 0;
-        for (const x of meterWave) if (Math.abs(x) > peak) peak = Math.abs(x);
-        return meterLevel(peak)
-    };
-    for (const [ch, s] of chain.strips) if (s.an) setMeter(ch, read(s.an));
-    setMeter('master', read(chain.an))
+    for (const [ch, s] of chain.strips) if (s.an) setMeter(ch, meterLevel(peakOf(s.an)));
+    setMeter('master', meterLevel(peakOf(chain.an)))
 }
 function restMeters() {
     for (const ch of meterAt.keys()) {

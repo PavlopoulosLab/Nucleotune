@@ -22,7 +22,62 @@ function rowTree() {
     return treeNow
 }
 const treeShown = () => look('rowOrder') === 'Tree' && !!rowTree();
-const treeRoomFor = width => treeShown() ? Math.round(Math.min(110, width * .16)) : 0;
+// The support values need a little more room.
+const treeRoomFor = width => treeShown() ? Math.round(supportOf() ? Math.min(170, width * .24) : Math.min(110, width * .16)) : 0;
+
+// Lets the page draw and answer between two pieces of work.
+let breathe = () => new Promise(done => setTimeout(done));
+// Calls `work` so many times, in short pieces. False when `wanted` says that nobody waits for it any more.
+async function inPieces(times, work, tell, wanted) {
+    for (let k = 0; k < times;) {
+        const until = performance.now() + 30;
+        do work(k++); while (k < times && performance.now() < until);
+        tell(k / times);
+        await breathe();
+        if (!wanted()) return false
+    }
+    return true
+}
+
+// How sure each branch is: the share of trees from redrawn columns that have it too. It belongs to one tree.
+let support = null,
+    supportRuns = 0;
+const SUPPORT_WORK = 1.5e9,
+    WEAK = .7,
+    supportOf = () => support && support.tree === rowTree() ? support : null,
+    // Fewer trees where the alignment is large, so that it takes seconds and not minutes.
+    supportRounds = () => {
+        const pairs = rows.length * (rows.length - 1) / 2;
+        return [1000, 500, 200, 100].find(n => n * pairs * L <= SUPPORT_WORK) ?? 0
+    };
+async function testBranches() {
+    const tree = rowTree(),
+        rounds = supportRounds(),
+        run = ++supportRuns;
+    if (!tree || rows.length < 4 || !rounds) return;
+    const draws = SS.treeSupport(rows.map(r => r.seq), SS.dice(1));
+    $('supportGo').disabled = true;
+    try {
+        if (!await inPieces(rounds, draws.again, share => $('supportNote').textContent = 'Building ' + rounds + ' trees, ' + Math.round(100 * share) + '%', () => run === supportRuns && rowTree() === tree)) return
+    } finally {
+        showSupport()
+    }
+    support = { tree, rounds, share: new Map(branches.map(b => [b.node, draws.share(b.node)])) };
+    fillBranches();
+    if (!treeShown()) $('treeShow').click();
+    else draw()
+}
+const shareOf = node => supportOf()?.share.get(node) ?? null,
+    isWeak = node => $('supportFade').checked && shareOf(node) !== null && shareOf(node) < WEAK;
+function showSupport() {
+    const now = supportOf(),
+        why = !rowTree() ? '' : rows.length < 4 ? 'Three sequences have only one possible tree, so there is nothing to test.' : !supportRounds() ? 'This alignment is too large to test its tree here.' : '',
+        list = now ? branches.filter(b => shareOf(b.node) !== null).sort((a, b) => shareOf(a.node) - shareOf(b.node)) : [];
+    $('supportGo').disabled = !!why || !rowTree();
+    $('supportFadeBox').hidden = !now;
+    $('supportNote').textContent = why || (!now ? '' : 'From ' + now.rounds + ' trees. The numbers in the tree say in how many of 100 each branch came back. ' +
+        (list.length ? 'The least sure branch is ' + shortNames(list[0].list) + ', with ' + Math.round(100 * shareOf(list[0].node)) + '.' : ''))
+}
 
 // Draws into the room left of the names. `line` gives the height of a row's middle.
 function drawTree(g, room, step) {
@@ -32,9 +87,11 @@ function drawTree(g, room, step) {
         deepest = (n, d = 0) => n.children ? Math.max(...n.children.map(c => deepest(c, d + c.length))) : d,
         scale = (room - 14) / (deepest(treeNow) || 1),
         chosen = branches[num('branch')]?.node,
+        numbers = [],
         walk = (node, x, inside) => {
             const color = inside ? teal : P.label,
-                w = inside ? 2 : 1;
+                w = inside ? 2 : 1,
+                ink = (c, on) => isWeak(c) ? SS.mix(on ? teal : P.label, .35, P.bg) : on ? teal : P.label;
             if (!node.children) {
                 rect(g, P.grid, x + 2, line.get(node.row), Math.max(0, room - 6 - x - 2), 1);
                 return line.get(node.row)
@@ -43,15 +100,26 @@ function drawTree(g, room, step) {
                     const on = inside || c === chosen,
                         end = x + c.length * scale,
                         y = walk(c, end, on);
-                    rect(g, on ? teal : P.label, x, y - (on ? 1 : .5), Math.max(1, end - x), on ? 2 : 1);
+                    rect(g, ink(c, on), x, y - (on ? 1 : .5), Math.max(1, end - x), on ? 2 : 1);
                     return y
                 }),
                 y = (ys[0] + ys.at(-1)) / 2;
             rect(g, color, x - w / 2, Math.min(...ys), w, Math.max(...ys) - Math.min(...ys));
             treeSpots.push({ x, y, node });
+            // Written inside the fork, where there is room even if the branches are short.
+            if (shareOf(node) !== null) numbers.push([String(Math.round(100 * shareOf(node))), x, y, isWeak(node)]);
             return y
         };
-    walk(treeNow, 3, treeNow === chosen)
+    walk(treeNow, 3, treeNow === chosen);
+    g.save();
+    g.font = '11px Arial, Helvetica, sans-serif';
+    for (const [s, x, y, weak] of numbers) {
+        const w = g.measureText(s).width,
+            at = x + 5;
+        rect(g, P.bg, at - 1, y - 5, w + 2, 10);
+        text(g, s, at, y + 4, weak ? P.label : P.text)
+    }
+    g.restore()
 }
 
 const shortNames = list => list.slice(0, 4).map(j => rows[j].name.slice(0, 24)).join(', ') + (list.length > 4 ? ' and ' + (list.length - 4) + ' more' : '');
@@ -62,8 +130,9 @@ function fillBranches() {
     $('treeNote').textContent = tree ? '' : 'This alignment is too large to compare every pair of rows here.';
     $('treeWorks').hidden = !tree;
     $('treeHear').disabled = !tree;
-    $('branch').replaceChildren(...branches.map((b, k) => new Option(b.list.length + ' rows: ' + shortNames(b.list), k)));
-    $('branch').value = '0'
+    $('branch').replaceChildren(...branches.map((b, k) => new Option(b.list.length + ' rows' + (shareOf(b.node) === null ? '' : ', support ' + Math.round(100 * shareOf(b.node))) + ': ' + shortNames(b.list), k)));
+    $('branch').value = '0';
+    showSupport()
 }
 // The mixer as it was before the first branch was heard. It is kept with the sounds, so that Undo and a refresh keep it too.
 const keepMix = () => sounds.beforeBranch ??= rows.map(({ mute, solo, pan, level }) => ({ mute, solo, pan, level }));
@@ -104,26 +173,7 @@ function treeNotes() {
 }
 // The instrument of the first row. What the musician plays along with has no menu in this view.
 const treeSound = () => rows[0].sound === 'Drums' ? 'Piano' : rows[0].sound;
-// The sound of the tree while it lasts.
-let treeOut = null;
-function hushTree() {
-    if (treeOut) drop(treeOut);
-    treeOut = null
-}
-silenceListeners.push(hushTree);
-async function hearTree() {
-    const list = treeNotes();
-    if (!list.length) return;
-    await audio();
-    // This also ends a tree that still sounds.
-    silence();
-    const o = treeOut = routing(ctx),
-        now = ctx.currentTime + .1;
-    for (const n of list) sound(o, { sound: n.row === null ? 'Pad' : treeSound(), p: n.p, l: n.l, v: (n.row === null ? .5 : .8) * num('volume') / 100, pan: n.pan }, now + n.at);
-    setTimeout(() => {
-        if (treeOut === o) hushTree()
-    }, (TREE_SECONDS + 3) * 1000)
-}
+const hearTree = () => playAside(treeNotes().map(n => ({ at: n.at, sound: n.row === null ? 'Pad' : treeSound(), p: n.p, l: n.l, v: n.row === null ? .5 : .8, pan: n.pan })));
 $('treeHear').onclick = () => hearTree().catch(e => tell(e.message));
 $('branchOnly').onclick = () => hearBranch('only');
 $('branchRest').onclick = () => hearBranch('rest');
@@ -136,17 +186,29 @@ $('branchBack').onclick = () => {
     refresh()
 };
 $('branch').onchange = () => draw();
-$('treeShow').onclick = () => {
-    $('rowOrder').value = treeShown() ? 'As loaded' : 'Tree';
+// The order of the rows before the tree, which comes back when it is hidden.
+let orderBeforeTree = 'As loaded';
+$('treeShow').onclick = $('treeToggle').onclick = () => {
+    if (treeShown()) $('rowOrder').value = orderBeforeTree;
+    else {
+        if (val('rowOrder') !== 'Tree') orderBeforeTree = val('rowOrder');
+        $('rowOrder').value = 'Tree'
+    }
     showTreeButton();
     draw()
 };
 const showTreeButton = () => {
+    const none = rows.length < 3 ? 'A tree needs three sequences or more.' : rowTree() ? '' : 'This alignment is too large for a tree here.';
     $('treeShow').textContent = treeShown() ? 'Hide the tree' : 'Show beside the alignment';
+    $('treeToggle').setAttribute('aria-pressed', String(treeShown()));
+    $('treeToggle').disabled = !!none;
+    $('treeToggle').title = none;
     $('branchBack').disabled = !sounds.beforeBranch
 };
 $('rowOrder').addEventListener('change', showTreeButton);
-$('newick').onclick = () => SS.download('rows.nwk', SS.newick(rowTree(), rows.map(r => r.name)));
+$('newick').onclick = () => SS.download('rows.nwk', SS.newick(rowTree(), rows.map(r => r.name), shareOf));
+$('supportGo').onclick = () => testBranches().catch(e => tell(e.message));
+$('supportFade').addEventListener('change', () => draw());
 // A branching point is a button too.
 $('grid').addEventListener('click', e => {
     if (!treeRoom) return;

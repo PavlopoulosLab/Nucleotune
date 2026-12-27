@@ -86,8 +86,13 @@
 
     SS.treeLeaves = node => node.children ? node.children.flatMap(SS.treeLeaves) : [node.row];
     const label = s => /^[\w.|-]+$/.test(s) ? s : "'" + s.replace(/'/g, "''") + "'",
-        write = (node, names) => (node.children ? '(' + node.children.map(c => write(c, names) + ':' + c.length.toFixed(5)).join(',') + ')' : label(names[node.row]));
-    SS.newick = (tree, names) => write(tree, names) + ';\n';
+        write = (node, names, share) => {
+            if (!node.children) return label(names[node.row]);
+            const sure = share(node);
+            return '(' + node.children.map(c => write(c, names, share) + ':' + c.length.toFixed(5)).join(',') + ')' + (sure === null ? '' : Math.round(100 * sure))
+        };
+    // `share` gives the support of a branching, or null. Programs read it as the name of the branching, in percent.
+    SS.newick = (tree, names, share = () => null) => write(tree, names, share) + ';\n';
 
     // The tree itself as music, read outwards from the root: every branch is one note. A note begins where its
     // branch begins and lasts as long as the branch, so sister lineages sound together, and `depth` counts the

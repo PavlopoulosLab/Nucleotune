@@ -162,7 +162,8 @@ $('remap').onclick = () => {
 $('play').onclick = () => playing ? silence() : play().catch(e => tell(e.message));
 $('stop').onclick = stop;
 $('volume').oninput = () => filter();
-$('seek').oninput = () => seek(num('seek') - 1);
+// It stays within the part that plays. The box above it says where that is.
+$('seek').oninput = () => seek(clamp(num('seek') - 1, A, B));
 
 function range() {
     let a = Math.round(num('from')),

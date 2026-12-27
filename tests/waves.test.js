@@ -1,0 +1,219 @@
+// The Waves view: one moving wave for each channel, and two sequences against each other. Also the Tree button above the alignment.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { openStudio } from './helpers/studio.js';
+import { FakeAudio } from './helpers/audio.js';
+
+// The studio with a sound whose loudness the test sets: every meter reads `page.peak`.
+const open = (url = '?lib=0', more = {}) => {
+    const page = openStudio({ url, ...more }), made = [];
+    page.peak = .25;
+    page.made = made;
+    page.give('AudioContext', class extends FakeAudio {
+        constructor() { super(); made.push(this) }
+        node(kind) {
+            const n = super.node(kind);
+            n.getFloatTimeDomainData = d => d.fill(-page.peak);
+            return n
+        }
+    });
+    page.pressed = id => page.$(id).getAttribute('aria-pressed') === 'true';
+    return page
+};
+const mix = 'rows.map(({ mute, solo, pan }) => ({ mute, solo, pan }))';
+
+test('both views have a Waves button, and each finds its own choice again', () => {
+    const page = open(), { run, $ } = page;
+    $('showWaves').click();
+    assert.equal(run('document.body.dataset.show'), 'waves');
+    assert.deepEqual([$('waves').hidden, $('notes').hidden, page.pressed('showWaves'), page.pressed('showMoving')], [false, true, true, false]);
+    run("(setView('science'), 1)");
+    assert.deepEqual([run('document.body.dataset.show'), $('waves').hidden], ['rows', true]);
+    $('showWaves').click();
+    run("(setView('music'), $('showMoving').click(), setView('science'), 1)");
+    assert.equal(run('document.body.dataset.show'), 'waves');
+    const later = openStudio({ url: '?lib=0&view=science', localStorage: page.localStorage });
+    assert.equal(later.run('document.body.dataset.show'), 'waves');
+    later.$('showRows').click();
+    assert.equal(later.$('waves').hidden, true)
+});
+
+test('there is a wave for every sequence, the chords, the bass, the drums and the mix', () => {
+    const { run, $ } = open();
+    $('showWaves').click();
+    const names = () => run("$('waveRows').querySelectorAll('canvas').map(c => c.dataset.wave)");
+    assert.deepEqual(names(), ['0', '1', '2', 'band0', 'band1', 'band2', 'master']);
+    run("(load('>x\\nACGT\\n>y\\nACGA'), 1)");
+    assert.deepEqual(names(), ['0', '1', 'band0', 'band1', 'band2', 'master']);
+    // A name from a file is text and not HTML.
+    run("(load('>a<img src=x onerror=alert(1)>\\nACGT\\n>y\\nACGA'), 1)");
+    assert.equal(run("$('waveRows').querySelectorAll('img').length"), 0)
+});
+
+test('mute and solo beside a wave are the switches of the mixer', () => {
+    const { run, $ } = open(),
+        button = name => run(`document.querySelectorAll('[data-do]').findIndex(b => b.dataset.do === '${name}')`),
+        press = name => run(`(document.querySelectorAll('[data-do]')[${button(name)}].click(), 1)`),
+        on = name => run(`document.querySelectorAll('[data-do]')[${button(name)}].getAttribute('aria-pressed')`);
+    $('showWaves').click();
+    press('waveMute 1');
+    assert.equal(run('rows[1].mute'), true);
+    assert.equal(run("$('mixer').querySelectorAll('[data-edit]').find(e => e.dataset.edit === '1 mute').checked"), true);
+    assert.equal(on('waveMute 1'), 'true');
+    press('waveMute 1');
+    press('waveSolo band1');
+    assert.deepEqual([run('rows[1].mute'), $('bandSolo1').checked, on('waveSolo band1')], [false, true, 'true']);
+    assert.deepEqual(run('[...new Set(events().map(e => e.src))]'), ['Bass']);
+    // And the other way round.
+    run('(rows[0].solo = true, mixer(), refresh(), 1)');
+    assert.equal(on('waveSolo 0'), 'true')
+});
+
+test('the waves record how loud every channel was, only while they are in sight, and keep a few seconds', async () => {
+    const page = open(), { run, $ } = page;
+    await run('play().then(() => 1), 1');
+    await new Promise(r => setImmediate(r));
+    assert.equal(run('playing'), true);
+    run('(recordWaves(.02), 1)');
+    assert.equal(run('waveLog.length'), 0);
+    $('showWaves').click();
+    run("(stripIn(chain, 0), stripIn(chain, 'band1'), recordWaves(.02), 1)");
+    assert.equal(run("waveLog.at(-1).peaks['0']"), .25);
+    assert.equal(run('waveLog.at(-1).peaks.band1'), .25);
+    assert.equal(run('waveLog.at(-1).peaks.master'), .25);
+    run('(() => { for (let k = 0; k < 2000; k++) recordWaves(.02) })()');
+    assert.ok(run('waveLog.at(-1).t - waveLog[0].t') < 8, 'old sound is let go');
+    // A page that slept does not leave a hole.
+    const before = run('waveClock');
+    run('(recordWaves(60), 1)');
+    assert.ok(run('waveClock') - before <= .25);
+    // The picture stays after Pause, and goes with other sequences.
+    run('(silence(), 1)');
+    assert.ok(run('waveLog.length') > 0);
+    run("(load('>x\\nACGT\\n>y\\nACGA'), 1)");
+    assert.equal(run('waveLog.length'), 0)
+});
+
+test('a loud sound is drawn taller than a quiet one, and never out of its row', () => {
+    const { run } = open();
+    const [none, quiet, loud, most] = run('[0, .05, .4, 3].map(waveHeight)');
+    assert.equal(none, 0);
+    assert.ok(quiet > .1 && quiet < loud && loud < 1);
+    assert.equal(most, 1)
+});
+
+test('comparing two sequences puts one in each ear, and leaving brings the mix back', () => {
+    for (const view of ['music', 'science']) {
+        const { run, $ } = open('?lib=0&view=' + view);
+        run('(rows[2].mute = true, rows[0].pan = 12, mixer(), refresh(), 1)');
+        $('showWaves').click();
+        const before = run(mix), sound = run('takeSound()');
+        $('waveTwo').click();
+        assert.equal(run('playing'), false, 'nothing plays by itself');
+        assert.deepEqual(run(mix), [{ mute: false, solo: false, pan: -100 }, { mute: false, solo: false, pan: 100 }, { mute: true, solo: false, pan: 0 }]);
+        assert.equal(run("val('mode')"), 'Direct');
+        assert.deepEqual([$('wavePair').hidden, $('waveRows').hidden, $('wavePick').hidden], [false, true, false]);
+        $('waveAll').click();
+        assert.deepEqual(run(mix), before, view);
+        assert.deepEqual(run('takeSound()'), sound, view);
+        assert.deepEqual([$('wavePair').hidden, $('waveRows').hidden], [true, false]);
+        // The other ways out: another picture, the other view, other sequences.
+        $('waveTwo').click();
+        $('showRows').click();
+        assert.deepEqual(run(mix), before, view);
+        $('showWaves').click();
+        $('waveTwo').click();
+        run(`(setView('${view === 'music' ? 'science' : 'music'}'), 1)`);
+        assert.deepEqual(run(mix), before, view);
+        run(`(setView('${view}'), 1)`);
+        assert.deepEqual(run('takeSound()'), sound, view);
+        $('showWaves').click();
+        $('waveTwo').click();
+        run("(load('>x\\nACGT\\n>y\\nACGA'), 1)");
+        assert.equal(run("val('mode')"), sound.mode);
+        assert.equal($('waveRows').hidden, false)
+    }
+});
+
+test('the two sequences can be chosen, are never the same one, and are the ones under Compare two sequences', () => {
+    const { run, $ } = open();
+    $('showWaves').click();
+    $('waveTwo').click();
+    $('waveB').value = '2';
+    $('waveB').onchange();
+    assert.deepEqual(run('rows.map(r => r.mute ? null : r.pan)'), [-100, null, 100]);
+    assert.equal($('cmpB').value, '2');
+    // Choosing the one that is there already swaps them.
+    $('waveA').value = '2';
+    $('waveA').onchange();
+    assert.deepEqual([$('waveA').value, $('waveB').value], ['2', '0']);
+    assert.deepEqual(run('rows.map(r => r.mute ? null : r.pan)'), [100, null, -100]);
+    $('waveAll').click();
+    assert.deepEqual(run('rows.map(r => r.mute)'), [false, false, false])
+});
+
+test('Undo goes back into a comparison and out of it', () => {
+    const { run, $ } = open();
+    $('showWaves').click();
+    run('(remember(), 1)');
+    const before = run(mix);
+    $('waveTwo').click();
+    $('waveB').value = '2';
+    $('waveB').onchange();
+    run('(remember(), 1)');
+    $('showMoving').click();
+    run('(remember(), undo(), 1)');
+    // The musician has no other way to Restore mix, so the comparison is in sight.
+    assert.deepEqual([run('document.body.dataset.show'), $('wavePair').hidden, $('waveB').value], ['waves', false, '2']);
+    run('(undo(), 1)');
+    assert.deepEqual(run(mix), before);
+    assert.equal($('wavePair').hidden, true)
+});
+
+test('a single sequence has nothing to compare with', () => {
+    const { run, $ } = open();
+    $('showWaves').click();
+    run("(load('>x\\nACGTACGT'), 1)");
+    assert.equal($('waveTwo').disabled, true);
+    run("(load('>x\\nACGT\\n>y\\nACGA'), 1)");
+    assert.equal($('waveTwo').disabled, false)
+});
+
+test('the letters under the two waves say where the sequences differ', () => {
+    const { run, $ } = open();
+    run("($('type').value = 'DNA', load('>x\\nAC-T\\n>y\\nAGGT'), 1)");
+    assert.deepEqual(run('[0, 1, 2, 3].map(i => pairLetters(i)).map(x => [x.a.letter, x.b.letter, x.differ])'), [
+        ['A', 'A', false], ['C', 'G', true], ['-', 'G', false], ['T', 'T', false]]);
+    // The note beside a letter is the one that sounds. A gap has none.
+    $('showWaves').click();
+    $('waveTwo').click();
+    const [same, other, none] = run('[0, 1, 2].map(i => pairLetters(i))');
+    assert.match(same.a.note, /^[A-G]♯?#?\d$/);
+    assert.equal(same.a.note, same.b.note);
+    assert.notEqual(other.a.note, other.b.note);
+    assert.equal(none.a.note, '')
+});
+
+test('what is chosen in the Waves view is no setting of the work', () => {
+    const { run } = open();
+    assert.equal(run("controls().some(e => ['waveA', 'waveB'].includes(e.id))"), false)
+});
+
+test('a button above the alignment shows and hides the tree', () => {
+    const page = open('?lib=0&view=science'), { run, $ } = page;
+    assert.equal(page.pressed('treeToggle'), false);
+    $('treeToggle').click();
+    assert.deepEqual([run('treeShown()'), page.pressed('treeToggle'), $('rowOrder').value, $('treeShow').textContent], [true, true, 'Tree', 'Hide the tree']);
+    $('treeShow').click();
+    assert.deepEqual([run('treeShown()'), page.pressed('treeToggle')], [false, false]);
+    // The order of the rows from before comes back.
+    run("($('rowOrder').value = 'Name', $('rowOrder').dispatchEvent({ type: 'change' }), 1)");
+    $('treeToggle').click();
+    $('treeToggle').click();
+    assert.equal($('rowOrder').value, 'Name');
+    // It belongs to the biology, as the tree does, and needs three rows.
+    assert.ok($('treeToggle').classList.contains('science-only'));
+    run("(load('>x\\nACGT\\n>y\\nACGA'), 1)");
+    assert.equal($('treeToggle').disabled, true);
+    assert.match($('treeToggle').title, /three/)
+});
