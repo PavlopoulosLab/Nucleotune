@@ -56,8 +56,10 @@ test('one sequence alone needs no boxes', () => {
 test('the library lists single sequences apart from alignments', () => {
     const { run } = openStudio(),
         listed = id => run("$('" + id + "').querySelectorAll('button').map(b => +b.dataset.do.split(' ')[1]).map(i => { pick(i); return rows.length })");
-    const singles = listed('singles'),
+    const singles = ['singleProtein', 'singleDNA', 'singleRNA'].flatMap(listed),
         groups = listed('alignments');
+    // The shelf of examples with structures repeats some of both, and each says what it brings.
+    assert.ok(run("$('shelf3d').querySelectorAll('.has3d').length") >= 15);
     assert.ok(singles.length >= 29 && singles.every(n => n === 1));
     assert.ok(groups.length >= 4 && groups.every(n => n > 1));
     assert.equal(singles.length + groups.length, run('shelf.length'))

@@ -49,7 +49,7 @@ function makeMap() {
             color: (i, j) => values[i][j] === null ? rgb(P.gap) : blend(low, high, least < 1 ? (values[i][j] - least) / (1 - least) : 1),
             say: (i, j) => rows[order[i]].name + ' and ' + rows[order[j]].name + ': ' + (values[i][j] === null ? 'no column in common' : pct(values[i][j]) + ' of the letters are the same') + '.',
             ends: [pct(least), '100%'],
-            note: 'How many letters every two rows have in common.' + (rows.length > 200 ? ' The first 200 rows are shown.' : '') + ' Click a square to see and hear those two rows against each other.'
+            note: 'How many letters every two rows have in common.' + (rows.length > 200 ? ' The first 200 rows are shown.' : '') + ' Click a square to compare those two rows and hear them one in each ear.'
         })
     } else if (what === 'Rows as points') {
         const D = SS.rowDistances(rows.map(r => r.seq)),
@@ -300,10 +300,11 @@ $('mapCanvas').onclick = e => {
     if (!mapMade.order) return seek(mapMade.across[cell[1]]);
     const [a, b] = cell.map(k => mapMade.order[k]);
     if (a === b) return tell('Choose a square off the diagonal, for two different rows.');
-    showStage('waves');
+    // The two rows are heard one in each ear. Compare two sequences, in the Statistician tab, keeps them.
     $('cmpA').value = a;
     $('cmpB').value = b;
-    beginPair()
+    showComparison();
+    hearPair('both')
 };
 for (const id of ['mapKind', 'mapOne', 'mapTwo', 'mapWindow']) $(id).onchange = () => drawMaps();
 $('mapPng').onclick = () => {
@@ -323,7 +324,7 @@ $('mapPng').onclick = () => {
 /* the whole alignment in lines, as on a printed page */
 const WRAP_MOST = 40000; // letters drawn at once
 let wrapped = null;
-const wraps = () => view === 'science' && document.body.dataset.show === 'rows' && val('layoutAs') === 'Wrapped';
+const wraps = () => bioView() && document.body.dataset.show === 'rows' && val('layoutAs') === 'Wrapped';
 function drawWrapped() {
     const on = wraps();
     $('wrapBox').hidden = !on;
@@ -399,7 +400,7 @@ $('layoutAs').addEventListener('change', () => draw());
 /* helices, strands and exposure above the letters */
 function drawFoldTrack() {
     const j = shapes[num('ref')] ? num('ref') : shapes.findIndex(Boolean),
-        on = view === 'science' && j >= 0 && $('foldOn').checked;
+        on = bioView() && j >= 0 && $('foldOn').checked;
     $('foldLabel').hidden = !shapes.some(Boolean);
     $('foldTrack').hidden = !on;
     if (!on) return;

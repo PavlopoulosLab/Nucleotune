@@ -11,7 +11,9 @@ const studioCss = read('css/studio.css'),
 const block = (css, selector) => css.slice(css.indexOf(selector + ' {')).match(/\{([^}]*)\}/)[1],
     colorsIn = text => Object.fromEntries([...text.matchAll(/--([\w-]+): ([^;]+);/g)].map(m => [m[1], m[2]])),
     LIGHT = colorsIn(block(themeCss, ':root')),
-    THEMES = { light: LIGHT, dark: { ...LIGHT, ...colorsIn(block(themeCss, ':root[data-theme="dark"]')) } },
+    DARK = { ...LIGHT, ...colorsIn(block(themeCss, ':root[data-tone="dark"]')) },
+    // Every theme, light or dark in tone, with the colors it changes.
+    THEMES = { light: LIGHT, dark: DARK, contrast: { ...LIGHT, ...colorsIn(block(themeCss, ':root[data-theme="contrast"]')) }, colorblind: { ...LIGHT, ...colorsIn(block(themeCss, ':root[data-theme="colorblind"]')) }, 'colorblind-dark': { ...DARK, ...colorsIn(block(themeCss, ':root[data-theme="colorblind-dark"]')) } },
     luminance = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => v <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [.2126, .7152, .0722][i], 0),
     contrast = (a, b) => {
         const [x, y] = [luminance(a), luminance(b)].sort((p, q) => q - p);
@@ -48,10 +50,9 @@ test('Undo and Redo stay in the top bar at every width', () => {
 
 test('a page magnified four times scrolls as a whole, with no bars in the way', () => {
     const small = rulesAt(320, 256);
-    for (const id of ['#rail', '#bar']) assert.equal(lastValue(small, id, 'position'), 'static', id);
-    // A phone on its side has the room, and keeps them at hand.
-    const phone = rulesAt(740, 360);
-    for (const id of ['#rail', '#bar']) assert.equal(lastValue(phone, id, 'position'), 'sticky', id)
+    assert.equal(lastValue(small, '#bar', 'position'), 'static');
+    // A phone on its side has the room, and keeps the play bar at hand.
+    assert.equal(lastValue(rulesAt(740, 360), '#bar', 'position'), 'sticky')
 });
 
 test('the ring around what has the focus stands out in both themes', () => {
@@ -148,6 +149,8 @@ test('F goes on from where a saved range left the position', () => {
 function withFocus() {
     const page = openStudio(),
         { $, run, give } = page,
+        // A button in the menu that does its work and nothing else, as Help and the rest do around a window.
+        _ = run("($('menu').append(Object.assign(document.createElement('button'), { id: 'menuTry', textContent: 'Try' })), 1)"),
         Node = $('undo').constructor,
         later = [];
     Object.defineProperty(Node.prototype, 'isConnected', { configurable: true, get() {
@@ -216,7 +219,7 @@ test('the focus stays near a button that hides, switches itself off or is writte
     run(LETTERS);
     // In the menu, which closes.
     $('menuOpen').click();
-    assert.equal(nameOf(enter($('project'))), 'menuOpen');
+    assert.equal(nameOf(enter($('menuTry'))), 'menuOpen');
     // A window opened from the menu gives the focus back to the menu.
     $('menuOpen').click();
     on($('helpLaunch'));
@@ -265,7 +268,7 @@ test('Enter that is held down does not press what gets the focus next', () => {
     const { $, run, enter, fire } = withFocus();
     run(LETTERS);
     $('menuOpen').click();
-    assert.equal(nameOf(enter($('project'))), 'menuOpen');
+    assert.equal(nameOf(enter($('menuTry'))), 'menuOpen');
     const press = repeat => {
         let stopped = false;
         fire('keydown', { type: 'keydown', key: 'Enter', repeat, target: $('menuOpen'), preventDefault: () => stopped = true });
@@ -302,11 +305,11 @@ test('Space plays and pauses after a mouse click, whatever became of the button'
     spaces('Undo', () => [run('val("tempo")'), $('redo').disabled]);
     // Hidden with the menu.
     mouse($('menuOpen'));
-    mouse($('project'));
+    mouse($('menuTry'));
     spaces('Save session', () => $('menu').classList.contains('open'));
     // Another key in between changes nothing, and Tab still goes on from there.
     mouse($('menuOpen'));
-    mouse($('project'));
+    mouse($('menuTry'));
     key('Shift');
     key('ArrowRight');
     assert.equal(nameOf(key(' ')), 'nothing');
@@ -418,12 +421,11 @@ test('a button that the keyboard comes back to is pressed by Space, also if the 
     const { $, run, key, mouse, on, now } = withFocus();
     run(LETTERS);
     run('var plays = 0; $("play").onclick = () => plays++; 1');
-    const item = $('tabs').children[run('menuOf(page)')];
-    mouse(item);
+    mouse($('tabs').querySelector('[data-view-button=music]'));
     key('Tab');
     on($('foldPanel'));
     key('Enter');
-    assert.ok(now() === $('tabs').children[run('menuOf(page)')]);
+    assert.ok(now() === $('unfold'));
     key(' ');
     assert.equal(run('plays'), 0)
 });
@@ -445,8 +447,8 @@ test('Space stays with the buttons of an open window', () => {
     const { $, run, key, on, fire } = withFocus();
     run(LETTERS);
     run('var plays = 0; $("play").onclick = () => plays++; 1');
-    const button = $('kitBox').querySelectorAll('button')[0];
-    $('kitBox').open = true;
+    const button = $('studyBox').querySelectorAll('button')[0];
+    $('studyBox').open = true;
     fire('pointerdown', { type: 'pointerdown', target: button });
     on(button);
     assert.ok(key(' ') === button);

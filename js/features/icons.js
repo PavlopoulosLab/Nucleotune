@@ -1,0 +1,64 @@
+'use strict';
+// Icons for the tabs, the groups and every section. With the panel closed the sections stay at the left edge as icons.
+const ICONS = {
+    data: 'M4 5c0-1.7 12-1.7 12 0v10c0 1.7-12 1.7-12 0zM4 5c0 1.7 12 1.7 12 0M4 10c0 1.7 12 1.7 12 0',
+    music: 'M8 15V4l8-2v11M8 15a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM16 13a2 2 0 1 1-4 0 2 2 0 0 1 4 0z',
+    science: 'M6 2c0 6 8 6 8 12v4M14 2c0 6-8 6-8 12v4M7 6h6M7 14h6',
+    stats: 'M3 17h14M5 17V10M9 17V4M13 17v-6M17 17V7',
+    Open: 'M2 5h6l2 2h8v9H2z',
+    Export: 'M10 3v9M6 7l4-4 4 4M4 12v5h12v-5',
+    Sound: 'M3 8h3l4-4v12l-4-4H3zM13 7a4 4 0 0 1 0 6M15.5 5a7 7 0 0 1 0 10',
+    Notes: 'M8 15V4l8-2v11M8 15a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM16 13a2 2 0 1 1-4 0 2 2 0 0 1 4 0z'
+},
+    SECTION_ICONS = {
+        0: 'M3 4h14v12H3zM7 4v7M10 4v7M13 4v7', 1: 'M5 3v14M10 3v14M15 3v14M3 7h4M8 12h4M13 6h4',
+        2: 'M3 7c0-2 14-2 14 0v6c0 2-14 2-14 0zM3 7c0 2 14 2 14 0M6 2l3 4M14 2l-3 4', 3: 'M10 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',
+        4: 'M2 16c4 0 4-12 8-12s4 12 8 12M2 17.5h16', 5: 'M3 4h14v12H3zM3 8h14M3 12h14M8 4v12M13 4v12',
+        6: 'M3 4h14v12H3zM8 7v6l5-3z', 8: 'M10 2l7 4v8l-7 4-7-4V6z',
+        9: 'M3 7h14M3 13h14M13 4l4 3-4 3M7 10l-4 3 4 3', 10: 'M10 2l7 4v8l-7 4-7-4V6zM3 6l7 4 7-4M10 10v8',
+        11: 'M7 17l3-14 3 14zM10 12l4-5M5 17h10', 12: 'M3 3h7l7 7-7 7-7-7zM7 7h.01',
+        13: 'M4 9a5 5 0 0 1 9-3l2 2M16 11a5 5 0 0 1-9 3l-2-2M15 4v4h-4M5 16v-4h4', 14: 'M3 17l1-4 9-9 3 3-9 9zM12 5l3 3',
+        15: 'M2 5h6l2 2h8v9H2z', 16: 'M3 5h9M3 10h9M3 15h9M15 7l3 3-3 3',
+        17: 'M8.5 3a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11zM12.5 12.5L17 17', 18: 'M4 4v12M4 4h4M4 10h6M4 16h6M10 7v6M10 7h6M10 13h6',
+        19: 'M10 2v4M10 14v4M2 10h4M14 10h4M10 7l3 3-3 3-3-3z', 20: 'M10 2l2.4 5 5.6.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.6-.8z',
+        21: 'M3 10h10M10 6l4 4-4 4M17 4v12', 22: 'M3 3h6v6H3zM11 3h6v6h-6zM3 11h6v6H3zM11 11h6v6h-6z',
+        23: 'M3 4h14l-5 7v5l-4 2v-7z', 24: 'M6 3H3v14h3M14 3h3v14h-3M8 10h4',
+        25: 'M4 13v-3a6 6 0 0 1 12 0v3M2 13h4v5H2zM14 13h4v5h-4z', 26: 'M2 5h16M2 8h16M2 11h16M2 14h16M12 3v11',
+        27: 'M3 4h14v12H3zM3 13l4-4 4 4 2-2 4 4', 28: 'M3 4h14v12H3zM3 8h14M3 12h14M9 4v12',
+        29: 'M5 18V3h10l-2 4 2 4H5', 30: 'M10 3l7 13H3z', 31: 'M4 15h.01M7 9h.01M11 13h.01M14 6h.01M16.5 11h.01',
+        32: 'M14 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM5 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM14 13a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM7 9l5-3M7 11l5 3'
+    };
+const icon = d => '<svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="' + d + '"></path></svg>';
+const withIcon = (b, d) => d && (b.innerHTML = icon(d) + '<span>' + b.textContent + '</span>');
+for (const b of document.querySelectorAll('[data-view-button]')) withIcon(b, ICONS[b.dataset.viewButton]);
+groupTabs.forEach(b => withIcon(b, ICONS[b.textContent] ?? ICONS.Open));
+tabButtons.forEach((b, i) => withIcon(b, SECTION_ICONS[i]));
+
+// With the panel closed: the way back, then the sections of the tab in front, as icons.
+const railList = $('railList');
+function fillRail() {
+    railList.replaceChildren(...VIEW_GROUPS[view].flatMap((k, n) => [
+        ...(n ? [Object.assign(document.createElement('hr'), { className: 'railLine' })] : []),
+        ...MENU[k][2].filter(i => SECTION_ICONS[i] && !partOf(i).classList.contains('none')).map(i => {
+            const b = document.createElement('button');
+            b.className = 'railIcon';
+            b.dataset.group = MENU[k][1];
+            b.innerHTML = icon(SECTION_ICONS[i]);
+            b.setAttribute('aria-label', pages[i]);
+            b.title = pages[i];
+            b.onclick = () => (roomForPanel(), tab(i, true));
+            return b
+        })
+    ]))
+}
+const foldBeforeRail = foldPanel;
+foldPanel = function(on) {
+    foldBeforeRail(on);
+    if (on) fillRail()
+};
+const viewBeforeRail = setView;
+setView = function(...args) {
+    const out = viewBeforeRail(...args);
+    if (folded) fillRail();
+    return out
+};

@@ -5,53 +5,46 @@ import { openStudio } from './helpers/studio.js';
 
 const inside = (run, box, id) => run(`(() => { for (let e = $('${id}'); e; e = e.parentElement) if (e.id === '${box}') return true; return false })()`),
     menu = run => run("Array.from($('tabs').children).map(b => b.textContent)"),
+    parts = run => run("[...Array.from($('groupTabs').children).filter(b => !b.hidden && !$('groupTabs').hidden).flatMap(b => (b.click(), ['## ' + b.textContent, ...Array.from($('panes').children).filter(e => !e.hidden && !e.classList.contains('none')).map(e => e.querySelector('button').textContent)])), ...($('groupTabs').hidden ? Array.from($('panes').children).filter(e => !e.hidden && !e.classList.contains('none')).map(e => e.querySelector('button').textContent) : [])]"),
     sections = run => run("Array.from($('panes').children).filter(e => !e.hidden && !e.classList.contains('none')).map(e => e.querySelector('button').textContent)"),
     open = run => run("pages.filter((_, i) => $('p' + i) && !$('p' + i).hidden)"),
     choose = (run, title) => run("(Array.from($('tabs').children).find(b => b.textContent === '" + title + "').click(), 1)");
 
-const WHERE = {
-    Sequences: { both: ['Open sequences', 'Rows you hear'], music: ['Range'], science: ['Range and search', 'Conserved stretches and tree', 'Variants'] },
-    Analyze: { both: ['Repeats and melody'], science: ['Protein structures', 'Statistics', 'Compare two sequences', 'Protein annotations', 'Find regions', 'Molecular properties', 'Listening studies'] },
-    Export: { both: ['Sound and video'], science: ['Figures', 'Tables and sequences'], music: ['Sheet music and MIDI'] }
+// Each tab has its own sections, and no section is in two tabs.
+const TABS = {
+    Data: ['## Open', 'Import', 'Rows you hear', 'Range and search', '## Export', 'Sound and video', 'Sheet music and MIDI', 'Figures', 'Tables and sequences', 'Sessions and sharing'],
+    Musician: ['## Sound', 'Style and tempo', 'Key and harmony', 'Rhythm and rests', 'Mixer', 'Effects', '## Notes', 'Find the best notes', 'Note map', 'Note editor', 'Letter groups', 'Which notes sound', 'From a tune to a sequence'],
+    Bioscientist: ['Variants', 'Conserved stretches and tree', 'Protein annotations', 'Protein structures', 'Molecular properties', 'Find regions', 'Repeats and melody'],
+    Statistician: ['Statistics', 'Two or three rows', 'Many rows', 'Compare two sequences', 'Listening studies']
 };
 
-test('the menu has the same five words in the same order in both views', () => {
-    const { run } = openStudio({ url: '?lib=0' }), five = ['Sequences', 'Sound', 'Notes', 'Analyze', 'Export'];
-    assert.deepEqual(menu(run), five);
+test('the top of the page has four tabs, the same wherever you are', () => {
+    const { run } = openStudio({ url: '?lib=0' }), four = Object.keys(TABS);
+    assert.deepEqual(menu(run), four);
     run("(setView('science'), 1)");
-    assert.deepEqual(menu(run), five)
+    assert.deepEqual(menu(run), four)
 });
 
-test('each word lists its sections, with one of them open', () => {
+test('each tab lists its own sections, in groups where it has more than one', () => {
     const { run } = openStudio({ url: '?lib=0' });
-    for (const [word, { both, science = [], music = [] }] of Object.entries(WHERE)) {
-        run("(setView('music'), 1)");
-        choose(run, word);
-        assert.deepEqual(sections(run).toSorted(), [...both, ...music].toSorted(), word);
-        assert.equal(open(run).length, 1);
-        run("(setView('science'), 1)");
-        choose(run, word);
-        assert.deepEqual(sections(run).toSorted(), [...both, ...science].toSorted(), word + ' for a scientist')
+    for (const [name, list] of Object.entries(TABS)) {
+        choose(run, name);
+        assert.deepEqual(parts(run), list, name)
     }
-    run("(setView('music'), 1)");
-    choose(run, 'Sound');
-    assert.deepEqual(sections(run), ['Style and tempo', 'Key and harmony', 'Rhythm and rests', 'Mixer', 'Effects']);
-    choose(run, 'Notes');
-    assert.deepEqual(sections(run), ['Find the best notes', 'Note map', 'Note editor', 'From a tune to a sequence']);
-    run("(setView('science'), 1)");
-    choose(run, 'Sound');
-    assert.deepEqual(sections(run), ['Listening mode and tempo', 'Mixer']);
-    choose(run, 'Notes');
-    assert.deepEqual(sections(run), ['Find the best notes', 'Note map', 'Letter groups', 'Which notes sound'])
+    const all = Object.values(TABS).flat().filter(t => !t.startsWith('## '));
+    assert.equal(new Set(all).size, all.length)
 });
 
 test('a section heading says whether it is open, and opening one closes the other', () => {
     const { run } = openStudio({ url: '?lib=0' }),
-        state = () => run("Array.from($('panes').children).filter(e => !e.hidden).map(e => e.querySelector('button').getAttribute('aria-expanded'))");
-    assert.deepEqual(state(), ['true', 'false', 'false', 'false', 'false']);
+        state = () => run("Array.from($('panes').querySelectorAll('.part')).filter(e => !e.hidden).map(e => e.querySelector('button').getAttribute('aria-expanded'))");
+    choose(run, 'Musician');
+    assert.ok(state().every(s => s === 'false'));
     run("(tabButtons[1].click(), 1)");
-    assert.deepEqual(state(), ['false', 'false', 'false', 'true', 'false']);
     assert.deepEqual(open(run), ['Mixer']);
+    assert.deepEqual(state().filter(s => s === 'true').length, 1);
+    run("(tabButtons[0].click(), 1)");
+    assert.deepEqual(open(run), ['Key and harmony']);
     assert.equal(run("tabButtons[1].getAttribute('aria-controls')"), 'p1')
 });
 
@@ -71,17 +64,21 @@ test('the score and the letters are outside the panel, whichever section is open
 
 test('a musician starts with the score and keeps what was chosen, and a scientist has the alignment', () => {
     const { run, $ } = openStudio({ url: '?lib=0' }),
-        shown = () => ['showMoving', 'showSheet', 'showRows'].find(id => $(id).getAttribute('aria-pressed') === 'true');
+        shown = () => ['showMoving', 'showSheet', 'showRows', 'showWaves'].find(id => $(id).getAttribute('aria-pressed') === 'true');
     assert.equal(shown(), 'showMoving');
     assert.equal($('notes').hidden, false);
     run("(setView('science'), 1)");
     assert.equal(shown(), 'showRows');
     assert.equal($('notes').hidden, true);
     run("(setView('music'), 1)");
-    $('showRows').click();
+    $('showSheet').click();
     run("(setView('science'), 1)");
     run("(setView('music'), 1)");
-    assert.equal(shown(), 'showRows')
+    assert.equal(shown(), 'showSheet');
+    // The letters are under every picture of the musician, so the alignment alone is not offered there.
+    assert.ok($('showRows').classList.contains('science-only'));
+    run("(showStage('rows'), 1)");
+    assert.equal(run('document.body.dataset.show'), 'score')
 });
 
 test('the piano is a drawer above the play bar, closed at first and remembered', () => {
@@ -117,30 +114,33 @@ test('every old panel number still opens the section with what was in it', () =>
 test('what one old panel held now has sections of its own', () => {
     const { run } = openStudio();
     for (const [title, ids] of Object.entries({
-        'Open sequences': ['browse', 'open', 'byId', 'tourOpen', 'blast', 'library', 'importer'], 'Rows you hear': ['hearList', 'ref'], 'Range and search': ['from', 'to', 'jump', 'motif', 'letters'],
+        'Import': ['browse', 'open', 'byId', 'tourOpen', 'blast', 'library', 'importer', 'lookup'], 'Rows you hear': ['hearList', 'ref'], 'Range and search': ['from', 'to', 'jump', 'motif', 'letters'],
         'Conserved stretches and tree': ['glideList', 'treeHear', 'branch'], Variants: ['variants', 'vcf', 'origin'], 'Findings from the Explorer': ['foundList'],
         'Find the best notes': ['findNotes', 'forecast', 'paletteTable'], 'From a tune to a sequence': ['tuneMake'], 'Letter groups': ['groupSet'], 'Which notes sound': ['rare', 'common', 'site', 'consLoud', 'lcMode'],
-        'Find regions': ['findRegions'], 'Molecular properties': ['methods'], 'Listening studies': ['beginStudy', 'kitPerson'],
+        'Find regions': ['findRegions'], 'Molecular properties': ['methods'], 'Listening studies': ['beginStudy'],
         'Sound and video': ['wav', 'stems', 'video'], 'Sheet music and MIDI': ['pdfScore', 'musicxml', 'midi'], Figures: ['figSave', 'gramSave'], 'Tables and sequences': ['colcsv', 'fftCsv', 'events', 'fastasave']
     })) for (const id of ids) assert.ok(inside(run, 'p' + run('pages.indexOf(' + JSON.stringify(title) + ')'), id), id + ' in ' + title)
 });
 
 test('findings from the Explorer have a section only while there are some', () => {
     const { run } = openStudio({ url: '?lib=0' });
-    run("(setView('science'), 1)");
-    choose(run, 'Sequences');
+    choose(run, 'Data');
     assert.ok(!sections(run).includes('Findings from the Explorer'));
     run("(sessionStorage.setItem('ss-from-explore', JSON.stringify({ text: raw, findings: [{ from: 3, note: 'Look here' }] })), refresh(), 1)");
     assert.ok(sections(run).includes('Findings from the Explorer'))
 });
 
-test('the panel can be made wider and back', () => {
-    const { run, $ } = openStudio();
-    $('widen').click();
-    assert.equal($('widen').getAttribute('aria-pressed'), 'true');
-    assert.equal(run("document.body.classList.contains('wide')"), true);
-    $('widen').click();
-    assert.equal(run("document.body.classList.contains('wide')"), false)
+test('the panel is made wider by its edge, within limits, and is remembered', () => {
+    const page = openStudio(), { run } = page;
+    run("(panelWidth(600), keepFrame(), 1)");
+    assert.equal(run("document.body.style.getPropertyValue('--panel-w')"), '600px');
+    run("(panelWidth(50), 1)");
+    assert.equal(run('kept.width'), 300);
+    run("(panelWidth(600), keepFrame(), 1)");
+    const later = openStudio({ localStorage: page.localStorage });
+    assert.equal(later.run('kept.width'), 600);
+    later.run("(panelWidth(0), 1)");
+    assert.equal(later.run("document.body.style.getPropertyValue('--panel-w')"), '')
 });
 
 test('a strip of the mixer keeps its lesser controls folded, and stays open while you work on it', () => {
@@ -161,50 +161,35 @@ test('a strip of the mixer keeps its lesser controls folded, and stays open whil
     assert.deepEqual(fold(0), ['false', false])
 });
 
-test('on a phone the piano takes the place of the panel, and the menu brings the panel back', () => {
+test('on a phone the piano takes the place of the panel, and a section brings the panel back', () => {
     const { run, $ } = openStudio({ url: '?lib=0' });
     run('(globalThis.innerWidth = 390, 1)');
     $('pianoOpen').click();
     assert.equal(run("document.body.classList.contains('playing-along')"), true);
-    choose(run, 'Sound');
+    run('(tabButtons[1].click(), 1)');
     assert.equal($('piano').hidden, true);
     assert.equal(run("document.body.classList.contains('playing-along')"), false);
     run('(globalThis.innerWidth = 1200, 1)');
     $('pianoOpen').click();
-    choose(run, 'Notes');
+    run('(tabButtons[5].click(), 1)');
     assert.equal($('piano').hidden, false, 'there is room for both on a computer')
 });
 
-test('the menu folds down to its icons and back, and is found as it was left', () => {
-    const page = openStudio({ url: '?lib=0' }), { run, $ } = page,
-        slim = p => p.run("document.body.classList.contains('slim')");
-    assert.deepEqual([slim(page), $('slim').getAttribute('aria-expanded')], [false, 'true']);
-    $('slim').click();
-    assert.deepEqual([slim(page), $('slim').getAttribute('aria-expanded')], [true, 'false']);
-    assert.deepEqual(menu(run), ['Sequences', 'Sound', 'Notes', 'Analyze', 'Export'], 'the names stay for a screen reader');
-    assert.equal(slim(openStudio({ localStorage: page.localStorage })), true);
-    $('slim').click();
-    assert.equal(slim(page), false)
-});
 
-test('the panel folds away with its button or a second press on the menu word, and any choice brings it back', () => {
+test('the panel folds away with its button, and a tab or any choice brings it back', () => {
     const { run, $ } = openStudio({ url: '?lib=0' }),
-        state = () => [run("document.body.classList.contains('folded')"), run("Array.from($('tabs').children).map(b => b.getAttribute('aria-expanded')).indexOf('true')")];
-    assert.deepEqual(state(), [false, 1]);
+        folded = () => run("document.body.classList.contains('folded')");
+    assert.equal(folded(), false);
     $('foldPanel').click();
-    assert.deepEqual(state(), [true, -1]);
-    choose(run, 'Sound');
-    assert.deepEqual(state(), [false, 1]);
-    choose(run, 'Sound');
-    assert.deepEqual(state(), [true, -1]);
-    choose(run, 'Notes');
-    assert.deepEqual(state(), [false, 2]);
+    assert.equal(folded(), true);
+    choose(run, 'Data');
+    assert.equal(folded(), false);
     $('foldPanel').click();
     run('(ACTIONS.open(1), 1)');
-    assert.deepEqual(state(), [false, 1], 'a button that leads to a section');
+    assert.equal(folded(), false, 'a button that leads to a section');
     $('foldPanel').click();
     run('(startTour(1), 1)');
-    assert.deepEqual(state(), [false, 1], 'a tour shows what it talks about')
+    assert.equal(folded(), false, 'a tour shows what it talks about')
 });
 
 test('a second press on the heading of an open section folds it', () => {

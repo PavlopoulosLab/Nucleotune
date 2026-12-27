@@ -44,7 +44,7 @@ function showFit() {
 const MAP_MAKERS = ['key', 'scale'].map(id => $(id).closest('label')),
     viewBeforeFit = setView;
 setView = function(name, showPanel) {
-    const fields = $(name === 'science' ? 'p5' : 'p0').querySelector('.fields');
+    const fields = $(name !== 'music' ? 'p5' : 'p0').querySelector('.fields');
     if (MAP_MAKERS[0].parentElement !== fields)
         for (const label of [...MAP_MAKERS].reverse()) {
             label.remove();

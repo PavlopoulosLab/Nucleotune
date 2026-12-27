@@ -71,7 +71,7 @@ function openProject(x) {
     if (!SS.safeMap(x.map)) throw Error('Its note map is damaged.');
     const settings = { ...oneEcho(x.settings), type: knownAlphabet(x.settings.type) ? x.settings.type : 'Auto' };
     // Files saved before the two views had their own sound carry no view.
-    let home = ['music', 'science'].includes(x.view) ? x.view : x.settings.mode === 'Arranged' ? 'music' : bioModes.includes(x.settings.mode) ? 'science' : view;
+    let home = ['music', 'science', 'stats'].includes(x.view) ? x.view : x.settings.mode === 'Arranged' ? 'music' : bioModes.includes(x.settings.mode) ? 'science' : view;
     setView(home, false);
     $('type').value = settings.type;
     plainMapping();
@@ -81,7 +81,7 @@ function openProject(x) {
     controls().forEach(e => {
         if (settings[e.id] != null) putControl(e, settings[e.id])
     });
-    let other = home === 'music' ? 'science' : 'music';
+    let other = soundOf(home) === 'music' ? 'science' : 'music';
     if (x.sounds?.[other]) sounds[other] = oneEcho(x.sounds[other]);
     rows.forEach((r, i) => {
         const { sound, role, octave, level, pan, mute, solo } = x.rows[i];

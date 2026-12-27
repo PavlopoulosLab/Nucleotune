@@ -22,7 +22,8 @@
         }
     };
     const cifAtoms = function*(text) {
-        const start = text.indexOf('_atom_site.');
+        // The loop itself, at the start of a line. A revision history can name its columns earlier, as quoted values.
+        const start = text.search(/^_atom_site\./m);
         if (start < 0) return;
         const fields = [];
         let row = [];

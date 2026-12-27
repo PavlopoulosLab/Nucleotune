@@ -106,3 +106,25 @@ test('Undo takes the part back', () => {
     assert.deepEqual(page.part(), [1, 80]);
     assert.equal(page.$('trimStart').style.left, '0%')
 });
+
+test('while the box is pulled the alignment shows the part at once, and the music follows when it is let go', () => {
+    const page = openStudio({ url: '?view=science' });
+    // Frames come at once here.
+    page.run('(window.requestAnimationFrame = f => (f(), 1), 1)');
+    page.run(`($('type').value = 'DNA', load('>a\\n${'ACGT'.repeat(20)}\\n>b\\n${'ACGA'.repeat(20)}'), 1)`);
+    const planned = page.run('plan.length'),
+        say = (type, x) => page.$('trimEnd').dispatchEvent({ type, clientX: x, button: 0, pointerId: 1 });
+    say('pointerdown', 800);
+    say('pointermove', 400);
+    // The drawing already uses the new end, but nothing was planned again.
+    assert.deepEqual(page.run('[A + 1, B + 1]'), [1, 40]);
+    assert.equal(page.run('plan.length'), planned);
+    say('pointerup', 400);
+    assert.deepEqual(page.run('[A + 1, B + 1]'), [1, 40]);
+    assert.equal(page.run('plan.length'), 40);
+    // Let go off the box, the part is as it was.
+    say('pointerdown', 400);
+    say('pointermove', 200);
+    page.$('trimEnd').dispatchEvent({ type: 'pointercancel', pointerId: 1 });
+    assert.deepEqual(page.run('[A + 1, B + 1]'), [1, 40])
+});

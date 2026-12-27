@@ -38,9 +38,24 @@ async function getMirna(text) {
     // The two arms of a hairpin are different molecules. Lined up together, their columns would mean nothing.
     const arms = Map.groupBy(found, x => SS.mirnaArm(x.name)),
         named = found.length <= text.split(/[\s,;]+/).filter(Boolean).length;
-    if (arms.size === 1 || named) return loadMirnas(found, note);
+    if (named && found.length === 1) return loadMirnas(found, note);
     mirnaFound = found;
-    $('remote').innerHTML = esc('Found ' + found.length + '. The two arms of a microRNA are different sequences, so choose one: ' ) + [...arms].map(([arm, list]) => '<button ' + act('mirnaArm', arm || 'none') + '>' + (arm ? arm + ' arm' : 'No arm given') + ' (' + list.length + ')</button>').join(' ') + esc(note)
+    // More than one: a window to choose from. The largest arm is ticked, since the two arms are different molecules.
+    const largest = [...arms].sort((a, b) => b[1].length - a[1].length)[0][0];
+    $('remote').textContent = 'Found ' + found.length + '. Choose which to import.' + note;
+    const answer = await pickFrom({
+        title: 'microRNAs found in miRBase',
+        intro: found.length + ' match "' + text.trim().slice(0, 60) + '". Choose the ones to import.' + (found.length > MIRNA_MOST ? ' At most ' + MIRNA_MOST + ' are imported.' : ''),
+        note: arms.size > 1 ? 'The 5p and 3p arms of a microRNA are different sequences: lined up together, their columns mean little.' : '',
+        columns: ['Name', 'Accession', 'Species', 'Arm', 'Letters'],
+        items: found.map(x => [x.name, x.id, x.species, SS.mirnaArm(x.name) || '·', x.seq.length]),
+        checked: found.flatMap((x, i) => named || SS.mirnaArm(x.name) === largest ? [i] : []),
+        actions: [{ label: 'Import and play', value: 'play', primary: true }, { label: 'Import', value: 'load' }]
+    });
+    if (!answer?.picked.length) return void ($('remote').textContent = 'Nothing imported.');
+    if (rows !== previous) return void ($('remote').textContent = 'Another example is active.');
+    loadMirnas(answer.picked.map(i => found[i]), note);
+    if (answer.action === 'play') play()
 }
 
 function mirnaArm(arm) {

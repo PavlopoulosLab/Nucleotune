@@ -918,7 +918,7 @@ test('Suggest a style stays among the modes a musician has', () => {
     assert.ok(run('hits.length'));
     const before = run('events().length');
     $('recommend').onclick();
-    assert.ok(run("EASY_MODES.includes(val('mode'))"), run("val('mode')"));
+    assert.ok(['Arranged', 'Direct', 'Consensus', 'Differences'].includes(run("val('mode')")), run("val('mode')"));
     assert.ok(run('events().length') > before / 2);
     assert.equal(said({ $ }), run("styles[$('style').selectedIndex][7]"))
 });

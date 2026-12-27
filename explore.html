@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#081222">
+<meta name="theme-color" content="#f4f8fc">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Explore a sequence alignment by keyboard, screen reader, braille display and sound, and save what you find.">
@@ -18,13 +18,13 @@
 <a class="skip" href="#position">Skip to the alignment</a>
 <header class="wrap site-head">
   <a class="brand" href="index.html"><span class="logo"><img class="only-light" src="assets/logo-light.svg" alt=""><img class="only-dark" src="assets/logo-dark.svg" alt=""></span>Nucleotune</a>
-  <nav aria-label="Site"><a href="explore.html" aria-current="page">Explorer</a><a href="studio.html">Studio</a><a href="help.html#topic-25">Help</a><button id="explain">What is this?</button><button class="theme-toggle" data-theme-toggle aria-label="Switch color theme"></button></nav>
+  <nav aria-label="Site"><a href="explore.html" aria-current="page">Explorer</a><a href="studio.html">Studio</a><a href="help.html#topic-25">Help</a><button id="explain">What is this?</button><select class="theme-pick" data-theme-pick aria-label="Color theme"></select></nav>
 </header>
 <noscript><p class="wrap">The Explorer needs JavaScript.</p></noscript>
 <main class="wrap explorer">
 <h1>Explorer</h1>
 <p class="lead" id="mainLead">The plain-text way into an alignment: every column in words, one line of sound, and nothing to set up. Works with the keyboard, a screen reader and a braille display. Your sequences stay in your browser.</p>
-<p id="whichPage">Here you read and search an alignment and write down what you find. In the <a href="studio.html">Studio</a> you decide how it sounds, with instruments, modes and a score. The two pass the same alignment back and forth, so you can start in either.</p>
+<p id="whichPage">Here you read and search an alignment and write down what you find. The <a href="studio.html">Studio</a> has four tabs: Data loads and saves, Musician shapes the sound, Bioscientist reads the biology and Statistician tests it. The two pass the same alignment back and forth, so you can start in either.</p>
 
 <section aria-labelledby="openTitle">
   <h2 id="openTitle">Alignment</h2>

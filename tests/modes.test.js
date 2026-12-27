@@ -2,13 +2,20 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openStudio } from './helpers/studio.js';
 
-// Whether a control is there in a view: its section belongs to the view, and nothing around it is for the other one.
+// Whether a control is there in a tab. Inside the panel a section belongs to one tab and shows all its parts there.
+// Around the picture a mark shows a control in that tab only.
 const has = (run, view, id) => run(`(() => {
+    let inPanes = false;
+    for (let e = $('${id}'); e; e = e.parentElement) if (e.id === 'panes') inPanes = true;
     for (let e = $('${id}'); e; e = e.parentElement) {
-        if (e.classList.contains('${view === 'music' ? 'science' : 'music'}-only')) return false;
+        const c = e.classList;
+        if (c.contains('stats-only') && '${view}' !== 'stats') return false;
+        if (!inPanes && c.contains('science-only') && '${view}' !== 'science') return false;
+        if (!inPanes && c.contains('music-only') && '${view}' !== 'music') return false;
         if (/^p\\d+$/.test(e.id ?? '') && !VIEW_TABS['${view}'].includes(+e.id.slice(1))) return false
     }
-    return true })()`);
+    return true })()`),
+    TABS = ['data', 'music', 'science', 'stats'];
 
 test('a musician gets a plain alignment, whatever a scientist chose for it', () => {
     const { run } = openStudio(),
@@ -27,21 +34,19 @@ test('a musician gets a plain alignment, whatever a scientist chose for it', () 
     assert.equal(run("$('palette').value"), 'Clustal X')
 });
 
-test('the controls of the alignment that need biology are for the scientist', () => {
-    const { run } = openStudio();
-    for (const id of ['palette', 'shade', 'rowOrder', 'overviewAs', 'logo', 'summary', 'trackKey', 'paletteKey', 'jump', 'motif', 'letters', 'blast', 'treeBox', 'showStructure', 'chanceGo', 'supportGo', 'rare', 'consLoud', 'mapBy', 'bright', 'charge', 'rough', 'fit', 'figSave', 'colcsv', 'foundList']) {
-        assert.equal(has(run, 'music', id), false, id);
-        assert.equal(has(run, 'science', id), true, id)
-    }
-    for (const id of ['zoom', 'enlarge', 'from', 'to', 'hearList', 'map', 'findNotes', 'selfMap', 'wav', 'video']) for (const v of ['music', 'science']) assert.equal(has(run, v, id), true, v + ' ' + id)
+test('every control is in one tab only', () => {
+    const { run } = openStudio(),
+        WHERE = {
+            data: ['fasta', 'accession', 'blast', 'jump', 'motif', 'from', 'to', 'hearList', 'wav', 'video', 'pdfScore', 'midi', 'figSave', 'colcsv', 'project', 'share'],
+            music: ['style', 'tempo', 'fxReverb', 'editor', 'deskFx', 'map', 'mapBy', 'findNotes', 'fit', 'rare', 'consLoud', 'showMoving', 'showSheet', 'showWaves', 'pianoOpen'],
+            science: ['palette', 'shade', 'rowOrder', 'logo', 'summary', 'trackKey', 'treeToggle', 'showStructure', 'showMaps', 'supportGo', 'vcf', 'selfMap'],
+            stats: ['chanceGo', 'duoA', 'coupledGo', 'showPlots', 'plotKind', 'cmpA', 'beginStudy']
+        };
+    for (const [home, ids] of Object.entries(WHERE)) for (const id of ids) assert.deepEqual(TABS.filter(v => has(run, v, id)), [home], id)
 });
 
-test('sheet music, the moving score, the piano and the effects are for the musician', () => {
+test('the moving score and the piano are only in Musician', () => {
     const { run } = openStudio();
-    for (const id of ['showMoving', 'showSheet', 'pianoOpen', 'fxReverb', 'pdfScore', 'midi', 'editor', 'deskFx']) {
-        assert.equal(has(run, 'science', id), false, id);
-        assert.equal(has(run, 'music', id), true, id)
-    }
     run("(setView('music'), $('pianoOpen').click(), setView('science'))");
     assert.deepEqual(run("[$('piano').hidden, $('notes').hidden, document.body.dataset.show]"), [true, true, 'rows']);
     // The musician finds the piano open, as it was.
@@ -63,16 +68,12 @@ test('what a musician played or switched on does not sound among the data of a s
     assert.equal(run("events().filter(e => e.src === 'You').length"), 1)
 });
 
-test('a musician is offered the listening modes that need no biology', () => {
+test('the musician has every listening mode, and the other tabs hear the data itself', () => {
     const { run } = openStudio(),
         offered = () => run("Array.from($('mode').options).filter(o => !o.hidden).map(o => o.value)");
     run('pick(7)');
-    assert.deepEqual(offered(), ['Arranged', 'Direct', 'Consensus', 'Differences']);
-    run("setView('science')");
     assert.ok(offered().includes('Entropy') && offered().includes('Codons'));
-    // A link or a session may bring one of the others. Then it is there, because it is what plays.
-    run("(setView('music'), $('mode').value = 'Entropy', refresh())");
-    assert.ok(offered().includes('Entropy'))
+    for (const v of ['science', 'stats']) assert.equal(run(`(setView('${v}'), val('mode'))`), 'Direct', v)
 });
 
 test('Help opens the piano for a scientist by going to the musician view', () => {

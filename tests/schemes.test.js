@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../js/core/mapsearch.js';
 import '../js/core/forecast.js';
+import '../js/core/properties.js';
+import '../js/core/circle.js';
 import { openStudio } from './helpers/studio.js';
 
 const SS = globalThis.SS,
@@ -147,4 +149,73 @@ test('DNA works too', async () => {
     await search(page);
     assert.ok(score(page) >= before);
     assert.ok(run('schemes.list.length') >= 3)
+});
+
+// The circle of fifths: C G D A E B F# C# G# D# A# F.
+test('steps on the circle of fifths go the short way round, whatever the octave', () => {
+    assert.deepEqual([0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5].map(p => SS.fifthsApart(60, 60 + p)), [0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1]);
+    assert.equal(SS.fifthsApart(48, 79), 1);
+    assert.equal(SS.fifthsApart(79, 48), 1)
+});
+
+test('chord moves are counted around the loop, and a chord that stays is no move', () => {
+    assert.equal(SS.closeMoves([0, 5, 0, 7]), 1, 'C F C G and back to C');
+    assert.equal(SS.closeMoves([0, 7, 9, 5]), .5, 'C G Am F');
+    assert.equal(SS.closeMoves([0, 5, 7, 0]), 2 / 3, 'the last C and the first are one chord');
+    assert.equal(SS.closeMoves([0, 0, 0]), null)
+});
+
+test('the harmonic fit rewards similar amino acids for being neighbors on the circle, not in pitch', () => {
+    const letters = [...'ARNDCQEGHILKMFPSTWYV'],
+        pitch = Object.fromEntries(letters.map((x, i) => [x, 48 + i])),
+        lifted = { ...pitch, A: pitch.A + 24, W: pitch.W + 12 },
+        fit = m => SS.proteinFit(m, { shuffles: 0, circle: true }).fit;
+    assert.equal(fit(pitch), fit(lifted), 'octaves do not count');
+    assert.notEqual(SS.proteinFit(pitch, { shuffles: 0 }).fit, SS.proteinFit(lifted, { shuffles: 0 }).fit);
+    // I, L, V and M together, D, E, N and Q together, far apart on the circle.
+    const near = { I: 60, V: 67, L: 72, M: 62, D: 66, E: 61, N: 78, Q: 68 },
+        mixed = { I: 60, V: 66, L: 67, M: 61, D: 62, E: 68, N: 69, Q: 63 };
+    assert.ok(fit(near) > .7 && fit(mixed) < .2, fit(near) + ' and ' + fit(mixed))
+});
+
+test('proteins get a scheme where similar amino acids are close in harmony', async () => {
+    const page = openStudio({ url: '?lib=0&view=science&mode=Direct' }), { run } = page;
+    run("($('from').value = 1, $('to').value = 30, range(), 1)");
+    await search(page);
+    const list = run("schemes.list.map(s => [s.about ?? '', s.circle, s.f.score, new Set(Object.values(s.map)).size, Object.keys(s.map).length])"),
+        circle = list.find(s => s[0] === 'circle');
+    assert.ok(circle, 'it is in the list');
+    assert.ok(circle[1] > .4, 'harmonic fit ' + circle[1]);
+    for (const s of list) if (s !== circle) assert.ok(circle[1] > s[1] + .2, s.join());
+    assert.equal(circle[3], circle[4], 'each letter has a note of its own');
+    assert.match(page.$('schemes').textContent, /circle of fifths/i)
+});
+
+test('in Arranged the schemes bring chords that move, and Go back returns the old ones', async () => {
+    const page = openStudio({ url: '?lib=0&view=music' }), { run, $ } = page,
+        before = run("[val('prog'), val('scale'), map]");
+    await search(page);
+    const progs = run('schemes.list.map(s => s.prog)');
+    assert.ok(progs.every(p => p && p !== 'Drone'), progs.join());
+    assert.ok(new Set(progs).size >= 3, 'different chords to choose from: ' + progs.join());
+    assert.doesNotMatch($('schemes').textContent, /search again/i, 'the chords it brought are no outside change');
+    // What the table promises is what then plays.
+    run('(play = async () => {}, ACTIONS.scheme(1), 1)');
+    assert.equal(run("val('prog')"), progs[1]);
+    assert.equal(run('SS.forecast(forecastNotes()).score'), run('schemes.list[1].f.score'));
+    assert.ok($('schemes').textContent.includes(run("journeyChords(val('scale'), val('prog')).map(c => c.name)[0]")));
+    run("(ACTIONS.scheme('before'), 1)");
+    assert.deepEqual(run("[val('prog'), val('scale'), map]"), before);
+    run("($('density').value = 40, refresh(), 1)");
+    assert.match($('schemes').textContent, /search again/i)
+});
+
+test('a drone that was chosen stays, and outside Arranged the chords are left alone', async () => {
+    const drone = openStudio({ url: '?lib=0&view=music' });
+    drone.run("($('prog').value = 'Drone', refresh(), 1)");
+    await search(drone);
+    assert.equal(drone.run("schemes.list.every(s => s.prog === 'Drone')"), true);
+    const direct = openStudio({ url: '?lib=0&view=music&mode=Direct' }), chords = direct.run("val('prog')");
+    await search(direct);
+    assert.equal(direct.run("val('prog')"), chords)
 });

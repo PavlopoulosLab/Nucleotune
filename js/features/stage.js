@@ -1,23 +1,25 @@
 'use strict';
 // What the middle of the Studio shows, how wide the panel is, and the drawer with the piano. All of it is remembered in this browser.
 const FRAME = 'ss-frame',
-    STAGES = { showMoving: 'score', showSheet: 'sheet', showRows: 'rows', showStructure: 'structure', showMaps: 'maps', showWaves: 'waves' },
-    SCIENCE_STAGES = ['rows', 'structure', 'maps', 'waves'],
-    SCIENCE_ALONE = ['structure', 'maps'],
-    kept = { music: 'score', science: 'rows', piano: false, wide: false, slim: false };
+    STAGES = { showMoving: 'score', showSheet: 'sheet', showRows: 'rows', showStructure: 'structure', showMaps: 'maps', showWaves: 'waves', showPlots: 'plots' },
+    // What each tab can show in the middle. The first is where it starts. The musician has the letters under every picture.
+    VIEW_STAGES = { data: ['rows'], music: ['score', 'sheet', 'waves'], science: ['rows', 'structure', 'maps'], stats: ['plots'] },
+    SCIENCE_STAGES = VIEW_STAGES.science,
+    STATS_STAGES = VIEW_STAGES.stats,
+    MUSIC_STAGES = VIEW_STAGES.music,
+    kept = { data: 'rows', music: 'score', science: 'rows', stats: 'plots', piano: false, width: 0 };
 try {
     const before = JSON.parse(stored('localStorage', FRAME));
-    if (Object.values(STAGES).includes(before?.music) && !SCIENCE_ALONE.includes(before.music)) kept.music = before.music;
-    if (SCIENCE_STAGES.includes(before?.science)) kept.science = before.science;
-    for (const k of ['piano', 'wide', 'slim']) kept[k] = before?.[k] === true
+    for (const name of Object.keys(VIEW_STAGES)) if (VIEW_STAGES[name].includes(before?.[name])) kept[name] = before[name];
+    kept.piano = before?.piano === true;
+    if (Number.isFinite(before?.width)) kept.width = before.width
 } catch {}
 const keepFrame = () => storage('localStorage', s => s.setItem(FRAME, JSON.stringify(kept)));
 
 // The letters stay in sight under the score and the sheet music. The waves need the room for themselves.
 // Score and sheet music show the tune and not the data, so only the musician has them. The structure and the maps are for the scientist.
 function showStage(what) {
-    if (view === 'science' && !SCIENCE_STAGES.includes(what)) what = 'rows';
-    if (view === 'music' && SCIENCE_ALONE.includes(what)) what = 'score';
+    if (!VIEW_STAGES[view].includes(what)) what = VIEW_STAGES[view][0];
     kept[view] = what;
     // A comparison belongs to the waves, so its mix goes with them.
     if (document.body.dataset.show === 'waves' && what !== 'waves') endPair();
@@ -30,6 +32,7 @@ function showStage(what) {
     $('waves').hidden = what !== 'waves';
     $('structure').hidden = what !== 'structure';
     $('maps').hidden = what !== 'maps';
+    $('plots').hidden = what !== 'plots';
     $('score').hidden = what !== 'score';
     $('sheetView').hidden = what !== 'sheet';
     showWaves();
@@ -54,7 +57,8 @@ setView = function(name, showPanel) {
     setViewBeforeStage(name, showPanel);
     showStage(kept[view]);
     showPiano(kept.piano);
-    $('lookOpen').setAttribute('aria-label', name === 'music' ? 'Zoom' : 'Zoom and colors')
+    $('lookOpen').setAttribute('aria-label', name === 'science' ? 'Zoom and colors' : 'Zoom');
+    if (name === 'science') fetchLater()
 };
 
 $('lookOpen').onclick = () => {
@@ -68,30 +72,46 @@ function redraw() {
     drawScore();
     if (!$('p' + page).hidden) tab(page)
 }
-function widen(on) {
-    kept.wide = on;
-    document.body.classList.toggle('wide', on);
-    $('widen').setAttribute('aria-pressed', String(on))
+// The panel is as wide as its right edge was dragged, between 300 pixels and 60% of the window. 0 is the usual width.
+const panelLimits = () => [300, Math.max(300, Math.min(900, innerWidth * .6))];
+function panelWidth(px) {
+    const [low, high] = panelLimits();
+    kept.width = px ? Math.round(Math.min(high, Math.max(low, px))) : 0;
+    document.body.style.setProperty('--panel-w', kept.width ? kept.width + 'px' : null);
+    if (!kept.width) document.body.style.removeProperty('--panel-w');
+    $('panelEdge').setAttribute('aria-valuenow', String(Math.round($('panel').getBoundingClientRect().width || kept.width)))
 }
-$('widen').onclick = () => {
-    widen(!kept.wide);
+$('panelEdge').onpointerdown = e => {
+    const edge = $('panelEdge');
+    edge.setPointerCapture?.(e.pointerId);
+    edge.classList.add('dragging');
+    edge.onpointermove = m => {
+        panelWidth(m.clientX - $('panel').getBoundingClientRect().left);
+        window.onresize()
+    };
+    edge.onpointerup = edge.onpointercancel = () => {
+        edge.onpointermove = edge.onpointerup = edge.onpointercancel = null;
+        edge.classList.remove('dragging');
+        keepFrame();
+        redraw()
+    }
+};
+// The arrows widen and narrow it in steps, and a double click or Home gives back the usual width.
+$('panelEdge').onkeydown = e => {
+    const now = $('panel').getBoundingClientRect().width || 400,
+        to = { ArrowRight: now + 40, ArrowLeft: now - 40, Home: 0 }[e.key];
+    if (to === undefined) return;
+    e.preventDefault();
+    panelWidth(to);
     keepFrame();
     redraw()
 };
-widen(kept.wide);
-
-// The menu with its words, or with the icons only.
-function slim(on) {
-    kept.slim = on;
-    document.body.classList.toggle('slim', on);
-    $('slim').setAttribute('aria-expanded', String(!on))
-}
-$('slim').onclick = () => {
-    slim(!kept.slim);
+$('panelEdge').ondblclick = () => {
+    panelWidth(0);
     keepFrame();
     redraw()
 };
-slim(kept.slim);
+panelWidth(kept.width);
 
 function showPiano(on) {
     kept.piano = on;

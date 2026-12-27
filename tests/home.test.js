@@ -23,27 +23,27 @@ function themeFor(stored) {
     return { root, store, bar, toggle: () => clicks.forEach(f => f({ target: { closest: () => ({}) } })) }
 }
 
-test('the theme is dark until the visitor picks light, and the pick is kept', () => {
+test('the theme is light until the visitor picks dark, and the pick is kept', () => {
     const { root, store, toggle } = themeFor({});
-    assert.equal(root.dataset.theme, 'dark');
-    toggle();
     assert.equal(root.dataset.theme, 'light');
-    assert.equal(themeFor(store).root.dataset.theme, 'light');
     toggle();
-    assert.equal(root.dataset.theme, 'dark')
+    assert.equal(root.dataset.theme, 'dark');
+    assert.equal(themeFor(store).root.dataset.theme, 'dark');
+    toggle();
+    assert.equal(root.dataset.theme, 'light')
 });
 
-test('every page is dark before any script runs', () => {
-    for (const page of ['index.html', 'studio.html', 'explore.html', 'help.html']) assert.match(read(page), /<html lang="en" data-theme="dark">/)
+test('every page is light before any script runs', () => {
+    for (const page of ['index.html', 'studio.html', 'explore.html', 'help.html']) assert.match(read(page), /<html lang="en" data-theme="light">/)
 });
 
 test("a phone's browser bar takes the page background of each theme", () => {
     const css = read('css/theme.css'),
         [light, dark] = [...css.matchAll(/--bg: (#\w+);/g)].map(m => m[1]),
         { bar, toggle } = themeFor({});
-    assert.equal(bar.color, dark);
+    assert.equal(bar.color, light);
     toggle();
-    assert.equal(bar.color, light)
+    assert.equal(bar.color, dark)
 });
 
 test('a name becomes amino acids, and letters without one rest', () => {

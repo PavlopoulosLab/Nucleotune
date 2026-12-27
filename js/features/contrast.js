@@ -134,7 +134,7 @@ $('changeCsv').onclick = () => {
 const drawBeforeParts = draw;
 draw = function() {
     drawBeforeParts();
-    if (!parts.length || view !== 'science') return;
+    if (!parts.length || !bioView()) return;
     const g = $('overview').getContext('2d'),
         w = $('overview').clientWidth || 800;
     for (const p of parts.slice(1)) {
@@ -155,7 +155,7 @@ const LEAST_ROWS = 4,
 
 function fillSplit() {
     const enough = rows.length >= LEAST_ROWS;
-    $('splitFew').textContent = enough ? '' : 'This needs four rows or more. Try Sixteen globins from Browse library.';
+    $('splitFew').textContent = enough ? '' : 'This needs four rows or more. Try Sixteen globins, under Sequences in Examples.';
     $('splitWorks').hidden = !enough;
     if (!enough) return firstGroup = new Set;
     rowTree();

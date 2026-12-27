@@ -1,6 +1,9 @@
-/* What a word of the menu is for has a color of its own: in the menu and on its sections. */
-:root { --open: #00756a; --analyze: #1d5bb8; --shape: #a84e08; --save: #6a43c4; --notes: #a8326b; --panel: clamp(330px, 29vw, 440px); --rail: 92px; }
-:root[data-theme="dark"] { --open: #36d3c0; --analyze: #86b8ff; --shape: #ffab6b; --save: #b99bff; --notes: #ff9cc7; }
+/* What a group of sections is for has a color of its own. */
+:root { --open: #00756a; --analyze: #1d5bb8; --shape: #a84e08; --save: #6a43c4; --notes: #a8326b; --panel: clamp(330px, 29vw, 440px); }
+:root[data-tone="dark"] { --open: #36d3c0; --analyze: #86b8ff; --shape: #ffab6b; --save: #b99bff; --notes: #ff9cc7; }
+:root[data-theme="colorblind"] { --open: #0072b2; --analyze: #007a5a; --shape: #b34700; --save: #a8508a; --notes: #8a6100; }
+:root[data-theme="colorblind-dark"] { --open: #56b4e9; --analyze: #2ec4a0; --shape: #ff8a3d; --save: #e39bc6; --notes: #f0e442; }
+:root[data-theme="contrast"] { --open: #005047; --analyze: #0d3f8a; --shape: #7a3500; --save: #4b2a99; --notes: #7d1d4d; }
 [data-group=open] { --group: var(--open); }
 [data-group=analyze] { --group: var(--analyze); }
 [data-group=notes] { --group: var(--notes); }
@@ -9,10 +12,12 @@
 
 /* The Studio fills the window and does not scroll. The menu, what you look at and the play bar stay where they are, and the panel scrolls by itself. */
 body { font-size: 16px; line-height: 1.5; display: flex; flex-direction: column; height: 100dvh; overflow: clip; }
-main { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / var(--rail) minmax(0, 1fr) var(--panel); }
-body.wide { --panel: min(900px, 60vw); }
+main { flex: 1; min-height: 0; display: grid; grid-template: minmax(0, 1fr) / var(--panel) minmax(0, 1fr); }
+/* The panel is on the left, beside what you look at. */
+:is(#panel, #sideRail) { grid-area: 1 / 1; }
+#screen { grid-area: 1 / 2; }
+body { --panel: var(--panel-w, clamp(330px, 29vw, 440px)); }
 body.folded { --panel: 0px; }
-body.slim { --rail: 56px; }
 h1, h2, h3, h4, h5, h6, p { margin: 0; }
 h2 { font-size: 21px; }
 h4 { font-size: 17px; }
@@ -25,12 +30,19 @@ select { width: 100%; text-overflow: ellipsis; }
 
 .topbar { position: relative; z-index: 6; flex: none; display: flex; align-items: center; gap: 10px 18px; padding: 7px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 10px; color: var(--text); text-decoration: none; }
-.brand .logo { width: 78px; margin-block: -6px; }
+.brand .logo { width: 92px; margin-block: 2px; }
 .brand h1 { font-size: 27px; white-space: nowrap; }
 .views { display: flex; padding: 3px; gap: 3px; border: 1px solid var(--line); border-radius: 11px; }
 .views button::first-letter { text-transform: uppercase; }
 .views button { border: 0; background: none; font-weight: 650; padding: 6px 16px; }
 .views button[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); }
+/* Group names inside a tab with more than one group of sections. */
+/* Two groups of a tab sit side by side as tabs, with a line under them. */
+#groupTabs { display: flex; gap: 6px; padding: 10px 10px 0; border-bottom: 2px solid var(--line); }
+#groupTabs[hidden] { display: none; }
+#groupTabs button { flex: 1; margin-bottom: -2px; padding: 9px 12px; border: 1px solid var(--line); border-bottom: 2px solid var(--line); border-radius: 10px 10px 0 0; background: var(--raised); color: var(--muted); font-size: 16px; font-weight: 700; }
+#groupTabs button:hover { color: var(--text); }
+#groupTabs button[aria-selected=true] { border-color: var(--group); border-bottom: 2px solid var(--surface); background: color-mix(in srgb, var(--group) 16%, var(--surface)); color: var(--text); box-shadow: inset 0 4px 0 var(--group); }
 .tools { display: flex; gap: 6px; align-items: center; }
 #explorerLink { margin-left: auto; padding: 7px 14px; border: 1px solid var(--line); border-radius: 9px; background: var(--raised); color: var(--text); text-decoration: none; }
 #explorerLink:hover { border-color: var(--accent); }
@@ -53,18 +65,25 @@ details { overflow-x: auto; background: var(--surface); border: 1px solid var(--
 summary { font-weight: 650; }
 
 /* the menu */
-#rail { min-height: 0; display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--line); }
-nav#tabs { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; padding: 10px 6px; overflow-y: auto; }
-#slim { margin: 6px; padding: 6px 0; display: grid; place-items: center; border-color: transparent; background: none; color: var(--muted); }
-#slim:hover { background: var(--raised); color: var(--text); }
-#slim svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-.slim #slim svg { rotate: 180deg; }
 .folded #panel { display: none; }
-nav#tabs button { flex: none; display: grid; justify-items: center; gap: 4px; padding: 10px 2px; font-size: 14px; line-height: 1.2; background: none; border-color: transparent; color: var(--text); font-weight: 600; }
-nav#tabs button:hover { background: var(--raised); }
-nav#tabs button[aria-current] { border-color: var(--group); }
-nav#tabs button[aria-expanded=true] { background: color-mix(in srgb, var(--group) 20%, var(--surface)); border-color: var(--group); }
-nav#tabs svg { width: 24px; height: 24px; fill: none; stroke: var(--group); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+/* Once the panel is closed, a strip at the left edge brings it back. */
+#sideRail { display: none; }
+body.folded { --panel: 52px; }
+.folded #sideRail { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; border-right: 1px solid var(--line); background: var(--surface); overflow-y: auto; }
+#unfold { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; margin: 0 0 6px; padding: 0; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); }
+#unfold:hover { color: var(--accent); }
+#unfold svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#unfoldName { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#railList { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.railIcon { display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--group); }
+.railIcon:hover { background: var(--raised); }
+.railLine { width: 28px; margin: 6px 0; border: 0; border-top: 2px solid var(--line); }
+/* Line icons for the tabs, groups and sections. */
+.ico { flex: none; width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.railIcon .ico { width: 21px; height: 21px; }
+[data-view-button] .ico { width: 16px; height: 16px; margin-right: 6px; vertical-align: -3px; }
+#groupTabs .ico { margin-right: 7px; vertical-align: -3px; }
+.part > h3 > [aria-expanded] .ico { color: var(--group); }
 
 /* what you look at */
 #screen { min-width: 0; overflow: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 12px; padding: 14px 20px; }
@@ -78,7 +97,9 @@ nav#tabs svg { width: 24px; height: 24px; fill: none; stroke: var(--group); stro
 [data-show=sheet] #aligncard { max-height: 40%; }
 /* the waves: the channels scroll, and the mix under them stays */
 [data-show=waves] #waves { flex: 1 1 0; min-height: 260px; display: flex; flex-direction: column; gap: 8px; }
-:is([data-show=waves], [data-show=maps]) #screen > #aligncard, :is([data-show=waves], [data-show=maps]) :is(#lookOpen, #lookBox, #treeToggle) { display: none; }
+:is([data-show=maps], [data-show=plots]) #screen > #aligncard, :is([data-show=maps], [data-show=plots]) #lookBox { display: none; }
+/* They keep their room, so that the buttons beside them stay under the pointer. */
+:is([data-show=maps], [data-show=plots], [data-show=structure]) :is(#lookOpen, #treeToggle) { visibility: hidden; }
 #waves > * { flex: none; }
 #waves > :is(#waveRows, #wavePair) { flex: 1 1 0; min-height: 0; }
 #waveRows:not([hidden]) { position: relative; overflow-y: auto; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; background: var(--cv-bg); }
@@ -121,19 +142,27 @@ body:not([data-show=rows]) :is(#overview, #trackKey) { display: none; }
 #trackKey { font-size: 14px; margin: 6px 0 0; }
 /* on the whole window */
 .bigView main { grid-template-columns: minmax(0, 1fr); }
-.bigView :is(#rail, #panel), :is(.bigView[data-show=sheet], .bigView[data-show=structure]) #screen > #aligncard { display: none; }
+.bigView #panel, :is(.bigView[data-show=sheet], .bigView[data-show=structure]) #screen > #aligncard { display: none; }
 .bigView #sheetPaper { --fit: 1500px; }
 
 /* the panel: a heading for every section, one of them open */
-#panel { min-width: 0; display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--line); }
+#panel { position: relative; min-width: 0; display: flex; flex-direction: column; background: var(--surface); border-right: 1px solid var(--line); }
+/* The right edge of the panel sets its width. */
+#panelEdge { position: absolute; z-index: 4; right: -4px; top: 0; bottom: 0; width: 8px; cursor: col-resize; touch-action: none; }
+#panelEdge:is(:hover, :focus-visible, .dragging) { background: linear-gradient(90deg, transparent 3px, var(--accent) 3px 5px, transparent 5px); outline: none; }
 #paneHead { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
 #paneTitle { color: var(--group); }
-#widen svg { transition: rotate .15s; }
-.wide #widen svg { rotate: 180deg; }
 #panes { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; container: panel / inline-size; }
-.part { border-bottom: 1px solid var(--line); }
+/* Each section is a framed box. The open one takes the color of its group. */
+#panes { padding-bottom: 10px; }
+.part { margin: 0 10px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+/* The space above the first section is a block of its own, so that a heading that stays at the top is flush with the edge. */
+#panes::before { content: ""; display: block; height: 10px; }
+.part:has(> h3 > [aria-expanded=true]) { border-color: var(--group); box-shadow: inset 4px 0 0 var(--group); }
 .part.none { display: none; }
-.part > h3 { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; background: var(--surface); }
+/* The heading of an open section stays at the top while its body scrolls. Its background reaches up to the edge, so nothing shows above it. */
+.part > h3 { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 6px; padding: 4px 10px 4px 6px; border-radius: 9px 9px 0 0; background: var(--surface); }
+.part:has(> h3 > [aria-expanded=true]) > h3 { box-shadow: inset 4px 0 0 var(--group); }
 .part > h3 > [aria-expanded] { flex: 1; display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 0; background: none; text-align: left; font-size: 16px; font-weight: 650; }
 .part > h3 > [aria-expanded]::before { content: ""; flex: none; width: 8px; height: 8px; border: solid var(--group); border-width: 0 2.5px 2.5px 0; transform: rotate(-45deg); }
 .part > h3 > [aria-expanded=true]::before { transform: rotate(45deg) translate(-2px, -2px); }
@@ -143,8 +172,10 @@ body:not([data-show=rows]) :is(#overview, #trackKey) { display: none; }
 .part > div { padding: 2px 16px 10px; }
 .part h4 { color: var(--group); }
 #treeBox { margin-top: 18px; }
-#library, #importer { padding: 0; border: 0; }
-:is(#library, #importer):not([open]), :is(#library, #importer) > summary { display: none; }
+#sources button { flex: 1; padding-inline: 6px; }
+#input { width: 100%; }
+#shelves { gap: 6px; }
+#shelves button { padding: 5px 10px; font-size: 14px; }
 #p15 button[aria-expanded=true] { border-color: var(--accent); background: var(--accent-soft); }
 .toolset { padding: 10px 0; border-top: 1px solid var(--line); }
 .toolset:first-child { border-top: 0; }
@@ -170,6 +201,9 @@ b, output { color: var(--accent); }
 .choices { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .choices button { text-align: left; font-weight: 650; line-height: 1.35; padding: 10px; }
 .choices small { display: block; margin-top: 4px; font-weight: 400; }
+.badges { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.badges span { font-size: 13px; font-weight: 600; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); }
+.badges .has3d { border-color: var(--accent); color: var(--text); }
 
 textarea { width: 100%; font: 15px/1.6 var(--fixed); white-space: pre; resize: vertical; margin: 9px 0; }
 #msg { color: var(--orange); overflow-wrap: anywhere; }
@@ -183,7 +217,8 @@ canvas { display: block; width: 100%; touch-action: pan-y; border-radius: 6px; }
 #gridFoot[hidden], #measureKey[hidden] { display: none; }
 #overview, #spectrum { cursor: ew-resize; }
 #gram { background: #07111f; }
-#readout { justify-content: space-between; align-items: baseline; gap: 0 24px; margin-top: 4px; }
+/* The column and the cell under the pointer each keep their own line, so nothing moves when one of them changes. */
+#readout { display: block; margin-top: 4px; }
 .pair { display: inline-flex; align-items: center; gap: 10px; }
 #gridHead { position: sticky; top: 0; z-index: 1; background: var(--bg); border-radius: 0; cursor: crosshair; }
 #motif { width: 150px; font-family: var(--fixed); }
@@ -198,7 +233,8 @@ details.fold { margin: 10px 0 0; padding: 6px 0 0; border: 0; border-top: 1px so
 .fold > .row { margin: 6px 0; }
 #midiStatus:empty { display: none; }
 
-#info { min-height: 24px; font: 14px/1.6 var(--sans); color: var(--muted); overflow-wrap: anywhere; }
+/* Room for two lines, so that the alignment and its key stay still while the text changes during play. */
+#info { min-height: 3.2em; font: 14px/1.6 var(--sans); color: var(--muted); overflow-wrap: anywhere; }
 .scroll { overflow: auto; max-height: 430px; }
 table { border-collapse: collapse; white-space: nowrap; width: 100%; text-align: left; font-size: 15px; }
 th, td { padding: 6px 9px; border-bottom: 1px solid var(--line); }
@@ -259,7 +295,12 @@ td button { padding: 4px 8px; }
 .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin: 0 5px 0 12px; }
 
 /* what each view leaves out */
-body[data-view=science] :is(#desc, .music-only), body[data-view=music] :is(#soundNote, #info, .science-only) { display: none; }
+/* A section is in one tab only, and shows all of its parts there. */
+body:not([data-view=stats]) .stats-only { display: none; }
+/* Around the picture each tab shows only its own. */
+body:not([data-view=science]) #screen .science-only, body:not([data-view=music]) :is(#screen, #bar) .music-only { display: none; }
+/* Data shows the plain letters and the statistician the plots, so neither needs a switch between pictures. */
+body:is([data-view=data], [data-view=stats]) #stageButtons { display: none; }
 
 /* the notes, and the drawer with the piano */
 #piano { padding: 10px 16px; border-bottom: 1px solid var(--line); max-height: 45dvh; overflow: auto; }
@@ -316,6 +357,8 @@ body[data-view=science] :is(#desc, .music-only), body[data-view=music] :is(#soun
 
 #play { min-width: 96px; }
 #position { min-width: 90px; }
+/* The letter that plays keeps one width, so that the bar does not shift. */
+#now { min-width: 3ch; text-align: center; }
 
 #notice { position: fixed; bottom: calc(var(--bar, 75px) + 14px); left: 50%; transform: translateX(-50%); width: max-content; max-width: 92vw;
     background: var(--text); color: var(--bg); border-radius: 10px; padding: 11px 17px; z-index: 9; box-shadow: var(--shadow); }
@@ -373,27 +416,31 @@ body:has(#manual[open]) { overflow: hidden; }
     #used summary { padding-block: 14px; }
     td select, .fields select { min-width: 110px; }
 }
-/* the menu down to its icons. Its names are still read out. */
-@media (min-width: 861px) and (min-height: 501px) {
-    .slim nav#tabs span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .slim nav#tabs button { position: relative; }
+/* Five tabs take room: below this width the Explorer moves into the Menu. */
+@media (max-width: 1180px) {
+    #explorerLink { display: none; }
+    #menu .narrow { display: block; }
+    .views button { padding-inline: 11px; }
 }
-/* A phone or a narrow window: what you look at on top, the panel under it, and the menu at the bottom. */
+/* A phone or a narrow window: the tabs under the logo, what you look at on top and the panel under it. */
 @media (max-width: 860px) {
     .topbar { flex-wrap: wrap; gap: 6px 8px; padding: 6px 10px; }
-    .brand .logo { width: 60px; }
-    .brand h1, #explorerLink, .views .long { display: none; }
+    .brand .logo { width: 70px; }
+    .brand h1, #explorerLink { display: none; }
+    #tabs { order: 5; width: 100%; }
+    #tabs > * { flex: 1 1 auto; justify-content: center; padding-inline: 2px; font-size: 13px; }
     #menu .narrow { display: block; }
     .tools { margin-left: auto; }
     main { display: flex; flex-direction: column; }
     #screen { flex: 0 1 46%; padding: 8px 12px; gap: 6px; }
-    #panel { flex: 1 1 0; min-height: 0; border: 0; border-top: 1px solid var(--line); }
-    #rail { order: 3; flex: none; border: 0; border-top: 1px solid var(--line); }
-    #slim { display: none; }
-    nav#tabs { flex-direction: row; gap: 0; padding: 3px 4px; }
+    #panel { order: 2; flex: 1 1 0; min-height: 0; border: 0; border-top: 1px solid var(--line); }
+    #sideRail { order: 2; }
     :is(.folded, .bigView) #screen { flex: 1 1 0; }
-    nav#tabs button { flex: 1 1 0; min-width: 0; padding: 5px 1px; font-size: 13px; }
-    #widen, #paneHead { display: none; }
+    #paneHead, #panelEdge { display: none; }
+    .folded #sideRail { flex-direction: row; padding: 4px 8px; overflow-x: auto; border-right: 0; border-top: 1px solid var(--line); }
+    .folded #railList { flex-direction: row; }
+    .folded .railLine { width: 0; height: 28px; margin: 0 6px; border-top: 0; border-left: 2px solid var(--line); }
+    #unfold { margin: 0 6px 0 0; }
     #screenTop > div:first-child { flex-basis: 100%; }
     #screenTop > .push { margin-left: 0; width: 100%; }
     #screenTop .views { flex: 1; }
@@ -412,7 +459,7 @@ body:has(#manual[open]) { overflow: hidden; }
     [data-show=waves] #waves { min-height: 150px; gap: 5px; }
     .waveRow { grid-template-columns: 84px auto minmax(0, 1fr); gap: 6px; padding-left: 8px; }
     #waveNote { display: none; }
-    :is([data-show=waves], [data-show=structure], [data-show=maps]):not(.folded, .bigView) #screen { flex-basis: 62%; }
+    :is([data-show=waves], [data-show=structure], [data-show=maps], [data-show=plots]):not(.folded, .bigView) #screen { flex-basis: 62%; }
     #waves .views button { padding-block: 4px; }
     #wavePick:not([hidden]) { width: 100%; flex-wrap: nowrap; }
     #wavePick label { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; }
@@ -433,27 +480,22 @@ body:has(#manual[open]) { overflow: hidden; }
 /* The narrowest phones: everything in the top bar draws together, so that it stays on one line. */
 @media (max-width: 480px) {
     .topbar { gap: 6px; padding-inline: 8px; }
-    .brand .logo { width: 44px; margin-block: -3px; }
+    .brand .logo { width: 52px; margin-block: 2px; }
     .topbar .views { padding: 2px; gap: 0; }
     .topbar .views button { padding-inline: 7px; font-size: 14px; }
     .tools { gap: 4px; }
     .tools > button { padding-inline: 7px; }
 }
 @media (max-width: 355px) {
-    .brand .logo { width: 34px; }
+    .brand .logo { width: 40px; }
     .topbar .views button { padding-inline: 4px; font-size: 13px; }
     .tools > button { padding-inline: 5px; font-size: 14px; }
-    nav#tabs button { flex: 1 1 auto; }
 }
 /* Too low for things that stay put, such as a phone on its side or a page magnified four times: everything simply follows and the page scrolls. */
 @media (max-height: 500px) {
     body { height: auto; overflow: visible; }
     main { display: block; }
     #screen, #panes { overflow: visible; }
-    #rail { position: sticky; top: 0; z-index: 5; border-block: 1px solid var(--line); }
-    #slim { display: none; }
-    nav#tabs { flex-direction: row; }
-    nav#tabs button { flex: 1 1 0; min-width: 0; padding: 5px 1px; }
     .part { scroll-margin-top: 62px; }
     .part > h3 { position: static; }
     #bar { position: sticky; bottom: 0; }
@@ -485,6 +527,8 @@ body:has(#manual[open]) { overflow: hidden; }
 #findRow { margin-top: 16px; }
 #schemes table { margin-top: 10px; }
 #schemes:not(:empty) { overflow-x: auto; }
+#schemes :is(th, td) { white-space: normal; }
+#schemes td:first-child { min-width: 150px; }
 #schemes td:last-child { white-space: nowrap; text-align: right; }
 @container panel (max-width: 560px) {
     /* Room for the name, the score and the button. */
@@ -558,14 +602,9 @@ body:has(#manual[open]) { overflow: hidden; }
 .kitScale { margin: 14px 0; }
 .kitScale input { flex: 1; }
 .kitScale output { min-width: 5em; }
-#kitBody .row { margin: 12px 0; }
-#kitBox .grow { flex: 1; display: flex; align-items: center; gap: 10px; }
-#kitBox .grow input { flex: 1; }
-#kitBox textarea { white-space: pre-wrap; font-family: inherit; }
-#kitBox h2:focus { outline: none; }
 
 /* maps and the wrapped alignment */
-[data-show=maps] #maps { flex: 1 1 0; min-height: 320px; display: flex; flex-direction: column; gap: 8px; }
+[data-show=maps] #maps, [data-show=plots] #plots { flex: 1 1 0; min-height: 320px; display: flex; flex-direction: column; gap: 8px; }
 #maps > * { flex: none; margin: 0; }
 #maps > .scope { flex: 1 1 0; min-height: 200px; position: relative; }
 #mapCanvas { position: absolute; inset: 0; cursor: crosshair; background: var(--cv-bg); }
@@ -646,7 +685,7 @@ body:has(#manual[open]) { overflow: hidden; }
 @container panel (min-width: 620px) { #repeatSplit { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); } }
 
 /* Tour and video: small panels above the transport */
-#tour, #videoBar { position: fixed; z-index: 30; right: calc(var(--panel) + 16px); bottom: calc(var(--bar, 70px) + 14px); width: min(440px, calc(100vw - var(--panel) - 32px)); padding: 16px 18px; background: var(--surface); border: 1px solid var(--accent); border-radius: 14px; box-shadow: 0 12px 40px rgb(0 0 0 / .4); }
+#tour, #videoBar { position: fixed; z-index: 30; right: 16px; bottom: calc(var(--bar, 70px) + 14px); width: min(440px, calc(100vw - var(--panel) - 32px)); padding: 16px 18px; background: var(--surface); border: 1px solid var(--accent); border-radius: 14px; box-shadow: 0 12px 40px rgb(0 0 0 / .4); }
 #tour[hidden], #videoBar[hidden] { display: none; }
 #tour h2 { margin: 0; font-size: 18px; outline: none; }
 #tour p { margin: 10px 0 12px; font-size: 16px; line-height: 1.5; color: var(--text); }
@@ -700,7 +739,7 @@ body:has(#manual[open]) { overflow: hidden; }
 .track b { position: absolute; top: 1px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--accent); }
 /* Lower or narrower still, two bars would leave no room to read between them, so they scroll away as well. */
 @media (max-height: 500px) and (max-width: 500px), (max-height: 330px) {
-    #rail, #bar { position: static; }
+    #bar { position: static; }
     .part { scroll-margin-top: 0; }
     #notice, #engraving, #tour, #videoBar { bottom: 10px; }
 }
@@ -708,8 +747,8 @@ body:has(#manual[open]) { overflow: hidden; }
 /* structures and maps on a phone */
 @media (max-width: 860px) {
     /* The picture has the room to itself, and its controls stand in one line that scrolls sideways. */
-    [data-show=structure] #screen > #aligncard, [data-show=structure] :is(#lookOpen, #lookBox, #treeToggle) { display: none; }
-    [data-show=structure] #structure, [data-show=maps] #maps { min-height: 150px; }
+    [data-show=structure] #screen > #aligncard, [data-show=structure] #lookBox { display: none; }
+    [data-show=structure] #structure, [data-show=maps] #maps, [data-show=plots] #plots { min-height: 150px; }
     :is(#shapeStage, #maps) > .row { flex-wrap: nowrap; overflow-x: auto; }
     :is(#shapeStage, #maps) > .row > * { flex: none; }
     #shapeWhole { display: none; }
@@ -723,3 +762,40 @@ body:has(#manual[open]) { overflow: hidden; }
 @media (max-width: 350px) {
     #screenTop #treeToggle { display: none; }
 }
+
+/* The ⓘ after the first sentence of a long note. */
+.moreTip { margin-left: 4px; padding: 0 5px; border: 0; border-radius: 999px; background: none; color: var(--accent); font-size: 15px; line-height: 1.2; vertical-align: baseline; }
+.moreTip:hover, .moreTip[aria-expanded=true] { background: var(--raised); }
+
+/* The rows a plot is about, under it. */
+#plotAlign { flex: none; margin: 0; padding: 8px 12px; }
+#plotAlign summary { cursor: pointer; }
+.plotAlignBox { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px; max-height: 260px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; }
+#plotAlignNames div { height: 18px; line-height: 18px; font-size: 13px; white-space: nowrap; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; padding-top: 1px; }
+.plotAlignScroll { overflow-x: auto; }
+#plotAlignCanvas { display: block; }
+.plotFrame { flex: 1 1 0; min-height: 220px; overflow: hidden; }
+#plots { overflow-y: auto; }
+
+/* In the panel a label and its control share one line: the names in one column, every control starting at the same edge. */
+/* One label width for every row, in rem so that labels and the buttons under them (different text sizes) line up. */
+#panes { --lab: 8.5rem; }
+#panes :is(.row, .pair) > label:has(> select, > input:not([type=checkbox], [type=radio], [type=file])) { display: grid; grid-template-columns: var(--lab); grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); align-items: center; gap: 8px; flex: 1 1 100%; }
+#panes :is(.row, .pair) > label > select { width: 100%; min-width: min(13em, 100%); }
+#panes .pair { display: contents; }
+/* In such a row the controls without a label, and its short notes, start at the same edge as the rest. */
+#panes .row:has(> label > select, > label > input:not([type=checkbox], [type=radio], [type=file]), > .pair > label > select) > :is(button, select, .hint, .pair > button, .pair > select) { margin-left: calc(var(--lab) + 8px); }
+#panes .row:has(> .pair > label > select) > .pair > :is(button, select) { margin-left: calc(var(--lab) + 8px); }
+#panes #length { flex-basis: 100%; text-align: left; }
+#usedSave { margin: 4px 0 8px; }
+#plotAlignNames .sounding { color: var(--text); font-weight: 700; }
+#plotAlignNames .silent { color: var(--muted); }
+/* The window that lists what a database sent back. */
+#pickBox { width: min(760px, calc(100vw - 32px)); }
+#pickScroll { max-height: min(52vh, 460px); overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+#pickTable { width: 100%; border-collapse: collapse; }
+#pickTable th { position: sticky; top: 0; background: var(--raised); text-align: left; }
+#pickTable :is(th, td) { padding: 6px 10px; border-bottom: 1px solid var(--line); }
+#pickTable tr:has(input:checked) td { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+#pickActions { justify-content: flex-end; margin-top: 12px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

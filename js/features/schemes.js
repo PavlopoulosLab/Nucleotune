@@ -2,6 +2,8 @@
 // Finds the notes that score highest in the sound forecast, and recommends several schemes to choose from.
 const TUNED_PALETTES = 6,
     TRIAL_NOTES = 1500,
+    // Forecasts this close count as equal when the chords are chosen: 2 points out of 100.
+    SAME_SOUND = .02,
     SLICE_MS = 30;
 let searching = null,
     schemes = null;
@@ -9,7 +11,10 @@ let searching = null,
 // Letters choose the notes only in some listening modes.
 const lettersPlay = () => now().plain && now().letters;
 // Arranged moves notes to its chords, so there the pitch says nothing about how alike two amino acids are.
-const fitCounts = () => kind === 'Protein' && val('mode') !== 'Arranged';
+const fitCounts = () => kind === 'Protein' && val('mode') !== 'Arranged',
+    chordsPlay = () => val('mode') === 'Arranged';
+const pitchFit = m => SS.proteinFit(m, { shuffles: 0 })?.fit ?? null,
+    circleFit = m => SS.proteinFit(m, { shuffles: 0, circle: true })?.fit ?? null;
 const rating = f => f ? f.slope : null;
 // Palettes that are the same notes counted from another step, such as Dorian and Minor, sound alike.
 // Major and minor ones stay apart, because their chords differ.
@@ -23,11 +28,12 @@ const letterOrder = name => notesFor(SS.NOTE_ORDERS[kind][name], Object.keys(cou
 
 // Runs `f` with other notes, then puts everything back. `short` listens to the first part only, which is enough to compare.
 function withNotes(short, f) {
-    const before = { map, B, scale: val('scale') };
+    const before = { map, B, scale: val('scale'), prog: val('prog') };
     if (short) B = Math.min(B, A + clamp(Math.ceil(TRIAL_NOTES / Math.max(1, heardRows().length)), 24, 300) - 1);
     try {
-        return f((scale, m) => {
+        return f((scale, m, prog = before.prog) => {
             $('scale').value = scale;
+            $('prog').value = prog;
             map = m;
             prepare();
             return SS.forecast(forecastNotes())
@@ -35,8 +41,29 @@ function withNotes(short, f) {
     } finally {
         ({ map, B } = before);
         $('scale').value = before.scale;
+        $('prog').value = before.prog;
         prepare()
     }
+}
+
+// Chords for a scheme. A drone would win on smoothness alone, because nothing moves in it, so it is not offered,
+// but one that was chosen stays. Of the journeys that sound equally smooth, the one that moves most between neighbors
+// on the circle of fifths is taken, and one that no other scheme has comes first, so that there is a choice.
+function* findJourney(ask, s, taken) {
+    const now = val('prog');
+    if (!chordsPlay() || now === 'Drone') return now;
+    const list = [];
+    for (const { value: prog } of Array.from($('prog').options)) {
+        if (prog === 'Drone') continue;
+        const score = rating(ask.rate(s.scale, s.map, prog));
+        if (score !== null) list.push({ prog, score, close: SS.closeMoves(journeyChords(s.scale, prog).map(c => c.root)) ?? 0 });
+        yield
+    }
+    if (!list.length) return now;
+    const best = Math.max(...list.map(x => x.score)),
+        good = list.filter(x => x.score >= best - SAME_SOUND).sort((a, b) => taken.has(a.prog) - taken.has(b.prog) || b.close - a.close || b.score - a.score);
+    taken.add(good[0].prog);
+    return good[0].prog
 }
 
 // Every palette with every order of letters, then swaps between letters in the best palettes.
@@ -53,28 +80,36 @@ function* searchSchemes(ask) {
         }
     starts.sort((a, b) => b.score - a.score);
     const found = [],
+        taken = new Set(),
         // One scheme keeps the letters in the order of a property, so that its sound still has a meaning.
         plain = starts.find(s => s.order !== 'Alphabetical'),
         jobs = starts.filter((s, i) => starts.findIndex(x => family(x.scale) === family(s.scale)) === i).slice(0, TUNED_PALETTES);
-    // For proteins, one more is judged by the sound and by how close similar amino acids stay, in equal parts.
-    if (plain && fitCounts()) jobs.splice(1, 0, { ...plain, about: 'balance' });
+    // For proteins, two more are judged by the sound and by how close similar amino acids stay, in equal parts:
+    // close in pitch, and close on the circle of fifths. The second starts from the closest order, whatever its sound.
+    if (plain && fitCounts()) {
+        const start = SS.tuneMap(plain.map, circleFit);
+        let step = start.next();
+        while (!step.done) step = start.next();
+        jobs.splice(1, 0, { ...plain, about: 'balance' }, { ...plain, about: 'circle', map: step.value.map })
+    }
     for (const s of jobs) {
-        const fit = m => s.about ? SS.proteinFit(m, { shuffles: 0 })?.fit ?? 0 : 0,
+        const prog = yield* findJourney(ask, s, taken),
+            fit = m => (s.about === 'balance' ? pitchFit(m) : s.about === 'circle' ? circleFit(m) : 0) ?? 0,
             work = SS.tuneMap(s.map, m => {
-                const x = rating(ask.rate(s.scale, m));
+                const x = rating(ask.rate(s.scale, m, prog));
                 return x === null ? null : x + fit(m)
             });
         for (let step = work.next(); ; step = work.next()) {
             // Stopped early, the palettes that are left keep the notes they have.
             if (step.done || ask.enough) {
-                found.push({ ...s, map: step.value.map });
+                found.push({ ...s, prog, map: step.value.map });
                 break
             }
             yield
         }
-        if (s.about) ask.balanced = true
+        if (s.about === 'balance') ask.balanced = true
     }
-    return plain ? [...found, { ...plain, about: 'order' }] : found
+    return plain ? [...found, { ...plain, about: 'order', prog: yield* findJourney(ask, plain, taken) }] : found
 }
 
 const changedLetters = (m, scale, order) => {
@@ -86,8 +121,9 @@ const changedLetters = (m, scale, order) => {
 };
 // Everything the scores depend on, apart from the notes themselves.
 function schemeSetting() {
-    const { settings, map: _, view, marks, ...rest } = JSON.parse(snapshot().text);
-    for (const id of ['scale', 'mapBy', 'volume', 'tempo']) delete settings[id];
+    // `sounds` is what each view remembers of its settings. The ones in use are in `settings`.
+    const { settings, map: _, view, marks, sounds, ...rest } = JSON.parse(snapshot().text);
+    for (const id of ['scale', 'mapBy', 'prog', 'volume', 'tempo']) delete settings[id];
     return JSON.stringify([settings, rest])
 }
 
@@ -101,16 +137,16 @@ async function findNotes() {
     const job = searching = { enough: false, trials: 0, raw },
         start = performance.now(),
         work = searchSchemes(job),
-        old = { scale: val('scale'), order: val('mapBy'), map: { ...map } };
+        old = { scale: val('scale'), order: val('mapBy'), prog: val('prog'), map: { ...map } };
     showSchemes();
     let end;
     while (!end) {
         await new Promise(r => setTimeout(r));
         if (searching !== job) return;
         withNotes(true, forecast => {
-            job.rate = (scale, m) => {
+            job.rate = (scale, m, prog) => {
                 job.trials++;
-                return forecast(scale, m)
+                return forecast(scale, m, prog)
             };
             const until = performance.now() + SLICE_MS;
             while (!end && performance.now() < until) {
@@ -122,15 +158,18 @@ async function findNotes() {
     }
     const seen = new Set(),
         list = withNotes(false, forecast => {
-            old.f = forecast(old.scale, old.map);
-            return end.map(s => ({ ...s, f: forecast(s.scale, s.map) }))
+            old.f = forecast(old.scale, old.map, old.prog);
+            return end.map(s => ({ ...s, f: forecast(s.scale, s.map, s.prog) }))
         }).filter(s => {
             const id = JSON.stringify(Object.entries(s.map).sort());
             return s.f && !seen.has(id) && seen.add(id)
         });
     for (const s of list) {
         s.moved = changedLetters(s.map, s.scale, s.order);
-        s.fit = fitCounts() ? SS.proteinFit(s.map, { shuffles: 0 })?.fit ?? null : null
+    }
+    for (const s of [old, ...list]) {
+        s.fit = fitCounts() ? pitchFit(s.map) : null;
+        s.circle = fitCounts() ? circleFit(s.map) : null
     }
     // Schemes that score the same are ordered by how well they keep similar amino acids close.
     list.sort((a, b) => b.f.score - a.f.score || (b.fit ?? 0) - (a.fit ?? 0));
@@ -143,6 +182,7 @@ async function findNotes() {
 function putScheme(s) {
     putControl($('scale'), s.scale);
     putControl($('mapBy'), s.order);
+    putControl($('prog'), s.prog);
     remap();
     map = { ...s.map };
     renderMap();
@@ -158,11 +198,14 @@ ACTIONS.scheme = i => {
 };
 
 function schemeRow(s, i) {
-    const same = s.scale === val('scale') && Object.keys(s.map).every(x => s.map[x] === map[x]),
+    const same = s.scale === val('scale') && s.prog === val('prog') && Object.keys(s.map).every(x => s.map[x] === map[x]),
         cell = x => x === null ? '' : Math.round(x * 100),
-        about = i === 'before' ? 'Your notes before' : s.about === 'balance' ? 'Balance of smooth sound and similar amino acids close' : s.moved ? 'Notes tuned to these sequences' : 'Letters in order of ' + s.order.toLowerCase();
-    return ['<b>' + esc(s.scale) + '</b><br><small>' + esc(about) + '</small>', s.f ? '<b>' + s.f.score + '</b> ' + forecastWord(s.f.score) : 'Silent', cell(s.f?.levels.inKey ?? null), cell(s.f?.levels.harmony ?? null), cell(s.f?.levels.melody ?? null),
-        ...fitCounts() ? [s.fit == null ? '' : (Math.round(s.fit * 100) / 100 + 0).toFixed(2)] : [],
+        share = x => x == null ? '' : (Math.round(x * 100) / 100 + 0).toFixed(2),
+        // A chord that stays for several bars is named once.
+        chords = chordsPlay() ? journeyChords(s.scale, s.prog).map(c => c.name).filter((x, j, a) => x !== a[j - 1]).join(' ') : '',
+        about = i === 'before' ? 'Your notes before' : s.about === 'balance' ? 'Similar amino acids close in pitch, and smooth' : s.about === 'circle' ? 'Similar amino acids close on the circle of fifths, and smooth' : s.moved ? 'Notes tuned to these sequences' : 'Letters in order of ' + s.order.toLowerCase();
+    return ['<b>' + esc(s.scale) + '</b><br><small>' + esc(about) + (chords ? '<br>' + esc(s.prog + ': ' + chords) : '') + '</small>', s.f ? '<b>' + s.f.score + '</b> ' + forecastWord(s.f.score) : 'Silent', cell(s.f?.levels.inKey ?? null), cell(s.f?.levels.harmony ?? null), cell(s.f?.levels.melody ?? null),
+        ...fitCounts() ? [share(s.fit), share(s.circle)] : [],
         (same ? '<b>In use</b> ' : '') + '<button ' + act('scheme', i) + '>' + (i === 'before' ? 'Go back' : '▶︎ Hear it') + '</button>'
     ]
 }
@@ -172,7 +215,7 @@ function showSchemes() {
         off = !lettersPlay();
     button.disabled = off && !searching;
     button.textContent = searching ? '■ Stop and use the best so far' : 'Find the best notes';
-    $('findHint').textContent = off ? 'Not in this listening mode: its notes do not come from the letters.' : 'Tries thousands of ways to give the letters notes, uses the one with the highest forecast and recommends others.';
+    $('findHint').textContent = off ? 'Not in this listening mode: its notes do not come from the letters.' : 'Tries thousands of ways to give the letters notes, uses the one with the highest forecast and recommends others.' + (chordsPlay() ? ' Each comes with chords that suit it.' : '');
     if (searching) {
         $('schemes').innerHTML = '<p id="schemesNow" class="hint">Starting</p>';
         return
@@ -184,12 +227,11 @@ function showSchemes() {
     const { list, old, trials, seconds, setting } = schemes,
         best = list[0]?.f.score,
         from = old.f?.score ?? 0;
-    if (fitCounts()) old.fit ??= SS.proteinFit(old.map, { shuffles: 0 })?.fit ?? null;
     $('schemes').innerHTML = '<p role="status">' + trials.toLocaleString('en') + ' mappings tried in ' + Math.max(1, Math.round(seconds)) + ' s. ' +
         (best > from ? 'The forecast went <b>from ' + from + ' to ' + best + '</b>.' : 'Your notes already score as high as any of them, so they were kept.') +
         (schemeSetting() === setting ? '' : ' <b>Other settings have changed since, so these scores are out of date. Search again.</b>') + '</p>' +
-        table(['Scheme', 'Forecast', 'In key', 'Harmony', 'Melody', ...fitCounts() ? ['Similar letters close'] : [], ''], [...list.map(schemeRow), schemeRow(old, 'before')]) +
-        '<p class="hint">The forecast measures how smooth the notes are, not how beautiful. Every letter keeps a note of its own.' + (fitCounts() ? ' The last column shows how well similar amino acids stay close in pitch: 0 is chance and 1 is perfect. For reading data, prefer a high value there, such as the balanced scheme.' : '') + '</p>'
+        table(['Scheme', 'Forecast', 'In key', 'Harmony', 'Melody', ...fitCounts() ? ['Similar letters close in pitch', 'Close in harmony'] : [], ''], [...list.map(schemeRow), schemeRow(old, 'before')]) +
+        '<p class="hint">The forecast measures how smooth the notes are, not how beautiful. Every letter keeps a note of its own.' + (fitCounts() ? ' Two of the schemes keep similar amino acids close. Close in pitch suits one sequence, where you follow a line. Close in harmony suits rows played together: a mild change then tends to blend, while notes next to each other in pitch clash. With the panel wide, two columns show both for every scheme: 0 is chance and 1 is perfect.' : chordsPlay() && old.prog !== 'Drone' ? ' Each scheme brings its chords. Of those that sound equally smooth, it takes the ones that move most between neighbors on the circle of fifths.' : '') + '</p>'
 }
 $('findNotes').onclick = () => findNotes().catch(e => {
     searching = null;

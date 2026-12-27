@@ -11,33 +11,30 @@ const faithful = run => {
     assert.ok(run('events().every(e => e.p === map[rows[+e.src.slice(4) - 1].seq[e.i]] && Math.abs(e.at - e.i * timing().dt) < 1e-9)'))
 };
 
-test('both views open on the arranged music', () => {
-    for (const url of ['?lib=0', '?lib=0&view=science', '?lib=0&view=science&tab=9']) {
+test('Musician and Data play the arranged music, and the Bioscientist and the Statistician the data itself', () => {
+    for (const url of ['?lib=0', '?lib=0&view=data']) {
         const { run, $ } = openStudio({ url });
         assert.equal($('mode').value, 'Arranged', url);
         assert.ok(run(sources).includes('Harmony'), url)
     }
-    const { run, $ } = openStudio();
+    for (const url of ['?lib=0&view=science', '?lib=0&view=stats', '?lib=0&view=stats&tab=9']) {
+        const { run, $ } = openStudio({ url });
+        assert.equal($('mode').value, 'Direct', url);
+        faithful(run)
+    }
+    const { run } = openStudio();
     const before = run('events()');
-    run("setView('science')");
-    assert.equal($('mode').value, 'Arranged');
-    assert.deepEqual(run('events()'), before)
+    run("setView('data')");
+    assert.deepEqual(run('events()'), before, 'Data saves what the musician made')
 });
 
-test('choosing Direct in Science gives the data itself: no band, swing, rests or timing variation', () => {
+test('new data in the Bioscientist tab is still heard as it is, and its arrangement waits in Musician', () => {
     const { run, $ } = openStudio({ url: '?lib=0&view=science' });
-    const arranged = run('events()');
-    $('mode').value = 'Direct';
-    $('mode').onchange();
-    faithful(run);
     run('pick(1)');
-    assert.equal($('mode').value, 'Arranged', 'new data starts arranged');
-    run('pick(0)');
-    $('mode').value = 'Differences';
-    $('mode').onchange();
-    $('mode').value = 'Arranged';
-    $('mode').onchange();
-    assert.deepEqual(run('events()'), arranged, 'the arrangement comes back')
+    assert.equal($('mode').value, 'Direct');
+    faithful(run);
+    run("setView('music')");
+    assert.equal($('mode').value, 'Arranged')
 });
 
 test('a link can ask for Direct', () => {
@@ -72,7 +69,7 @@ test('Science keeps its own listening choice while the same data stays loaded', 
     run("setView('science')");
     assert.equal($('mode').value, 'V · Simultaneous rows');
     run("setView('music'); pick(2); setView('science')");
-    assert.equal($('mode').value, 'Arranged')
+    assert.equal($('mode').value, 'Direct')
 });
 
 test('choosing a research mapping from Music moves to Science and leaves the arrangement alone', () => {
@@ -90,10 +87,10 @@ test('choosing a research mapping from Music moves to Science and leaves the arr
 test('the page says what each listening mode is, and where to hear the data', () => {
     const { run, $ } = openStudio();
     run("setView('science')");
-    assert.match($('soundNote').textContent, /generated.*Direct/);
-    $('mode').value = 'Direct';
+    assert.match($('soundNote').textContent, /letter plays/i);
+    $('mode').value = 'Arranged';
     $('mode').onchange();
-    assert.match($('soundNote').textContent, /letter plays/i)
+    assert.match($('soundNote').textContent, /generated.*Direct/)
 });
 
 test('a share link reproduces the sound of the view it was made in', () => {
@@ -144,5 +141,5 @@ test('each section and card opens the help topic written for it', () => {
     const { run } = openStudio(),
         help = expr => run(`Array.from(${expr}.querySelectorAll('.helpTopic')).map(b => b.getAttribute('aria-label').slice(9))`);
     for (const [i, topic] of [[8, 'Research mappings I to V'], [22, 'Research mappings I to V'], [24, 'Find and replay regions'], [26, 'Exports and reproducibility'], [16, 'Overview, rows you hear and the tree']]) assert.deepEqual(help(`partOf(${i})`), [topic], topic);
-    assert.deepEqual(help("$('p25')"), ['Listening experiment', 'User study kit'])
+    assert.deepEqual(help("$('p25')"), ['Listening experiment'])
 });

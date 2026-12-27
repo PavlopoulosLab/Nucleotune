@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#081222">
+<meta name="theme-color" content="#f4f8fc">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://rest.uniprot.org https://www.ebi.ac.uk https://eutils.ncbi.nlm.nih.gov https://rest.ensembl.org https://files.rcsb.org https://alphafold.ebi.ac.uk; object-src 'none'; base-uri 'none'; form-action https://blast.ncbi.nlm.nih.gov">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Play DNA, RNA and protein alignments as music, and analyse them, in your browser.">
@@ -18,10 +18,12 @@
 <a class="skip" href="explore.html?from=studio">Using a screen reader? Open the Explorer, where every column is read as text</a>
 <header class="topbar">
   <a class="brand" href="index.html"><span class="logo"><img class="only-light" src="assets/logo-light.svg" alt=""><img class="only-dark" src="assets/logo-dark.svg" alt=""></span><h1>Nucleotune</h1></a>
-  <div class="views" role="group" aria-label="Studio view">
-    <button data-view-button="music" aria-pressed="true"><span class="long">I am a </span>musician</button>
-    <button data-view-button="science" aria-pressed="false"><span class="long">I am a BioMedical </span>Scientist</button>
-  </div>
+  <nav class="views" id="tabs" aria-label="Tabs">
+    <button data-view-button="data" aria-pressed="false">Data</button>
+    <button data-view-button="music" aria-pressed="true">Musician</button>
+    <button data-view-button="science" aria-pressed="false">Bioscientist</button>
+    <button data-view-button="stats" aria-pressed="false">Statistician</button>
+  </nav>
   <a id="explorerLink" href="explore.html?from=studio">Explorer</a>
   <div class="tools">
     <button id="undo" class="icon" aria-label="Undo" aria-keyshortcuts="Meta+Z Control+Z" title="Undo" disabled><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h8.5a4.5 4.5 0 0 1 0 9H8"/></svg></button>
@@ -29,23 +31,18 @@
     <button id="menuOpen" aria-expanded="false" aria-controls="menu">Menu</button>
     <div id="menu">
       <a class="narrow" href="explore.html?from=studio">Explorer</a>
-      <label class="file">Load session<input class="vh" type="file" id="restore" accept=".json,application/json"></label>
-      <button id="project">Save session</button>
-      <button id="share">Share settings</button>
-      <div id="keepRow"><label><input type="checkbox" id="keepWork"> Keep my work in this browser</label><p id="autosaveNote"></p></div>
       <button id="helpLaunch" aria-haspopup="dialog" aria-keyshortcuts="?">Help</button>
       <button id="explain">What is this?</button>
-      <div class="row"><button class="theme-toggle" data-theme-toggle aria-label="Switch color theme"></button><span>Dark or light</span></div>
+      <div class="row"><label>Colors <select data-theme-pick></select></label></div>
       <p class="hint">Audio and analysis run in your browser. <a href="help.html#privacy">Privacy</a> <a href="index.html#licence">MIT License</a></p>
     </div>
   </div>
 </header>
 <noscript><p style="padding:20px">The studio needs JavaScript to play and analyse sequences.</p></noscript>
 <main>
-<div id="rail"><nav id="tabs" aria-label="Menu"></nav><button id="slim" aria-expanded="true" aria-controls="tabs" aria-label="Names in the menu"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 5 7 10l5 5"/></svg></button></div>
 <section id="screen" aria-label="Score and alignment">
   <div class="row compact" id="screenTop"><div><h2 id="dataLabel"></h2><div class="row compact"><span id="alphabet" class="badge"></span><div class="stats" id="stats"></div></div></div>
-    <div class="row push"><div class="views" role="group" aria-label="What to show"><button id="showMoving" class="music-only" aria-pressed="true">Score</button><button id="showSheet" class="music-only" aria-pressed="false">Sheet music</button><button id="showRows" aria-pressed="false">Alignment</button><button id="showStructure" class="science-only" aria-pressed="false">Structure</button><button id="showMaps" class="science-only" aria-pressed="false">Maps</button><button id="showWaves" aria-pressed="false">Waves</button></div>
+    <div class="row push"><div class="views" id="stageButtons" role="group" aria-label="What to show"><button id="showMoving" class="music-only" aria-pressed="true">Score</button><button id="showSheet" class="music-only" aria-pressed="false">Sheet music</button><button id="showRows" class="science-only" aria-pressed="false">Alignment</button><button id="showStructure" class="science-only" aria-pressed="false">Structure</button><button id="showMaps" class="science-only" aria-pressed="false">Maps</button><button id="showWaves" class="music-only" aria-pressed="false">Waves</button><button id="showPlots" class="stats-only" aria-pressed="false">Plots</button></div>
     <button id="treeToggle" class="science-only" aria-pressed="false">Tree</button>
     <button id="lookOpen" class="icon" aria-label="Zoom and colors" aria-expanded="false" aria-controls="lookBox"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1.5 10S4.5 4.5 10 4.5 18.5 10 18.5 10 15.5 15.5 10 15.5 1.5 10 1.5 10Z"/><circle cx="10" cy="10" r="2.5"/></svg></button></div></div>
   <div id="lookBox" class="row compact" role="group" aria-label="Zoom and colors" hidden><label class="science-only">Layout <select id="layoutAs"><option>One line</option><option>Wrapped</option></select></label><label>Zoom <select id="zoom"><option>3</option><option>8</option><option>14</option><option selected>22</option><option>30</option><option>40</option></select></label><label class="science-only">Colors <select id="palette"></select></label><label class="science-only">Show colors <select id="shade"><option>Everywhere</option><option>Stronger where conserved</option><option>In 50% of rows or more</option><option>In 80% of rows or more</option><option>In every row</option></select></label><label class="science-only">Order rows <select id="rowOrder"><option>As loaded</option><option>Most like the reference</option><option>Name</option><option>Tree</option></select></label><label class="science-only">Overview <select id="overviewAs"><option>Consensus and entropy</option><option>Whole alignment</option></select></label><label class="science-only"><input id="logo" type="checkbox"> Sequence logo</label><label class="science-only" id="logoFixLabel" hidden><input id="logoFix" type="checkbox" checked> Correct it for few rows</label><label class="science-only" id="foldLabel" hidden><input id="foldOn" type="checkbox" checked> Helices and strands</label><label class="science-only"><input id="summary" type="checkbox" checked> Rows below</label><button id="enlarge" aria-pressed="false">Enlarge</button></div>
@@ -59,6 +56,7 @@
   </div>
   <div id="structure" role="group" aria-label="Structure" hidden><details id="shapeAdd" class="fold" open><summary>Add structures</summary><div id="shapeForm"></div></details><div id="shapeStage" hidden></div></div>
   <div id="maps" role="group" aria-label="Maps" hidden></div>
+  <div id="plots" class="stats-only" role="group" aria-label="Plots in three dimensions" hidden></div>
   <div id="waves" role="group" aria-label="Waves" hidden>
   <div class="row compact"><div class="views" role="group" aria-label="Waves to show"><button id="waveAll" aria-pressed="true">All channels</button><button id="waveTwo" aria-pressed="false">Compare two</button></div><div id="wavePick" class="row compact" hidden><label>A <select id="waveA"></select></label><label>B <select id="waveB"></select></label></div></div>
   <div id="waveRows"></div>
@@ -78,24 +76,29 @@
   </div>
 </section>
 <section id="panel" aria-labelledby="paneTitle">
-<header id="paneHead"><h2 id="paneTitle"></h2><button id="widen" class="icon push" aria-pressed="false" aria-label="Wider panel"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 5 2.5 10 7 15M2.5 10H17M17 4v12"/></svg></button><button id="foldPanel" class="icon" aria-label="Fold the panel away"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button></header>
+<header id="paneHead"><h2 id="paneTitle"></h2><button id="foldPanel" class="icon push" aria-expanded="true" aria-controls="panel" aria-label="Collapse the panel"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 5 7 10l5 5"/></svg></button></header><div id="panelEdge" role="separator" aria-orientation="vertical" aria-label="Panel width. Drag, or use the arrow keys" tabindex="0"></div>
+<div id="groupTabs" role="tablist" aria-label="Groups"></div>
 <div id="panes">
+<div id="p32"><p>A session keeps the sequences, the sound of every tab and the mixer in one file. A share link keeps the settings, for sequences anyone can load.</p><div class="row"><label class="file">Load session<input class="vh" type="file" id="restore" accept=".json,application/json"></label><button id="project">Save session</button><button id="share">Share settings</button></div><div id="keepRow"><label><input type="checkbox" id="keepWork"> Keep my work in this browser</label><p id="autosaveNote"></p></div></div>
 <div id="p15">
-  <div class="row"><button id="browse" aria-expanded="false" aria-controls="library">Browse library</button><button id="open" aria-expanded="false" aria-controls="importer">Import data</button><button id="byId">Look up by ID</button><button id="tourOpen">Take a tour</button><button id="blast" class="science-only">BLAST at NCBI</button></div>
-  <details id="library" name="source">
-    <summary>Browse library</summary>
-    <hr>
-    <h4>Test patterns</h4>
-    <p>Made-up sequences with a known pattern, for checking what each mode does.</p>
-    <div class="row compact"><select id="example" aria-label="Synthetic example"></select><button id="demo">Load example</button></div>
-  </details>
-  <details id="importer" name="source">
-    <summary>Import data</summary>
-  <p>Paste an alignment in FASTA, Clustal or Stockholm format, or one sequence per line. You can also drop a file anywhere on the page. Dots and dashes are gaps. Asterisks are silent stops. Short rows receive trailing gaps. This app does not align sequences.</p>
-  <div class="row compact"><label class="file">Choose alignment file<input class="vh" type="file" id="fasta"></label><label>Alphabet <select id="type"><option>Auto</option><option>DNA</option><option>RNA</option><option>Protein</option></select></label><button id="load" class="primary">Load alignment</button><button id="clear">Clear text</button></div>
-  <textarea id="input" rows="5" aria-label="Alignment text"></textarea>
-  <div id="msg" role="status"></div>
-  </details>
+  <div class="views" id="sources" role="group" aria-label="Where the sequences come from"><button id="browse" aria-pressed="true">Examples</button><button id="open" aria-pressed="false">Upload data</button><button id="byId" aria-pressed="false">From databases</button></div>
+  <div id="library">
+    <div id="shelves" class="row compact" role="group" aria-label="Kind of example"></div>
+    <div id="shelfTests" hidden><p>Made-up sequences with a known pattern, for checking what each mode does.</p>
+    <div class="row compact"><select id="example" aria-label="Test pattern"></select><button id="demo">Load example</button></div></div>
+    <div class="row compact"><button id="tourOpen">New here? Take a tour</button></div>
+  </div>
+  <div id="importer" hidden>
+    <h4>Open a file</h4>
+    <div class="row compact"><label class="file primary">Choose a file<input class="vh" type="file" id="fasta" multiple></label></div>
+    <p>An alignment, a structure (PDB or mmCIF), variants (VCF, CSV or TSV) or a saved session. You can also drop it anywhere on the page.</p>
+    <h4>Or paste sequences</h4>
+    <textarea id="input" rows="6" aria-label="Alignment text"></textarea>
+    <div class="row compact"><button id="load" class="primary">Load alignment</button><button id="clear">Clear text</button><label>Alphabet <select id="type"><option>Auto</option><option>DNA</option><option>RNA</option><option>Protein</option></select></label></div>
+    <div id="msg" role="status"></div>
+    <details><summary>What the text may look like</summary><p>FASTA, Clustal, Stockholm, or one sequence per line. The rows must be aligned already, since this app does not align sequences. Dots and dashes are gaps, and asterisks are silent stops. Short rows receive gaps at the end.</p></details>
+  </div>
+  <div id="lookup" hidden></div>
 </div>
 <div id="p29">
   <p>What you saved in the Explorer for this alignment. Each button plays that place here.</p>
@@ -181,7 +184,7 @@
   </details>
 </div>
 <p id="glideNote" role="status" hidden><b>A quick preview, not the music.</b> One tone, high where the rows you hear agree and low where they differ. For the music, press Play.</p>
-<details id="used" hidden><summary>Parameters in use <span id="usedNow"></span></summary><div id="usedScroll"><div id="usedBody"></div></div></details>
+<details id="used" hidden><summary>Parameters in use <span id="usedNow"></span></summary><div id="usedScroll"><div class="row compact" id="usedSave"><button id="usedCsv">Save as CSV</button><button id="usedJson">Save as JSON</button></div><div id="usedBody"></div></div></details>
 <div class="dock"><button class="primary" id="play">▶︎ Play</button><button id="stop">■ Stop</button><button id="glide" aria-describedby="glideNote">Preview (8 s)</button><span id="position" class="mono"></span><div id="track"><div id="trim" role="group" aria-label="Part to play"><div id="trimBox"></div><button id="trimStart" role="slider" aria-label="First column to play"></button><button id="trimEnd" role="slider" aria-label="Last column to play"></button><span id="trimNow" hidden></span></div><input type="range" min="1" id="seek" aria-label="Column"></div><button id="trimAll" hidden>Play all</button><span id="now" class="mono"></span><button id="pianoOpen" class="music-only" aria-expanded="false" aria-controls="piano">Piano</button><label><input id="loop" type="checkbox"> Loop</label><label class="vol">Volume <input type="range" id="volume" min="0" max="100" value="72"></label></div></div>
 <div id="engraving" role="group" aria-label="Saving the score" hidden><label for="engravingBar" id="engravingText"></label><progress id="engravingBar" value="0" max="1"></progress><button id="engravingStop">Cancel</button></div>
 <div id="videoBar" role="group" aria-label="Recording a video" hidden><label for="videoTime">Recording the video. Keep this tab in view.</label><progress id="videoTime" value="0" max="1"></progress><button id="videoStop">Stop and save</button></div>
@@ -208,13 +211,13 @@
 <script src="js/core/qr.js"></script>
 <script src="js/core/musicxml.js"></script>
 <script src="js/core/engrave.js"></script>
+<script src="js/core/circle.js"></script>
 <script src="js/core/forecast.js"></script>
 <script src="js/core/mapsearch.js"></script>
 <script src="js/core/sources.js"></script>
 <script src="js/core/mirna.js"></script>
 <script src="js/core/groups.js"></script>
 <script src="js/core/uncertain.js"></script>
-<script src="js/core/study.js"></script>
 <script src="js/core/structure.js"></script>
 <script src="js/core/walk.js"></script>
 <script src="js/core/solid.js"></script>
@@ -223,6 +226,7 @@
 <script src="js/core/frommusic.js"></script>
 <script src="js/core/tree.js"></script>
 <script src="js/core/stats.js"></script>
+<script src="js/core/multi.js"></script>
 <script src="js/core/noteedits.js"></script>
 <script src="js/core/zip.js"></script>
 <script src="js/core/melody.js"></script>
@@ -246,6 +250,7 @@
 <script src="js/data/library.js"></script>
 <script src="js/studio/library.js"></script>
 <script src="js/data/pairs.js"></script>
+<script src="js/features/picker.js"></script>
 <script src="js/studio/pairs.js"></script>
 <script src="js/studio/research.js"></script>
 <script src="js/data/manual.js"></script>
@@ -272,10 +277,10 @@
 <script src="js/features/parameters.js"></script>
 <script src="js/features/autosave.js"></script>
 <script src="js/features/undo.js"></script>
-<script src="js/features/study.js"></script>
 <script src="js/studio/manual.js"></script>
 <script src="js/features/sheet.js"></script>
 <script src="js/features/waves.js"></script>
+<script src="js/features/wavesave.js"></script>
 <script src="js/features/stage.js"></script>
 <script src="js/features/trim.js"></script>
 <script src="js/features/summary.js"></script>
@@ -293,11 +298,16 @@
 <script src="js/features/structure3d.js"></script>
 <script src="js/features/maps.js"></script>
 <script src="js/features/contrast.js"></script>
+<script src="js/features/plot3d.js"></script>
+<script src="js/features/statsview.js"></script>
+<script src="js/features/statalign.js"></script>
 <script src="js/features/blast.js"></script>
 <script src="js/data/tours.js"></script>
 <script src="js/features/tour.js"></script>
 <script src="js/features/boot.js"></script>
 <script src="js/features/fromexplore.js"></script>
+<script src="js/features/brief.js"></script>
+<script src="js/features/icons.js"></script>
 <script src="js/data/tips.js"></script>
 <script src="js/features/tips.js"></script>
 </body>

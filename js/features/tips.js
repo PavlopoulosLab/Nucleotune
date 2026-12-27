@@ -24,7 +24,7 @@
                 parts = value.split(' ');
             keys.push(kind + ' ' + value, kind + ' ' + parts[0], kind + ' ' + parts.at(-1))
         }
-        for (const [name, key] of [['data-palette', 'data palette'], ['data-split', 'data split'], ['data-theme-toggle', 'data themeToggle']])
+        for (const [name, key] of [['data-palette', 'data palette'], ['data-split', 'data split'], ['data-theme-toggle', 'data themeToggle'], ['data-theme-pick', 'data themePick']])
             if (e.getAttribute(name) !== null) keys.push(key);
         // A piano key holds a note too, and needs no words.
         if (e.tagName === 'SELECT' && e.getAttribute('data-note') !== null) keys.push('data note');

@@ -1,7 +1,7 @@
 'use strict';
 // What each control of the Explorer does. js/features/tips.js shows them.
 SS.TIPS = {
-    'data themeToggle': 'Changes between dark and light colors.',
+    'data themePick': 'Colors of the page: light, dark, high contrast, or safe for color blindness in light or dark.',
     explain: 'Point at anything, or tap it, to read what it does. Nothing you tap is changed.',
     example: 'Alignments to try: real ones, and a made-up one with gaps and variants. Choose one, then press Open example.',
     openExample: 'Opens the chosen example in place of the current alignment.',

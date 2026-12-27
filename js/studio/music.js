@@ -68,6 +68,22 @@ function prepare() {
         readings = null
     }
 }
+// The seven steps that chords are built on: those of the minor or of the major scale, whichever the palette is closer to.
+function chordSteps(palette) {
+    const sc = scales[palette];
+    return sc.includes(3) && !sc.includes(4) || palette === 'Blues' ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]
+}
+// The chords of a chord journey in the present key: [{ root, name }], the root from 0 to 11.
+function journeyChords(palette, journey) {
+    const di = chordSteps(palette),
+        key = names.indexOf(val('key')),
+        at = x => key + di[x % 7] + 12 * Math.floor(x / 7);
+    return Array.from(progressions[Array.from($('prog').options).findIndex(o => o.value === journey)], z => {
+        const y = +z - 1,
+            root = at(y) % 12;
+        return { root, name: names[root] + (at(y + 2) - at(y) === 3 ? 'm' : '') }
+    })
+}
 function makePlan() {
     bioCompute();
     if (kind === 'Protein' && BASE_MODES.includes(val('mode'))) $('mode').value = 'Direct';
@@ -79,7 +95,7 @@ function makePlan() {
         dt,
         n,
         d
-    } = timing(), beat = val('beat'), mode = val('mode'), arr = mode === 'Arranged', sc = scales[val('scale')], minor = sc.includes(3) && !sc.includes(4) || val('scale') === 'Blues', di = minor ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11], root = 48 + names.indexOf(val('key')), prog = progressions[$('prog').selectedIndex], len = B - A + 1, solo = rows.some(x => x.solo), seed = num('seed'), pattern = patterns[$('mask').selectedIndex] || val('custom').replace(/[^x!.]/gi, '').toLowerCase() || 'x', phrase = ticks * num('phrase'), swing = num('swing') / 200, hum = num('human') / 1000, density = num('density') / 100, gate = num('sustain') / 100, oct = 12 * num('oct'), form = val('form'), threshold = num('random') / 100, breath = num('breath'), drop = num('drop'), site = val('site'), lc = val('lcMode'), rare = num('rare'), common = num('common'), alone = bandAlone(), back = [0, 1, 2].map(j => [val('sound' + j), $('bandMute' + j).checked || alone && !$('bandSolo' + j).checked ? 0 : num('back' + j) / 100, num('bandPan' + j) / 100]), bell = num('accent') / 100, refStep = REF_EVERY[val('refTone')], refEvery = refStep < 0 ? ticks : refStep, use = CODON_USE[val('codonUse')];
+    } = timing(), beat = val('beat'), mode = val('mode'), arr = mode === 'Arranged', sc = scales[val('scale')], di = chordSteps(val('scale')), root = 48 + names.indexOf(val('key')), prog = progressions[$('prog').selectedIndex], len = B - A + 1, solo = rows.some(x => x.solo), seed = num('seed'), pattern = patterns[$('mask').selectedIndex] || val('custom').replace(/[^x!.]/gi, '').toLowerCase() || 'x', phrase = ticks * num('phrase'), swing = num('swing') / 200, hum = num('human') / 1000, density = num('density') / 100, gate = num('sustain') / 100, oct = 12 * num('oct'), form = val('form'), threshold = num('random') / 100, breath = num('breath'), drop = num('drop'), site = val('site'), lc = val('lcMode'), rare = num('rare'), common = num('common'), alone = bandAlone(), back = [0, 1, 2].map(j => [val('sound' + j), $('bandMute' + j).checked || alone && !$('bandSolo' + j).checked ? 0 : num('back' + j) / 100, num('bandPan' + j) / 100]), bell = num('accent') / 100, refStep = REF_EVERY[val('refTone')], refEvery = refStep < 0 ? ticks : refStep, use = CODON_USE[val('codonUse')];
     manual = val('stops').split(',').map(s => s.trim().split('-').map(Number)).filter(a => a[0] > 0);
     plan = [];
     let ct = 0;
@@ -274,10 +290,7 @@ function makePlan() {
     $('pattern').innerHTML = Array.from({
         length: Math.min(ticks, 32)
     }, (_, i) => '<button ' + act('beat', i) + ' class="' + (pattern[i % pattern.length] === '.' ? '' : 'sel') + '">' + (i + 1) + ' ' + pattern[i % pattern.length] + '</button>').join('');
-    $('musicHelp').textContent = mode === 'Arranged' ? 'Chord order · ' + [...prog].map(z => {
-        let y = +z - 1;
-        return names[degree(y) % 12] + (degree(y + 2) - degree(y) === 3 ? 'm' : '')
-    }).join('  →  ') + '. Click beat buttons under Rhythm and rests to insert rests.' : 'The band is off in this mode. Row notes follow the mapping rules in Help.';
+    $('musicHelp').textContent = mode === 'Arranged' ? 'Chord order · ' + journeyChords(val('scale'), val('prog')).map(c => c.name).join('  →  ') + '. Click beat buttons under Rhythm and rests to insert rests.' : 'The band is off in this mode. Row notes follow the mapping rules in Help.';
 }
 
 // Notes changed or added in the Note editor (js/core/noteedits.js), and what puts them into a new plan. Replaced, never changed.

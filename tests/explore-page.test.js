@@ -215,7 +215,7 @@ test('every control has a name, headings step by one, and ids are unique', () =>
     levels.reduce((a, b) => (assert.ok(b - a <= 1), b));
     for (const [, tag, attrs] of page.matchAll(/<(input|select|textarea)([^>]*)>/g)) {
         const id = /id="([^"]+)"/.exec(attrs)?.[1];
-        assert.ok(page.includes(`for="${id}"`) || new RegExp(`<label><input[^>]*id="${id}"`).test(page), tag + ' ' + id)
+        assert.ok(/aria-label="[^"]+"/.test(attrs) || page.includes(`for="${id}"`) || new RegExp(`<label><input[^>]*id="${id}"`).test(page), tag + ' ' + id)
     }
     assert.ok(run('Object.keys(KEYS).length') > 8)
 });

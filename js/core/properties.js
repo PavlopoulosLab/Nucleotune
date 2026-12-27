@@ -115,14 +115,15 @@
     // Do amino acids that replace each other in evolution sound alike? Rank correlation between distance
     // in sound and BLOSUM62, with a Mantel test: the letters are shuffled over the same sounds.
     // `tracks` holds one list of values per audible quality, each given equal weight.
-    SS.proteinFit = (map, { size = false, shuffles = 999 } = {}) => {
+    // With `circle` the distance is in steps on the circle of fifths (js/core/circle.js) instead of in pitch.
+    SS.proteinFit = (map, { size = false, shuffles = 999, circle = false } = {}) => {
         const letters = Array.from(AMINO).filter(x => map[x] >= 0),
             tracks = [spread(letters.map(x => map[x])), size && spread(letters.map(x => VOLUME[x]))].filter(Boolean),
             n = letters.length;
         if (n < 4 || !tracks.length) return null;
         const pairs = letters.flatMap((_, i) => letters.slice(0, i).map((_, j) => [i, j])),
             target = ranks(pairs.map(([i, j]) => -SS.blosum62(letters[i], letters[j]))),
-            distance = order => pairs.map(([i, j]) => Math.sqrt(tracks.reduce((s, t) => s + (t[order[i]] - t[order[j]]) ** 2, 0))),
+            distance = order => pairs.map(([i, j]) => circle ? SS.fifthsApart(map[letters[order[i]]], map[letters[order[j]]]) : Math.sqrt(tracks.reduce((s, t) => s + (t[order[i]] - t[order[j]]) ** 2, 0))),
             fitOf = order => correlation(ranks(distance(order)), target),
             order = letters.map((_, i) => i),
             fit = fitOf(order);

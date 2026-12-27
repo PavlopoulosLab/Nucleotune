@@ -31,6 +31,31 @@ test('a PDB file gives its chains, without water, hydrogens or second conformati
     assert.equal(chains[0].residues[0].atoms.length, 2)
 });
 
+// Files revised by the PDB list the items that changed, and those name atom_site columns long before the atoms begin.
+test('an mmCIF file whose revision history names atom_site columns still gives its atoms', () => {
+    const text = `data_TEST
+loop_
+_pdbx_audit_revision_item.ordinal
+_pdbx_audit_revision_item.item
+1 '_atom_site.B_iso_or_equiv'
+2 '_atom_site.Cartn_x'
+#
+loop_
+_atom_site.group_PDB
+_atom_site.auth_asym_id
+_atom_site.auth_seq_id
+_atom_site.label_comp_id
+_atom_site.label_atom_id
+_atom_site.type_symbol
+_atom_site.Cartn_x
+_atom_site.Cartn_y
+_atom_site.Cartn_z
+ATOM A 1 GLY CA C 1 2 3
+ATOM A 2 SER CA C 4 5 6
+#`;
+    assert.deepEqual(SS.readStructure(text).map(c => [c.id, c.seq]), [['A', 'GS']])
+});
+
 test('an mmCIF file gives the same chains, with quoted names and columns in any order', () => {
     const text = `data_TEST
 loop_

@@ -108,19 +108,19 @@ const PARAMETERS = [
 
 // A share link carries the sound of the view that is not in front too, as far as it differs from what that view starts with.
 function otherSound() {
-    const s = sounds[view === 'music' ? 'science' : 'music'];
+    const s = sounds[soundOf(view) === 'music' ? 'science' : 'music'];
     if (!s) return;
     const style = styles[styleNumber(s.style)][0],
         mode = s.mode ?? 'Arranged',
         usual = usualSound(mode, styleNumber(style)),
         own = Object.fromEntries(Object.entries(only(OWN_IDS, s)).map(([id, x]) => [id, TRAVEL[id]?.(String(x)) ?? x]).filter(([id, x]) => String(x) !== String(usual[id])));
-    return view === 'science' && mode === 'Arranged' && style === val('style') && !Object.keys(own).length ? undefined : { ...own, style, mode }
+    return soundOf(view) !== 'music' && mode === 'Arranged' && style === val('style') && !Object.keys(own).length ? undefined : { ...own, style, mode }
 }
 // Only what the page knows. Values that do not fit are left out when the view is opened.
 function safeOther(o) {
     const own = Object.entries(only(OWN_IDS, o)).filter(([id, x]) => ['string', 'number', 'boolean'].includes(typeof x) && (!PATTERNS[id] || PATTERNS[id].test(x)));
     // The research mappings belong to the scientist view.
-    return Object.fromEntries(own.filter(([id, x]) => id !== 'mode' || view === 'music' || !bioModes.includes(x)))
+    return Object.fromEntries(own.filter(([id, x]) => id !== 'mode' || soundOf(view) === 'music' || !bioModes.includes(x)))
 }
 const collectView = collectState;
 collectState = function() {
@@ -131,7 +131,7 @@ const applyView = applyState;
 applyState = function(state) {
     if (!applyView(state)) return false;
     // Older links from the musician view may name settings that only the scientist view shows, so they go there.
-    if (view === 'music') sounds.science = safeOther({ ...only(Object.keys(SCIENCE_REST), state.c), ...state.o });
+    if (soundOf(view) === 'music') sounds.science = safeOther({ ...only(Object.keys(SCIENCE_REST), state.c), ...state.o });
     else sounds.music = safeOther(state.o);
     clearHidden();
     return true
@@ -202,9 +202,23 @@ deskChanged = () => {
     if (!$('used').hidden) renderUsed()
 };
 const refreshThenList = refresh;
+// The list is there as soon as there is something to play, so the page does not move when play begins.
 refresh = function() {
     refreshThenList();
-    if (!$('used').hidden) renderUsed()
+    if (plan.length) showUsed()
+};
+// Every parameter in use, and those set but not used, as a table or for a script.
+function usedTable() {
+    const out = [];
+    for (const [group, entries] of Object.entries(usedParameters())) for (const [k, v] of Object.entries(entries)) out.push([group, k, String(v)]);
+    for (const p of unusedParameters()) out.push(['Set, but not used in this mode', p.label, String(valueOf(p))]);
+    return out
+}
+$('usedCsv').onclick = () => csv('nucleotune-parameters', ['Group', 'Parameter', 'Value'], usedTable());
+$('usedJson').onclick = () => {
+    const out = { sequences: label, mode: val('mode') };
+    for (const [group, k, v] of usedTable()) (out[group] ??= {})[k] = v;
+    download('nucleotune-parameters.json', JSON.stringify(out, null, 2), 'application/json')
 };
 // The panel sits in the bar at the bottom. The page keeps that much room free, so nothing is hidden behind it.
 if (globalThis.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--bar', $('bar').offsetHeight + 'px')).observe($('bar'));

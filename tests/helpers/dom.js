@@ -18,7 +18,11 @@ class Node {
         this.attrs = attrs;
         this.childNodes = [];
         this.parentElement = null;
-        this.style = {};
+        this.style = {
+            setProperty(k, v) { if (v === null || v === undefined || v === '') delete this[k]; else this[k] = String(v) },
+            getPropertyValue(k) { return this[k] ?? '' },
+            removeProperty(k) { delete this[k] }
+        };
         this.clientWidth = 800;
         this.listeners = {};
         this.open = 'open' in attrs;

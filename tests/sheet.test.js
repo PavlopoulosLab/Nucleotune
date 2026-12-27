@@ -173,7 +173,7 @@ test('the sheet can be a dark or a light page, follows the app at first, and pri
     const page = openStudio({ url: '?lib=7' }), { run, $, downloads } = page,
         picture = () => decodeURIComponent($('sheetPage').src.split(',').slice(1).join(',')),
         ground = () => /<rect width="100%" height="100%" fill="(#\w+)"/.exec(picture())[1].toLowerCase();
-    run("document.documentElement.dataset.theme = 'dark'; 1");
+    run("document.documentElement.dataset.theme = 'dark'; document.documentElement.dataset.tone = 'dark'; 1");
     $('showSheet').click();
     assert.equal(ground(), '#0f1d33');
     assert.doesNotMatch(picture(), /="#(04121f|4a5d7c|ffffff)"/i, 'no dark ink on a dark page');
@@ -183,7 +183,8 @@ test('the sheet can be a dark or a light page, follows the app at first, and pri
     assert.match(picture(), /="#04121f"/);
     $('sheetColor').value = 'Same as the app';
     $('sheetColor').onchange();
-    run("document.documentElement.dataset.theme = 'light'; document.dispatchEvent(new CustomEvent('themechange')); 1");
+    // A light theme other than Light, such as Colorblind safe, has light paper too.
+    run("document.documentElement.dataset.theme = 'colorblind'; document.documentElement.dataset.tone = 'light'; document.dispatchEvent(new CustomEvent('themechange')); 1");
     assert.equal(ground(), '#ffffff');
     $('sheetColor').value = 'Dark page';
     $('sheetColor').onchange();

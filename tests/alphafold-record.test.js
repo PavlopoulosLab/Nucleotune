@@ -82,6 +82,11 @@ const fetchText = async text => {
     page.give('reply', text);
     page.run(`globalThis.fetch = async () => { let sent = false; return { ok: true, body: { getReader: () => ({ read: async () => sent ? { done: true } : (sent = true, { done: false, value: new TextEncoder().encode(reply) }) }) } } }; $('db').selectedIndex = 0; $('accession').value = 'O53508'; $('fetchBtn').click(); 1`);
     for (let i = 0; i < 20; i++) await new Promise(r => setTimeout(r, 1));
+    // The record is shown before it is imported; import it.
+    if (page.run("$('pickBox').open")) {
+        page.run("($('pickActions').querySelectorAll('button')[1].click(), 1)");
+        for (let i = 0; i < 20; i++) await new Promise(r => setTimeout(r, 1))
+    }
     return page
 };
 

@@ -2,7 +2,7 @@ body { font-size: 16px; }
 .wrap { max-width: 1120px; margin: auto; padding: 0 24px; }
 .site-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 22px; padding-block: 8px; }
 .brand { display: flex; align-items: center; gap: 12px; color: var(--text); text-decoration: none; font: 700 28px var(--sans); }
-.brand .logo { width: 90px; }
+.brand .logo { width: 104px; }
 .site-head nav { display: flex; flex-wrap: wrap; gap: 18px; margin-left: auto; align-items: center; }
 .site-head nav a { color: var(--text); text-decoration: none; }
 .site-head nav a:hover { text-decoration: underline; }
@@ -95,3 +95,13 @@ main > section p { color: var(--muted); font-size: 17px; max-width: 60ch; margin
     .tracks span { grid-column: 1 / -1; }
     .help > nav { position: static; max-height: 260px; border-bottom: 1px solid var(--line); }
 }
+
+/* The big logo sways slowly, as if it were dancing, while notes and the letters of DNA drift up around it. */
+.hero .logo.dance { position: relative; --f1: var(--accent); --f2: #2a9d8f; --f3: #e09f3e; --f4: #7b5ea7; }
+.hero .logo.dance .sway { display: block; width: 100%; transform-origin: 50% 85%; animation: sway 6s ease-in-out infinite; }
+.hero .logo.dance .sway img { width: 100%; height: auto; }
+.floaters { position: absolute; inset: -12% -18%; overflow: hidden; pointer-events: none; }
+.floaters i { position: absolute; left: var(--x, 50%); bottom: -10%; font: 700 var(--s, 20px) var(--sans); font-style: normal; color: var(--c, var(--accent)); opacity: 0; animation: drift var(--t, 12s) linear var(--d, 0s) infinite; }
+@keyframes sway { 0%, 100% { transform: rotate(-3deg) translateY(0); } 25% { transform: rotate(0deg) translateY(-6px); } 50% { transform: rotate(3deg) translateY(0); } 75% { transform: rotate(0deg) translateY(-4px); } }
+@keyframes drift { 0% { transform: translate(0, 0) rotate(0deg); opacity: 0; } 12% { opacity: .75; } 50% { transform: translate(18px, -260px) rotate(12deg); } 85% { opacity: .55; } 100% { transform: translate(-12px, -520px) rotate(-10deg); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hero .logo.dance .sway, .floaters i { animation: none; } .floaters { display: none; } }

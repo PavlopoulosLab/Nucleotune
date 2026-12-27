@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openStudio } from './helpers/studio.js';
+import { FakeAudio } from './helpers/audio.js';
 import '../js/core/maps.js';
 
 const { SS } = globalThis;
@@ -66,7 +67,7 @@ test('Maps is for the scientist, and is remembered there', () => {
     assert.equal($('maps').hidden, true);
     run("(setView('science'), 1)");
     assert.equal($('maps').hidden, false);
-    assert.equal(run('SCIENCE_STAGES.length'), 4)
+    assert.deepEqual(run('SCIENCE_STAGES'), ['rows', 'structure', 'maps'])
 });
 
 test('each map says what it shows, and those that need structures say so', () => {
@@ -107,7 +108,8 @@ test('rows as points: near ones share more letters, and a click plays the row wi
 });
 
 test('a click on a map goes to that place, or compares those two rows', () => {
-    const { $, run } = open("$('showMaps').click()");
+    const page = open("$('showMaps').click()"), { $, run } = page;
+    page.give('AudioContext', FakeAudio);
     run("($('mapKind').value = 'Dot plot', $('mapKind').onchange(), 1)");
     const box = run('mapBox');
     $('mapCanvas').onclick({ target: $('mapCanvas'), clientX: box.x + box.w * 10.5 / 20, clientY: box.y + 5 });
@@ -115,7 +117,7 @@ test('a click on a map goes to that place, or compares those two rows', () => {
     run("($('mapKind').value = 'Similarity of rows', $('mapKind').onchange(), 1)");
     const b = run('mapBox');
     $('mapCanvas').onclick({ target: $('mapCanvas'), clientX: b.x + b.w * 2.5 / 3, clientY: b.y + b.h * .5 / 3 });
-    assert.deepEqual([run('comparing()'), $('cmpA').value, $('cmpB').value, run('document.body.dataset.show')], [true, '0', '2', 'waves'])
+    assert.deepEqual([run('comparing()'), $('cmpA').value, $('cmpB').value, run('document.body.dataset.show'), run('view')], [true, '0', '2', 'maps', 'science'])
 });
 
 test('the wrapped alignment has the whole length, and a click goes to its column', () => {

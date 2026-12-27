@@ -68,7 +68,7 @@ refresh = function() {
 // Ink, soft ink and paper of a dark page. The score itself stays as it is, so the PDF prints in black on white.
 const SHEET_COLOR = 'ss-sheet-page',
     NIGHT = { '#04121f': '#e6efff', '#4a5d7c': '#a7b9d8', '#ffffff': '#0f1d33' },
-    darkSheet = () => val('sheetColor') === 'Dark page' || val('sheetColor') === 'Same as the app' && document.documentElement.dataset.theme !== 'light',
+    darkSheet = () => val('sheetColor') === 'Dark page' || val('sheetColor') === 'Same as the app' && document.documentElement.dataset.tone === 'dark',
     inked = svg => darkSheet() ? svg.replace(/(fill|stroke)="(#[0-9a-f]{6})"/gi, (all, what, color) => what + '="' + (NIGHT[color.toLowerCase()] ?? color) + '"') : svg;
 {
     const kept = stored('localStorage', SHEET_COLOR);

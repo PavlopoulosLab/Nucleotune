@@ -62,7 +62,7 @@ function draw() {
             rect(o, teal, x, 23 - c.share * 20, 1, c.share * 20);
             rect(o, purple, x, 26, 1, hi * 5)
         }
-        if (view === 'music') continue;
+        if (!bioView()) continue;
         if (low) rect(o, amber, x, 48, 1, 4);
         if (snv) rect(o, pink, x, 0, 3, 47)
     }

@@ -56,18 +56,25 @@ test('the bundled copy is complete and readable', () => {
     SS.MIRBASE = was
 });
 
-const ask = async (page, text) => {
+// Looks up the names. When several are found a window lists them: what is ticked at first is imported,
+// unless the test wants the window left open.
+const ask = async (page, text, leaveOpen = false) => {
     page.run('SS.MIRBASE = ' + JSON.stringify(SMALL));
     page.$('db').value = 'miRBase · microRNA';
     page.$('accession').value = text;
-    await page.$('fetchBtn').onclick()
+    const done = page.$('fetchBtn').onclick();
+    for (let i = 0; i < 20; i++) await new Promise(r => setTimeout(r, 1));
+    if (leaveOpen) return;
+    if (page.run("$('pickBox').open")) page.run("($('pickActions').querySelectorAll('button')[1].click(), 1)");
+    await done
 };
 
 test('one press leads to the lookup by name', () => {
     const page = openStudio();
     page.$('byId').onclick();
-    assert.equal(page.$('library').open, true);
-    assert.equal(page.$('browse').getAttribute('aria-expanded'), 'true');
+    assert.equal(page.$('lookup').hidden, false);
+    assert.equal(page.$('library').hidden, true);
+    assert.equal(page.$('byId').getAttribute('aria-pressed'), 'true');
     assert.ok(page.run("$('accession') === document.activeElement"))
 });
 
@@ -90,10 +97,13 @@ test('several microRNAs line up at the 5 prime end, where the seed is', async ()
 test('when both arms fit, the visitor chooses one', async () => {
     const page = openStudio(),
         before = page.run('label');
-    await ask(page, 'hsa-let-7');
+    await ask(page, 'hsa-let-7', true);
     assert.equal(page.run('label'), before, 'nothing is loaded yet');
-    assert.match(page.$('remote').textContent, /5p arm \(2\).*3p arm \(1\)/);
-    page.run("mirnaArm('3p')");
+    // A window lists all three; the larger arm is ticked.
+    assert.equal(page.run("$('pickBox').open"), true);
+    assert.deepEqual(page.run("Array.from($('pickTable').querySelectorAll('tbody tr'), r => [r.querySelector('input').checked, r.children[4].textContent])"), [[true, '5p'], [false, '3p'], [true, '5p']]);
+    page.run("Array.from($('pickTable').querySelectorAll('input')).forEach(b => b.checked = b.closest('tr').children[4].textContent === '3p'); $('pickActions').querySelectorAll('button')[1].click(); 1");
+    for (let i = 0; i < 20; i++) await new Promise(r => setTimeout(r, 1));
     assert.deepEqual(page.run('rows.map(r => r.name)'), ['hsa-let-7a-3p MIMAT0004481'])
 });
 

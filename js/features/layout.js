@@ -1,38 +1,25 @@
 'use strict';
-// The frame of the Studio: the menu, which is the same in both views, and the panel with the sections of one of its words.
-$('tabs').replaceChildren(...MENU.map(([title, color, icon], k) => {
-    const b = document.createElement('button');
-    b.dataset.group = color;
-    b.innerHTML = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="' + icon + '"></path></svg>' + '<span>' + title + '</span>';
-    b.setAttribute('aria-controls', 'panel');
-    // A second press on the word that is open folds the panel away.
-    b.onclick = () => {
-        if (!folded && !roomForPanel() && k === menuOf(page)) return foldPanel(true);
-        tab(sectionUnder(k), true)
-    };
-    return b
-}));
-
+// The frame of the Studio: the tabs at the top, and on the left the panel with the sections of the tab in front.
 let folded = false;
-function markMenu() {
-    Array.from($('tabs').children).forEach((b, k) => {
-        const here = k === menuOf(page);
-        here ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current');
-        b.setAttribute('aria-expanded', String(here && !folded))
-    })
-}
-// Without the panel the score and the letters have its room. Every visit starts with the panel open.
+// Without the panel the picture has its room. Every visit starts with the panel open.
 function foldPanel(on) {
     if (!on) enlarge(false);
     if (folded === on) return;
     folded = on;
     document.body.classList.toggle('folded', on);
-    markMenu();
+    $('unfoldName').textContent = 'Open ' + VIEW_NAMES[view];
+    $('foldPanel').setAttribute('aria-expanded', String(!on));
     redraw()
 }
+// The way back: a strip at the left edge.
+document.querySelector('main').insertAdjacentHTML('beforeend', '<nav id="sideRail" aria-label="Sections"><button id="unfold" aria-controls="panel"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 5l5 5-5 5"/></svg><span id="unfoldName">Open the panel</span></button><div id="railList"></div></nav>');
+$('unfold').onclick = () => {
+    foldPanel(false);
+    if (fromKeyboard()) focusByKey($('foldPanel'))
+};
 $('foldPanel').onclick = () => {
     foldPanel(true);
-    if (fromKeyboard()) focusByKey($('tabs').children[menuOf(page)])
+    if (fromKeyboard()) focusByKey($('unfold'))
 };
 
 // Brings the open section to the top of the panel. Nothing else on the page moves.
@@ -50,9 +37,8 @@ tab = function(i, scroll) {
         $('helpLaunch').click()
     }
     showPlainTab(i, scroll);
-    const at = menuOf(i);
-    lastPanel[view][at] = i;
-    $('paneTitle').textContent = MENU[at][0];
-    $('panel').dataset.group = MENU[at][1];
-    markMenu()
+    lastPanel[view] = i;
+    $('paneTitle').textContent = VIEW_NAMES[view];
+    $('unfoldName').textContent = 'Open ' + VIEW_NAMES[view];
+    $('panel').dataset.group = MENU[menuOf(i)][1]
 };

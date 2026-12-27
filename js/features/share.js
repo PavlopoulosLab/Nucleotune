@@ -126,7 +126,7 @@ function applyState(state) {
     }
     if (state?.v !== 1 || !state.c) return false;
     state = { ...state, c: oneEcho(state.c) };
-    setView(state.view === 'science' ? 'science' : 'music', false);
+    setView(['science', 'stats'].includes(state.view) ? state.view : 'music', false);
     const s = state.s;
     let loaded = false;
     if (s?.t === 'demo' && within(s.i, demos)) loaded = (demo(s.i), true);

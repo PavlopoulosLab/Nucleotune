@@ -222,7 +222,7 @@ function drawLanes(g, from, to, x0, z, labels) {
 
 function drawKnown() {
     const data = knownColumns();
-    const shown = !!data && view === 'science';
+    const shown = !!data && bioView();
     $('knownLanes').hidden = $('knownNow').hidden = !shown;
     if (!shown) return;
     const height = usedLanes(data.entry).length * LANE + 4;

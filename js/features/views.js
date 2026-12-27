@@ -1,13 +1,11 @@
 'use strict';
-// Music and Science views share one loaded sequence and one transport.
+// The tabs share one loaded sequence and one transport.
 const LISTEN = 11;
-const VIEW_TABS = {
-    music: MENU.flatMap(m => m[3]).filter(i => !SCIENCE_ONLY.includes(i)),
-    science: MENU.flatMap(m => m[3]).filter(i => !MUSIC_ONLY.includes(i))
-};
-// The section that was last open under each word of the menu, by view.
-const lastPanel = { music: {}, science: {} },
-    sectionUnder = k => lastPanel[view][k] ?? MENU[k][3].find(i => VIEW_TABS[view].includes(i));
+const VIEW_TABS = Object.fromEntries(Object.entries(VIEW_GROUPS).map(([name, groups]) => [name, groups.flatMap(k => MENU[k][2])]));
+// The musician shapes the sound, and Data saves it. The scientist and the statistician hear the data itself, with nothing to set.
+const soundOf = name => ['music', 'data'].includes(name) ? 'music' : 'science';
+// The section that was last open in each tab.
+const lastPanel = {};
 let view = 'music';
 
 // Eighth notes in a bar of four, and what the echo and reverb of a mixer strip go by.
@@ -85,7 +83,7 @@ function putSound(sound) {
 
 const takeSound = (ids = OWN_IDS) => ({
     ...Object.fromEntries(ids.map(id => [id, id === 'bypass' ? $(id).checked : val(id)])),
-    mode: view === 'music' ? musicMode : val('mode')
+    mode: soundOf(view) === 'music' ? musicMode : val('mode')
 });
 
 const styleNumber = name => {
@@ -99,48 +97,47 @@ function enterSound(name) {
     const kept = sounds[name],
         i = styleNumber(kept?.style);
     // In two steps, so that a value a file got wrong leaves the usual one.
-    putSound(usualSound(kept?.mode ?? (name === 'music' ? 'Arranged' : val('mode')), i));
+    putSound(usualSound(kept?.mode ?? (name === 'music' ? 'Arranged' : 'Direct'), i));
     if (kept) putSound(kept);
     $('desc').textContent = styles[i][7]
 }
 // Files and links from before the musician view had values of its own may bring some that it cannot show.
 function clearHidden() {
-    if (view !== 'music' || !Object.entries(SCIENCE_REST).some(([id, rest]) => val(id) !== String(rest))) return;
+    if (soundOf(view) !== 'music' || !Object.entries(SCIENCE_REST).some(([id, rest]) => val(id) !== String(rest))) return;
     putSound(SCIENCE_REST);
     refresh()
 }
 
-// The modes that take no biology to understand. One that is in use already, from a link or a session, stays on the list.
-const EASY_MODES = ['Arranged', 'Direct', 'Consensus', 'Differences'];
-function offerModes() {
-    for (const o of $('mode').options) o.hidden = o.disabled = view === 'music' && !EASY_MODES.includes(o.value) && o.value !== val('mode')
-}
-
 function setView(name, showPanel = true) {
     const changed = view !== name;
-    if (changed) {
-        sounds[view] = takeSound();
-        enterSound(name)
+    if (soundOf(view) !== soundOf(name)) {
+        sounds[soundOf(view)] = takeSound();
+        enterSound(soundOf(name))
     }
     view = name;
     document.body.dataset.view = name;
     for (const b of document.querySelectorAll('[data-view-button]')) b.setAttribute('aria-pressed', String(b.dataset.viewButton === name));
-    tabButtons[LISTEN].textContent = name === 'music' ? 'Style and tempo' : 'Listening mode and tempo';
-    tabButtons[17].textContent = name === 'music' ? 'Range' : pages[17];
-    offerModes();
     if (!showPanel) showParts();
-    if (showPanel) tab(VIEW_TABS[name].includes(page) ? page : sectionUnder(menuOf(page)));
+    if (showPanel) tab(VIEW_TABS[name].includes(page) ? page : lastPanel[name] ?? VIEW_TABS[name][0]);
     if (cols.length) changed ? refresh() : draw()
 }
 
-// Opening a panel that belongs to the other view switches view first.
+// Opening a section of another tab brings that tab to the front first.
 const showTab = tab;
 tab = function(i, scroll) {
-    if (!VIEW_TABS[view].includes(i)) setView(VIEW_TABS.music.includes(i) ? 'music' : 'science', false);
+    if (!VIEW_TABS[view].includes(i)) setView(Object.keys(VIEW_TABS).find(v => VIEW_TABS[v].includes(i)) ?? view, false);
     showTab(i, scroll)
 };
 
-for (const b of document.querySelectorAll('[data-view-button]')) b.onclick = () => setView(b.dataset.viewButton);
+// On a phone the piano gives way to the panel of the tab that is chosen.
+for (const b of document.querySelectorAll('[data-view-button]')) b.onclick = () => {
+    roomForPanel();
+    foldPanel(false);
+    setView(b.dataset.viewButton);
+    // A tab opens with all its sections closed, so that everything it offers is in sight.
+    foldSections();
+    $('panes').scrollTop = 0
+};
 
 document.addEventListener('themechange', () => {
     paint();
@@ -151,13 +148,27 @@ document.addEventListener('themechange', () => {
     if (page === 8) lab()
 });
 
-// Loading an example arranges a band for both views. A comparison that a scientist starts is no band, and leaves the music alone.
+// Loading an example arranges a band for the musician. The other tabs keep hearing the data itself.
 const arrange = preset;
 preset = function(i) {
     arrange(i);
     arrangedSound = null;
-    if (view === 'music') musicMode = val('mode');
-    else if (val('mode') === 'Arranged') sounds.music = { ...sounds.music, ...only(MUSIC_IDS, presetValues(i)), style: styles[i][0] }
+    if (soundOf(view) === 'music') return void (musicMode = val('mode'));
+    // The band of a new example waits in Musician. A comparison is no band, and leaves the music alone.
+    // The scientist and the statistician go on hearing the data itself.
+    if (picking) sounds.music = { ...sounds.music, ...only(MUSIC_IDS, presetValues(i)), style: styles[i][0], mode: 'Arranged' };
+    putSound(usualSound('Direct', i));
+    refresh()
+};
+let picking = false;
+const pickInView = pick;
+pick = function(i) {
+    picking = true;
+    try {
+        pickInView(i)
+    } finally {
+        picking = false
+    }
 };
 
 // In Science, leaving Arranged also drops its rests, swing and timing variation, so that the data is heard as it is.
@@ -167,7 +178,7 @@ let arrangedSound = null,
 const chooseMode = $('mode').onchange;
 $('mode').onchange = () => {
     const mode = val('mode');
-    if (view === 'science' && bioID() < 0 && mode !== modeBefore) {
+    if (soundOf(view) !== 'music' && bioID() < 0 && mode !== modeBefore) {
         if (modeBefore === 'Arranged') {
             arrangedSound = { ...takeSound(Object.keys(PLAIN)), mode: 'Arranged' };
             putSound(PLAIN)
@@ -178,18 +189,18 @@ $('mode').onchange = () => {
 const loadRowsIntoView = load;
 load = function(src, title) {
     loadRowsIntoView(src, title);
-    if (view === 'music') sounds.science = arrangedSound = null;
+    if (soundOf(view) === 'music') sounds.science = arrangedSound = null;
     // Stops are columns of the alignment that was there before.
     else if (sounds.music) sounds.music = { ...sounds.music, stops: '' }
 };
 const openSharedSound = openProject;
 openProject = function(x) {
     openSharedSound(x);
-    const other = view === 'music' ? 'science' : 'music';
+    const other = soundOf(view) === 'music' ? 'science' : 'music';
     if (!x.sounds?.[other]) sounds[other] = null;
-    if (x.sounds?.[view]?.consLoud != null) return;
+    if (x.sounds?.[soundOf(view)]?.consLoud != null) return;
     // In older files both views shared most settings. Each goes to the view that shows it.
-    if (view === 'music') sounds.science = { ...only(Object.keys(SCIENCE_REST), x.settings), ...sounds.science };
+    if (soundOf(view) === 'music') sounds.science = { ...only(Object.keys(SCIENCE_REST), x.settings), ...sounds.science };
     else if (sounds.music) sounds.music = { ...only(MUSIC_IDS, x.settings), ...sounds.music };
     clearHidden()
 };
@@ -207,10 +218,9 @@ const MODE_NOTES = {
 $('desc').insertAdjacentHTML('afterend', '<p id="soundNote"></p>');
 const refreshSound = refresh;
 refresh = function() {
-    if (view === 'music' && bioID() < 0) musicMode = val('mode');
+    if (soundOf(view) === 'music' && bioID() < 0) musicMode = val('mode');
     refreshSound();
     modeBefore = val('mode');
-    offerModes();
     const altered = Object.keys(PLAIN).filter(id => !(id in PLAIN_PULSE)).some(id => id === 'bypass' ? !$(id).checked : val(id) !== String(PLAIN[id]));
     $('soundNote').textContent = (MODE_NOTES[val('mode')] ?? explanations[bioID()]) + (altered ? ' Rest, timing, filter or echo settings are on and change what you hear.' : '')
 };

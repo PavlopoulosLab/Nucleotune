@@ -22,20 +22,21 @@ const open = (url = '?lib=0', more = {}) => {
 };
 const mix = 'rows.map(({ mute, solo, pan }) => ({ mute, solo, pan }))';
 
-test('both views have a Waves button, and each finds its own choice again', () => {
+test('the musician has a Waves button and the scientist none, and the musician finds the waves again', () => {
     const page = open(), { run, $ } = page;
     $('showWaves').click();
     assert.equal(run('document.body.dataset.show'), 'waves');
     assert.deepEqual([$('waves').hidden, $('notes').hidden, page.pressed('showWaves'), page.pressed('showMoving')], [false, true, true, false]);
     run("(setView('science'), 1)");
     assert.deepEqual([run('document.body.dataset.show'), $('waves').hidden], ['rows', true]);
-    $('showWaves').click();
-    run("(setView('music'), $('showMoving').click(), setView('science'), 1)");
+    assert.equal(run("$('showWaves').classList.contains('music-only')"), true);
+    // Even when asked, as by an older saved choice, the scientist gets the alignment.
+    run("(showStage('waves'), 1)");
+    assert.equal(run('document.body.dataset.show'), 'rows');
+    run("(setView('music'), 1)");
     assert.equal(run('document.body.dataset.show'), 'waves');
     const later = openStudio({ url: '?lib=0&view=science', localStorage: page.localStorage });
-    assert.equal(later.run('document.body.dataset.show'), 'waves');
-    later.$('showRows').click();
-    assert.equal(later.$('waves').hidden, true)
+    assert.equal(later.run('document.body.dataset.show'), 'rows')
 });
 
 test('there is a wave for every sequence, the chords, the bass, the drums and the mix', () => {
@@ -103,7 +104,8 @@ test('a loud sound is drawn taller than a quiet one, and never out of its row', 
 });
 
 test('comparing two sequences puts one in each ear, and leaving brings the mix back', () => {
-    for (const view of ['music', 'science']) {
+    // Waves are for the musician; the musician's view is the one they open in.
+    for (const view of ['music']) {
         const { run, $ } = open('?lib=0&view=' + view);
         run('(rows[2].mute = true, rows[0].pan = 12, mixer(), refresh(), 1)');
         $('showWaves').click();
@@ -216,4 +218,22 @@ test('a button above the alignment shows and hides the tree', () => {
     run("(load('>x\\nACGT\\n>y\\nACGA'), 1)");
     assert.equal($('treeToggle').disabled, true);
     assert.match($('treeToggle').title, /three/)
+});
+
+test('the waves are saved as a table of loudness under the names beside them, and the spectrogram from the same menu', async () => {
+    const { $, run, downloads } = openStudio({ url: '?lib=0&view=music' });
+    $('showWaves').click();
+    $('waveFormat').value = 'Wave data as CSV';
+    $('waveSave').onclick();
+    assert.equal(downloads.length, 0, 'nothing before Play');
+    run("waveLog = [{ t: .5, at: 3, peaks: { master: .25, 0: .5 } }, { t: .6, at: -1, peaks: { master: .125, 0: 0 } }]; 1");
+    $('waveSave').onclick();
+    const table = String(downloads[0].text ?? downloads[0].parts?.join(""));
+    assert.match(table.split('\n')[0], new RegExp('"time_s","column","1 ' + run('rows[0].name').split(' ')[0] + '[^"]*","Mix"'));
+    assert.match(table.split('\n')[1], /"0\.500","4","0\.5000","0\.2500"/);
+    // The spectrogram is the one saved under Figures, in the format chosen here.
+    run("var asked = []; $('gramSave').onclick = () => asked.push(val('gramFormat')); 1");
+    $('waveFormat').value = 'Spectrogram as SVG';
+    $('waveSave').onclick();
+    assert.deepEqual(run('asked'), ['SVG'])
 });

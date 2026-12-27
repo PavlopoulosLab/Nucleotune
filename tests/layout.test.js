@@ -5,26 +5,37 @@ import { openStudio, read } from './helpers/studio.js';
 
 const inside = (run, box, id) => run(`(() => { for (let e = $('${id}'); e; e = e.parentElement) if (e.id === '${box}') return true; return false })()`);
 
-test('one source is open at a time, and its button closes it again', () => {
+test('one way in is in sight at a time, and there is always one', () => {
     const { run, $ } = openStudio();
-    const open = () => run("['library', 'importer'].filter(id => $(id).open)");
-    assert.deepEqual(open(), []);
-    $('browse').onclick();
-    assert.deepEqual(open(), ['library']);
-    $('open').onclick();
-    assert.deepEqual(open(), ['importer']);
-    assert.equal($('open').getAttribute('aria-expanded'), 'true');
-    assert.equal($('browse').getAttribute('aria-expanded'), 'false');
-    $('open').onclick();
-    assert.deepEqual(open(), [])
+    const open = () => run("['library', 'importer', 'lookup'].filter(id => !$(id).hidden)"),
+        pressed = () => run("['browse', 'open', 'byId'].filter(id => $(id).getAttribute('aria-pressed') === 'true')");
+    for (const [button, box] of [['browse', 'library'], ['open', 'importer'], ['byId', 'lookup'], ['byId', 'lookup'], ['browse', 'library']]) {
+        $(button).onclick();
+        assert.deepEqual([open(), pressed()], [[box], [button]])
+    }
 });
 
-test('an example leaves the library open, so that the next one is a press away', () => {
+test('one kind of example is in sight at a time, and loading one leaves it there', () => {
     const { run, $ } = openStudio();
-    $('browse').onclick();
-    run('(pick(1), 1)');
-    assert.equal($('library').open, true);
-    assert.equal($('browse').getAttribute('aria-expanded'), 'true')
+    const shown = () => run("SHELVES.map(s => s[1]).filter(id => !$(id).hidden)");
+    assert.deepEqual(shown(), ['alignments']);
+    run("(ACTIONS.shelf('singleRNA'), pick(1), 1)");
+    assert.deepEqual(shown(), ['singleRNA']);
+    assert.equal($('library').hidden, false)
+});
+
+test('one button opens every kind of file', async () => {
+    const page = openStudio({ url: '?lib=0' }),
+        { run, $ } = page,
+        choose = (name, text) => $('fasta').onchange.call({ files: [{ name, size: text.length, text: async () => text }], value: '' });
+    page.give('opened', []);
+    run('(openStructures = files => { opened.push(files[0].name) }, 1)');
+    await choose('mine.fasta', '>a\nACGT\n>b\nACGA');
+    assert.equal(run('rows.length'), 2);
+    await choose('calls.csv', 'column,ref,alt\n2,C,T');
+    assert.match(run("$('variants').value"), /2,C,T/);
+    await choose('1A3N.cif', 'data_');
+    assert.deepEqual(run('opened'), ['1A3N.cif'])
 });
 
 test('Help on the live score shows it, whatever stood in its place', () => {
@@ -51,36 +62,29 @@ test('what few people need is folded away at first, and stays open for those who
     assert.deepEqual(['alongBox', 'freqBox'].map(id => again(id).open), [true, false])
 });
 
-test('a menu word comes back to the section that was open in it', () => {
-    const { run } = openStudio({ url: '?lib=0&view=science' }),
-        open = title => run("(Array.from($('tabs').children).find(b => b.textContent === '" + title + "').click(), pages[page])");
-    assert.equal(open('Analyze'), 'Statistics');
-    run('(tab(9), 1)');
-    assert.equal(open('Sound'), 'Style and tempo');
-    assert.equal(open('Analyze'), 'Compare two sequences')
+test('a tab opens with all its sections closed, so that everything it offers is in sight', () => {
+    const { run } = openStudio({ url: '?lib=0&view=science' });
+    run('(tab(18), 1)');
+    run("($('tabs').querySelector('[data-view-button=data]').click(), 1)");
+    assert.equal(run('view'), 'data');
+    assert.deepEqual(run("pages.filter((_, i) => $('p' + i) && !$('p' + i).hidden)"), []);
+    assert.deepEqual(run("tabButtons.filter(b => b.getAttribute('aria-expanded') === 'true').length"), 0)
 });
 
-test('the menu word and the heading of the panel stay marked after a change of view', () => {
+test('the pressed tab and the title of the panel follow the section that is open', () => {
     const { run, $ } = openStudio(),
-        marked = () => [run("Array.from($('tabs').querySelectorAll('[aria-current]')).map(e => e.textContent)"), $('paneTitle').textContent];
+        marked = () => [run("Array.from($('tabs').querySelectorAll('[aria-pressed=true]')).map(e => e.textContent)"), $('paneTitle').textContent];
     run('(tab(3), 1)');
-    assert.deepEqual(marked(), [['Sound'], 'Sound']);
-    run("(setView('science'), 1)");
-    assert.deepEqual(marked(), [['Sound'], 'Sound']);
+    assert.deepEqual(marked(), [['Musician'], 'Musician']);
     run('(tab(9), 1)');
-    assert.deepEqual(marked(), [['Analyze'], 'Analyze'])
+    assert.deepEqual(marked(), [['Statistician'], 'Statistician']);
+    run('(tab(15), 1)');
+    assert.deepEqual(marked(), [['Data'], 'Data'])
 });
 
-test('a change of view keeps the menu word, also when the open section belongs to one view only', () => {
-    const { run } = openStudio({ url: '?lib=0&view=science&tab=9' });
-    run("(setView('music'), 1)");
-    assert.deepEqual([run("$('paneTitle').textContent"), run('pages[page]')], ['Analyze', 'Repeats and melody']);
-    run("(setView('science'), 1)");
-    assert.equal(run('pages[page]'), 'Repeats and melody')
-});
 
-test('a section that only one view has brings that view with it', () => {
-    for (const [from, i, to] of [['music', 9, 'science'], ['science', 14, 'music'], ['science', 1, 'science']]) {
+test('a section of another tab brings that tab with it', () => {
+    for (const [from, i, to] of [['music', 9, 'stats'], ['science', 14, 'music'], ['music', 15, 'data'], ['data', 10, 'science']]) {
         const { run, $ } = openStudio({ url: '?lib=0&view=' + from });
         run(`(tab(${i}), 1)`);
         assert.equal(run('view'), to);
@@ -89,25 +93,37 @@ test('a section that only one view has brings that view with it', () => {
     }
 });
 
-test('both views open on the listening mode, and a link can still open any other panel', () => {
-    for (const [url, shown] of [['', 'Style and tempo'], ['?lib=0&view=science', 'Style and tempo'], ['?lib=0&view=science&tab=9', 'Compare two sequences'], ['?tab=0', 'Key and harmony']]) {
+test('each tab opens on its first section, and a link can still open any other', () => {
+    for (const [url, shown] of [['', 'Style and tempo'], ['?lib=0&view=science', 'Variants'], ['?lib=0&view=data', 'Import'], ['?lib=0&view=stats&tab=9', 'Compare two sequences'], ['?tab=0', 'Key and harmony']]) {
         const { run } = openStudio({ url });
         assert.equal(run('pages[page]'), shown, url);
         assert.deepEqual(run("pages.filter((_, i) => $('p' + i) && !$('p' + i).hidden)"), [shown], url)
     }
 });
 
-test('quick start is two ways to compare, for the scientist view', () => {
+test('quick start is two ways to compare, beside the listening mode', () => {
     const { run } = openStudio();
-    assert.deepEqual(run("$('easy').querySelectorAll('button').map(b => b.textContent)"), ['Compare rows', 'Hear differences']);
-    assert.ok(run("$('easy').classList.contains('science-only')"))
+    assert.deepEqual(run("$('easy').querySelectorAll('button').map(b => b.textContent)"), ['Compare rows', 'Hear differences'])
 });
 
-test('every word of the menu has an icon and the color of its purpose', () => {
-    const { run } = openStudio();
-    for (const view of ['music', 'science']) {
-        assert.deepEqual(run("(setView('" + view + "'), $('tabs').querySelectorAll('button').filter(b => !b.querySelector('svg') || !b.dataset.group).map(b => b.textContent))"), []);
-    }
+test('a tab with two groups shows them as two tabs side by side, one at a time', () => {
+    const { run } = openStudio(),
+        shown = () => run("Array.from($('groupTabs').children).filter(b => !b.hidden).map(b => b.textContent + (b.getAttribute('aria-selected') === 'true' ? '*' : ''))"),
+        sections = () => run("$('panes').querySelectorAll('.part').filter(p => !p.hidden && !p.classList.contains('none')).map(p => p.querySelector('button').textContent)");
+    run("(setView('data'), 1)");
+    assert.deepEqual(shown(), ['Open*', 'Export']);
+    assert.deepEqual(sections(), ['Import', 'Rows you hear', 'Range and search']);
+    run("($('groupExport').click(), 1)");
+    assert.deepEqual(shown(), ['Open', 'Export*']);
+    assert.ok(sections().includes('Figures') && !sections().includes('Import'));
+    // A section of the other group brings its group to the front.
+    run('(tab(15), 1)');
+    assert.deepEqual(shown(), ['Open*', 'Export']);
+    run("(setView('music'), 1)");
+    assert.deepEqual(shown(), ['Sound*', 'Notes']);
+    run("(setView('science'), 1)");
+    assert.equal(run("$('groupTabs').hidden"), true);
+    assert.deepEqual(run("$('panes').querySelectorAll('.part').filter(p => !p.dataset.group).length"), 0)
 });
 
 test('Help opens the panel and the fold that hold its topic', () => {
@@ -134,8 +150,9 @@ test('no panel is left without a tab, and none is in two', () => {
     // Number 7 was the Guide. It is kept so that the numbers in links and saved work stay the same.
     const { run } = openStudio(),
         all = run('pages.length - 1');
-    for (const view of ['music', 'science']) assert.equal(run("new Set(VIEW_TABS." + view + ").size === VIEW_TABS." + view + ".length"), true, view);
-    assert.equal(run('new Set([...VIEW_TABS.music, ...VIEW_TABS.science]).size'), all)
+    for (const view of ['data', 'music', 'science', 'stats']) assert.equal(run("new Set(VIEW_TABS." + view + ").size === VIEW_TABS." + view + ".length"), true, view);
+    assert.equal(run('Object.values(VIEW_TABS).flat().length'), all);
+    assert.equal(run('new Set(Object.values(VIEW_TABS).flat()).size'), all)
 });
 
 test('codon settings are beside the listening mode, only while it reads codons', () => {
@@ -172,23 +189,21 @@ test('no two elements share an id', () => {
     assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [])
 });
 
-test('the file and help buttons sit in a menu that closes after use, but not after a tick in it', () => {
+test('help sits in a menu that closes after use, and sessions are in Data', () => {
     const studio = openStudio(),
         { $ } = studio,
         inside = $('menu').querySelectorAll('[id]').map(e => e.id);
-    for (const id of ['restore', 'project', 'share', 'helpLaunch']) assert.ok(inside.includes(id), id);
-    for (const id of ['undo', 'redo']) assert.ok(!inside.includes(id), id);
+    for (const id of ['helpLaunch', 'explain']) assert.ok(inside.includes(id), id);
+    for (const id of ['undo', 'redo', 'project', 'share', 'restore']) assert.ok(!inside.includes(id), id);
+    assert.equal(studio.run("VIEW_TABS.data.includes(32) && !!$('p32').querySelector('#project')"), true);
     $('menuOpen').click();
     assert.equal($('menuOpen').getAttribute('aria-expanded'), 'true');
     assert.ok($('menu').classList.contains('open'));
-    studio.run("document.dispatchEvent({ type: 'click', target: $('share') })");
+    studio.run("document.dispatchEvent({ type: 'click', target: $('explain') })");
     assert.equal($('menuOpen').getAttribute('aria-expanded'), 'false');
     $('menuOpen').click();
     studio.fire('keydown', { key: 'Escape', code: 'Escape', target: { tagName: 'BODY' }, preventDefault() {} });
-    assert.ok(!$('menu').classList.contains('open'));
-    $('menuOpen').click();
-    studio.run("document.dispatchEvent({ type: 'click', target: $('keepWork') })");
-    assert.ok($('menu').classList.contains('open'), 'its note is read there')
+    assert.ok(!$('menu').classList.contains('open'))
 });
 
 test('swiping the alignment moves along it, and stays inside the range', () => {
@@ -228,7 +243,7 @@ test('changing to the musician view leaves the other sources as they are', () =>
     const { run, $ } = openStudio({ url: '?lib=0&view=science' });
     $('browse').onclick();
     run("(setView('music'), 1)");
-    assert.equal($('library').open, true)
+    assert.equal($('library').hidden, false)
 });
 
 test('help on variants leads a musician to the scientist view, where they are', () => {
@@ -271,4 +286,13 @@ test('every color and size that a style asks for is defined, or has a value of i
         asked = Array.from((css + code).matchAll(/var\((--[a-z0-9-]+)\)/g), m => m[1]);
     assert.ok(asked.length > 50);
     assert.deepEqual([...new Set(asked.filter(x => !known.has(x)))], [])
+});
+
+test('a closed panel has a button at the edge that brings it back', () => {
+    const page = openStudio({ url: '?lib=0' });
+    page.$('foldPanel').click();
+    assert.equal(page.run("document.body.classList.contains('folded')"), true);
+    assert.equal(page.$('unfoldName').textContent, 'Open Musician');
+    page.$('unfold').click();
+    assert.equal(page.run("document.body.classList.contains('folded')"), false)
 });

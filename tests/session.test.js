@@ -142,10 +142,9 @@ test('settings listed as unused in a mode really do not change what plays', () =
     check("openPair(ensCache['ACTB DNA'], 1, 'x')", [...shared, 'Codons', 'Helix stability'])
 });
 
-test('playing shows the parameters in use, and later changes show there too', async () => {
+test('the parameters in use are there as soon as something can play, and later changes show there too', async () => {
     const studio = openStudio();
-    assert.equal(studio.$('used').hidden, true);
-    studio.run("(pick(0), setView('science'), $('mode').value = 'Direct', $('mode').onchange(), showUsed(), 1)");
+    studio.run("(pick(0), setView('science'), $('mode').value = 'Direct', $('mode').onchange(), 1)");
     assert.equal(studio.$('used').hidden, false);
     const text = studio.$('usedBody').textContent;
     for (const word of ['Alpha globins', 'Direct', 'Steel pan', 'Tempo', 'Notes']) assert.ok(text.includes(word), word);

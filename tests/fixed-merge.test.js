@@ -29,7 +29,7 @@ test('a column of unknown residues is neither loud nor scored', () => {
 });
 
 test('every sound path is ended with its waves', () => {
-    for (const file of ['js/features/tree.js', 'js/features/editor.js', 'js/features/study.js', 'js/studio/research.js'])
+    for (const file of ['js/features/tree.js', 'js/features/editor.js', 'js/studio/research.js'])
         assert.doesNotMatch(read(file), /vol\.disconnect/, file)
 });
 

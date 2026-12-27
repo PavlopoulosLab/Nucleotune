@@ -38,7 +38,7 @@
     --fixed: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
-:root[data-theme="dark"] {
+:root[data-tone="dark"] {
     color-scheme: dark;
     --bg: #081222;
     --surface: #0f1d33;
@@ -72,6 +72,60 @@
     --cv-snv: #ff719a;
 }
 
+/* High contrast: black on white, strong lines, darker colors. */
+:root[data-theme="contrast"] {
+    --bg: #ffffff;
+    --surface: #ffffff;
+    --raised: #eeeeee;
+    --line: #1a1a1a;
+    --text: #000000;
+    --muted: #1f1f1f;
+    --accent: #005047;
+    --accent-soft: #c9ece6;
+    --orange: #7a3500;
+    --danger: #8f0033;
+    --shadow: none;
+    --cv-bg: #ffffff;
+    --cv-grid: #4d4d4d;
+    --cv-text: #111111;
+    --cv-label: #000000;
+    --cv-cursor: #000000;
+    --cv-column: #00000033;
+    --cv-gap: #d9d9d9;
+    --cv-gaptext: #000000;
+    --cv-celltext: #000000;
+    --cv-mark: #000000;
+}
+/* Colorblind safe: the Okabe and Ito palette, told apart with the common kinds of color blindness. */
+:root[data-theme="colorblind"] {
+    --bg: #f5f7fa;
+    --accent: #0072b2;
+    --accent-soft: #d5e7f4;
+    --orange: #a14a00;
+    --orange-fill: #e69f00;
+    --danger: #a3401f;
+    /* The same hues, as dark as the paper needs and as light as dark letters on them need. */
+    --cv-a: #009d72;
+    --cv-c: #1c92d4;
+    --cv-g: #b87f00;
+    --cv-t: #c76d9f;
+    --cv-snv: #cb5a00;
+}
+:root[data-theme="colorblind-dark"] {
+    --bg: #0b1220;
+    --accent: #56b4e9;
+    --accent-ink: #04224a;
+    --accent-soft: #123247;
+    --orange: #f0b14d;
+    --orange-fill: #e69f00;
+    --danger: #ff8c5a;
+    --cv-a: #2ec4a0;
+    --cv-c: #7cc8f2;
+    --cv-g: #f0b14d;
+    --cv-t: #e39bc6;
+    --cv-snv: #ff8c5a;
+}
+
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.55 var(--sans); }
 a { color: var(--accent); }
@@ -99,11 +153,11 @@ input[type=checkbox] { accent-color: var(--accent); }
 .skip:focus { top: 12px; transform: none; }
 .logo { display: inline-flex; }
 .logo img { display: block; width: 100%; height: auto; }
-:root[data-theme="dark"] .only-light, :root:not([data-theme="dark"]) .only-dark { display: none; }
+:root[data-tone="dark"] .only-light, :root:not([data-tone="dark"]) .only-dark { display: none; }
 
 .theme-toggle { width: 38px; height: 36px; padding: 0; display: inline-grid; place-items: center; }
 .theme-toggle::before { content: "☾"; font-size: 17px; line-height: 1; }
-:root[data-theme="dark"] .theme-toggle::before { content: "☀"; }
+:root[data-tone="dark"] .theme-toggle::before { content: "☀"; }
 
 /* fingers need larger targets than a mouse, and iOS zooms into text smaller than 16px */
 .touch-only { display: none; }
@@ -132,3 +186,4 @@ input[type=checkbox] { accent-color: var(--accent); }
 #explainDone:focus-visible { outline-color: var(--bg); }
 #explainText { flex: 1; margin: 0; color: inherit; max-width: none; }
 .explained { outline: 3px solid var(--orange); outline-offset: 2px; }
+.theme-pick { max-width: 12em; }

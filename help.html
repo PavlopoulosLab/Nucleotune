@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#081222">
+<meta name="theme-color" content="#f4f8fc">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Tutorial, sample outputs, input formats and how to read results in Nucleotune.">
@@ -17,7 +17,7 @@
 <body>
 <header class="wrap site-head">
   <a class="brand" href="index.html"><span class="logo"><img class="only-light" src="assets/logo-light.svg" alt=""><img class="only-dark" src="assets/logo-dark.svg" alt=""></span>Nucleotune</a>
-  <nav aria-label="Site"><a href="explore.html">Explorer</a><a href="studio.html">Studio</a><a href="help.html">Help</a><a href="help.html#samples">Examples</a><button class="theme-toggle" data-theme-toggle aria-label="Switch color theme" title="Switch color theme"></button></nav>
+  <nav aria-label="Site"><a href="explore.html">Explorer</a><a href="studio.html">Studio</a><a href="help.html">Help</a><a href="help.html#samples">Examples</a><select class="theme-pick" data-theme-pick aria-label="Color theme"></select></nav>
 </header>
 <div class="wrap help">
 <nav aria-label="Help contents">
@@ -34,9 +34,9 @@
   <h2>Tutorial: your first five minutes</h2>
   <ol>
     <li>Open <a href="studio.html?lib=0">the alpha globin example</a> and press Play. A window shows how smooth it will sound. Press Play now, and the cursor moves across the alignment, one column at a time.</li>
-    <li>Choose <b>I am a musician</b>, then pick another style, or mute rows in Mixer, under Sound.</li>
+    <li>Choose <b>I am a Musician</b>, then pick another style, or mute rows in Mixer, under Sound.</li>
     <li>Switch to <b>I am a BioMedical Scientist</b>. Under Analyze, open Compare two sequences and press Only the differences.</li>
-    <li>Press Import data and paste your own aligned FASTA.</li>
+    <li>Under Sequences, press My data and paste your own aligned FASTA, or choose a file.</li>
     <li>Open Export. Both views save a WAV and a video. The musician view adds MIDI and sheet music, and the scientist view adds tables, print-ready figures and a spectrogram. Save session, under Menu, keeps everything in one file.</li>
   </ol>
 </section>
@@ -60,7 +60,6 @@
       <tr><td>Direct, Consensus, Differences, Entropy and research mappings</td><td>For inspection. The pitch follows a stated rule. Turn off random rests and filters before drawing conclusions.</td></tr>
       <tr><td>Rough tone</td><td>The letter could stand for more than one residue, such as X or N. The rougher, the more it could be.</td></tr>
       <tr><td>Listening experiment</td><td>A pilot exercise with six trials. It is not evidence that listening is as accurate as looking.</td></tr>
-      <tr><td>User study kit</td><td>Scores and workload from the people you recruit. The summary table is descriptive and tests nothing.</td></tr>
     </tbody>
   </table>
   <p>Sonification helps you notice patterns. Confirm anything you find with an established analysis method.</p>

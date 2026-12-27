@@ -58,28 +58,31 @@ The bundled examples work without an internet connection. Fetching records and B
 
 ## Find your way in the Studio
 
-The Studio asks who you are, **I am a musician** or **I am a BioMedical Scientist**, and keeps the same frame for both:
+The Studio has four tabs at the top, and each tab holds only its own tools, so nothing appears in two places:
 
-- **In the middle** is what you look at, and it stays there: the alignment, plain for musicians and with everything known about it for scientists. Both views also have the **Waves**, one for every channel. Scientists also have the **Structure** and the **Maps**. Musicians also have the moving **Score**, where they start, and the **Sheet music**
-- **On the left** is one menu of five words, in the same order in both views. On a phone it is at the bottom
-- **On the right** is a panel with the sections of the word you chose, one open at a time. The arrow at its top makes it wider
-- **Everything folds.** Press the open menu word again to close the panel, or a section heading to close the section. The small arrow under the menu leaves only its icons
-- **At the bottom** is the play bar: Play, Stop, an 8-second preview, the position with a box to pull around the part you want to hear, for musicians a piano that opens above it, Loop and Volume
-- **Menu**, at the top, has sessions, sharing, Help and the light theme
+- **Data** brings sequences in and takes work out: examples, your files, public databases, exports, sessions and sharing
+- **Musician** shapes the sound: style, tempo, harmony, rhythm, the mixer, effects and the notes. It shows the moving **Score**, the **Sheet music** and the **Waves**
+- **Bioscientist** reads the biology: variants, conservation, annotations, structures and molecular properties. It shows the **Alignment**, the **Structure** and the **Maps**
+- **Statistician** tests and compares rows. It shows the **Plots**, with the alignment of the rows you compare and the part you hear under them
 
-| Menu | Sections |
-| --- | --- |
-| **Sequences** | Open sequences (library, your own data, lookup by ID or microRNA name, tours, BLAST), Rows you hear, Range and search ⁴, Conserved stretches and tree ², Variants ² |
-| **Sound** | Style and tempo ³, Key and harmony ¹, Rhythm and rests ¹, Mixer, Effects ¹ |
-| **Notes** | Find the best notes, Note map, Note editor ¹, From a tune to a sequence ¹, Letter groups ², Which notes sound ² |
-| **Analyze** | Statistics ², Repeats and melody, Compare two sequences ², Protein annotations ², Protein structures ², Find regions ², Molecular properties ², Listening studies ² |
-| **Export** | Sound and video, Sheet music and MIDI ¹, Figures ², Tables and sequences ² |
+- **On the left** is the panel of the chosen tab. Its sections are framed and start folded, so you see everything a tab offers. Where a tab has two groups, such as Open and Export, they sit side by side as two tabs of their own. The arrow at the top folds the panel to a strip of icons, one per section
+- **In the middle** is what you look at, and it stays there
+- **At the bottom** is the play bar: Play, Stop, an 8-second preview, the position with a box to pull around the part you want to hear, Loop and Volume
+- **Menu**, at the top, has Help and the colors: Light, Dark, High contrast, and Colorblind safe in light or dark
+- **From a database**, what comes back is shown in a window first: tick the records or species to import
 
-¹ musician view only, ² scientist view only, ³ called Listening mode and tempo in the scientist view, which has no styles, ⁴ called Range in the musician view, which has no search. Places saved in the Explorer appear under Sequences as Findings from the Explorer.
+| Group | Tab | Sections |
+| --- | --- | --- |
+| **Open** | Data | Import, Findings from the Explorer, Rows you hear, Range and search |
+| **Export** | Data | Sound and video, Sheet music and MIDI, Figures, Tables and sequences, Sessions and sharing |
+| **Sound** | Musician | Style and tempo, Key and harmony, Rhythm and rests, Mixer, Effects |
+| **Notes** | Musician | Find the best notes, Note map, Note editor, Letter groups, Which notes sound, From a tune to a sequence |
+| **Biology** | Bioscientist | Variants, Conserved stretches and tree, Protein annotations, Protein structures, Molecular properties, Find regions, Repeats and melody |
+| **Tests and comparisons** | Statistician | Statistics, Two or three rows, Many rows, Compare two sequences, Listening studies |
 
 ## Features
 
-**I am a musician**
+**I am a Musician**
 - Twenty-seven styles, from reggae, jazz and house to salsa, tango, chiptune and a Greek zeibekiko in 9/8, with a rhythm and pattern editor, and frequency filters
 - Live score on a wavy five-line staff, and a three-octave keyboard that lights up
 - A mixer: a strip for each sequence, the chords, the bass and the drums, each with level, live meter, pan, tone, echo, reverb, mute and solo, and a master strip
@@ -91,7 +94,14 @@ The Studio asks who you are, **I am a musician** or **I am a BioMedical Scientis
 - A full score on real staves that follows the music, on a dark or a light page, saved as PDF, or as MusicXML for MuseScore, Sibelius, Finale and Dorico
 - A sound forecast that scores key, harmony and melody before you press Play, and compares palettes
 - From a tune to a sequence: write note names or use the part you recorded, and every note becomes the letter whose note is nearest in the map
-- Find the best notes: tries thousands of note mappings, uses the one with the highest forecast and recommends several others, for proteins also a balance between smooth sound and similar amino acids staying close
+- Find the best notes: tries thousands of note mappings, uses the one with the highest forecast and recommends several others. For proteins, one keeps similar amino acids close in pitch and one keeps them close on the circle of fifths, so that mild differences between rows blend. In Arranged mode each scheme brings chords that move between neighbors on the circle
+
+**I am a Statistician**
+- Opens on the alignment with the tests, the comparisons and the listening studies, and has what it takes to load and hear the rows. It hears the data as the scientist view does
+- Statistics: could a rhythm, repeat or motif be chance, where a sequence changes, whether two groups of rows differ, the periodicity spectrum, and whether one row is closer to the reference than another
+- Two or three rows: identity with its 95% Wilson interval, whether the differences cluster (index of dispersion test), the most common letter changes, and with a third row the relative rate test of Tajima (1993) and an odd-one-out test
+- Many rows: principal components, the site-independent energy of every row with a z that marks rows that fit the family badly, columns that change together (mutual information with the correction of Dunn et al. 2008, tested against shuffled columns), and a conservation landscape in which conserved letters pull the plane into wells
+- Plots that turn in three dimensions: rows by principal components or by distance, every two rows along the alignment as a surface, three rows window by window, three rows in a triangle, and the landscape. Each saves a picture and its numbers as CSV, and shows where the music is
 
 **I am a BioMedical Scientist**
 - Opens arranged, like the musician view. In the Direct listening mode, all sequences sound together, every letter plays its own note, in its own column, with no band or effects
@@ -120,7 +130,6 @@ The Studio asks who you are, **I am a musician** or **I am a BioMedical Scientis
 - How sure a structure is, heard as roughness: B-factors from an experiment, or pLDDT from a predicted model, where the scale turns round
 - Hear the tree itself: every branch a note that begins where the branch begins, lasts as long as it, and rises in pitch away from the root
 - Uncertain letters such as X, B, Z or N heard as a rougher tone
-- A user study kit: two tasks after Martin, Meagher and Barker (2021), three presentations in balanced order, scored answers, NASA TLX workload and a results table. You recruit the people
 - Print-ready figures (alignment, column profile, periodicity, notes, spectrogram): vector SVG and PDF, or PNG, JPG and TIFF at 300, 600 or 1200 dpi
 - CSV and FASTA export
 
@@ -236,12 +245,12 @@ Codon usage: counted from the [codon usage database](https://www.kazusa.or.jp/co
 
 Reference tones follow [Putra and Setiawan (2024)](https://doi.org/10.7717/peerj-cs.2275), who found that several reference tones lower the error in reading a value by ear. Hearing a tree itself follows the idea of [Boutin and de Vienne (2017)](https://hal.science/hal-01893569). Structure confidence: B-factors as deposited, and pLDDT as defined by [Jumper et al. (2021)](https://doi.org/10.1038/s41586-021-03819-2).
 
-Sound forecast: harmony uses the interval class index of [Huron (1994)](https://doi.org/10.2307/40285624); equal weights for key, harmony and melody are our choice.
+Sound forecast: harmony uses the interval class index of [Huron (1994)](https://doi.org/10.2307/40285624); equal weights for key, harmony and melody are our choice. The circle of fifths as a measure of how closely keys are related: [Krumhansl and Kessler (1982)](https://doi.org/10.1037/0033-295X.89.4.334); its use for amino acids and for choosing chords is ours.
 
 ## License
 
 The code is [MIT](LICENSE) © 2026 Georgios Pavlopoulos.
 
-The five property mappings and the tasks of the user study kit are adapted from Martin EJ, Meagher TR, Barker D (2021), *Using sound to understand protein sequence data: new sonification algorithms for protein sequences and multiple sequence alignments*, BMC Bioinformatics 22:456, [doi:10.1186/s12859-021-04362-7](https://doi.org/10.1186/s12859-021-04362-7), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: Web Audio instruments in place of Sonic Pi, adjustable spacing and direction, editable letter groups, tones for uncertain letters, a second gap rule, and made-up sequences in the tasks. None of their program code is used. Nucleotune is independent of that study, and its authors have not endorsed it. Please cite them if you use these mappings.
+The five property mappings are adapted from Martin EJ, Meagher TR, Barker D (2021), *Using sound to understand protein sequence data: new sonification algorithms for protein sequences and multiple sequence alignments*, BMC Bioinformatics 22:456, [doi:10.1186/s12859-021-04362-7](https://doi.org/10.1186/s12859-021-04362-7), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: Web Audio instruments in place of Sonic Pi, adjustable spacing and direction, editable letter groups, tones for uncertain letters, a second gap rule, and made-up sequences in the tasks. None of their program code is used. Nucleotune is independent of that study, and its authors have not endorsed it. Please cite them if you use these mappings.
 
 Bundled records keep the licenses of their sources, listed above.

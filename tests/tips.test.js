@@ -8,7 +8,7 @@ import { openStudio } from './helpers/studio.js';
 const MISSING = `(() => {
         const out = [];
         for (const e of document.querySelectorAll('button, select, input, textarea, summary, canvas, a, th')) {
-            if (e.type === 'hidden' || e.closest('#studyBox') || e.closest('#kitBox') || e.closest('#keys')) continue;
+            if (e.type === 'hidden' || e.closest('#studyBox') || e.closest('#keys')) continue;
             if (e.tagName === 'TH' && !SS.explanationOf(e)) continue;
             if (!SS.explanationOf(e)) out.push(e.tagName + ' ' + (e.id || JSON.stringify(e.dataset)) + ' ' + e.textContent.trim().slice(0, 40))
         }
@@ -224,10 +224,3 @@ test('a pointer resting on a picture raises nothing, so the notes and letters st
     }
 });
 
-test('with the menu down to its icons, the tooltip says the name first', () => {
-    const page = openStudio({ url: '?lib=0' }), { tell, later } = hovering(page);
-    page.$('slim').click();
-    tell('pointerover', "$('tabs').children[4]");
-    later();
-    assert.match(page.$('tip').textContent, /^Export\. Save sound/)
-});

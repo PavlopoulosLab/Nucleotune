@@ -165,7 +165,7 @@ function chooseBio(id) {
         tell(proteinTip);
         return
     }
-    if (view !== 'science') setView('science', false);
+    if (soundOf(view) === 'music') setView('science', false);
     putSound({ mode: bioModes[id], ...PLAIN });
     refresh()
 }

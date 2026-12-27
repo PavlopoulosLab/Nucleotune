@@ -37,6 +37,8 @@ const ACTIONS = {
             $('p' + i).hidden = true;
             return tabButtons[i].setAttribute('aria-expanded', 'false')
         }
+        // On a phone the piano gives the panel its place back.
+        roomForPanel();
         tab(i);
         reachPanel()
     },
@@ -95,27 +97,47 @@ function tell(s) {
 // The sections of the panel. Links and saved work name them by these numbers, so a number keeps its meaning for good:
 // what was one panel once and has sections of its own now still opens at its old number.
 const pages = ['Key and harmony', 'Mixer', 'Rhythm and rests', 'Effects', 'Statistics', 'Note map', 'Sound and video', 'Guide', 'Molecular properties', 'Compare two sequences',
-    'Protein structures', 'Style and tempo', 'Protein annotations', 'Repeats and melody', 'Note editor', 'Open sequences', 'Rows you hear', 'Range and search', 'Conserved stretches and tree',
-    'Variants', 'Find the best notes', 'From a tune to a sequence', 'Letter groups', 'Which notes sound', 'Find regions', 'Listening studies', 'Sheet music and MIDI', 'Figures', 'Tables and sequences', 'Findings from the Explorer'];
-// The menu: a word, the name of its color, its icon on a 20 by 20 grid, and its sections.
+    'Protein structures', 'Style and tempo', 'Protein annotations', 'Repeats and melody', 'Note editor', 'Import', 'Rows you hear', 'Range and search', 'Conserved stretches and tree',
+    'Variants', 'Find the best notes', 'From a tune to a sequence', 'Letter groups', 'Which notes sound', 'Find regions', 'Listening studies', 'Sheet music and MIDI', 'Figures', 'Tables and sequences', 'Findings from the Explorer', 'Two or three rows', 'Many rows', 'Sessions and sharing'];
+// The tabs of the Studio, each with groups of sections. A section is in one tab only, so that nothing is found in two places.
+// A group: its name, the name of its color, and its sections.
 const MENU = [
-        ['Sequences', 'open', 'M5 2c0 6 10 6 10 12 0 1.5-.5 3-1.5 4M15 2c0 6-10 6-10 12 0 1.5.5 3 1.5 4M7 5h6M7.5 13h5', [15, 29, 16, 17, 18, 19]],
-        ['Sound', 'shape', 'M5 3v14M10 3v14M15 3v14M3 12h4M8 7h4M13 13h4', [11, 0, 2, 1, 3]],
-        ['Notes', 'notes', 'M7 15a2.5 2 0 1 1-5 0 2.5 2 0 0 1 5 0V5l10-2v10a2.5 2 0 1 1-5 0 2.5 2 0 0 1 5 0', [20, 5, 14, 21, 22, 23]],
-        ['Analyze', 'analyze', 'M4 17v-6M10 17V4M16 17V8M2 17h16', [4, 13, 9, 12, 10, 24, 8, 25]],
-        ['Export', 'save', 'M10 3v10M6 9l4 4 4-4M4 17h12', [6, 26, 27, 28]]
+        ['Open', 'open', [15, 29, 16, 17]],
+        ['Export', 'save', [6, 26, 27, 28, 32]],
+        ['Sound', 'shape', [11, 0, 2, 1, 3]],
+        ['Notes', 'notes', [20, 5, 14, 22, 23, 21]],
+        ['Biology', 'analyze', [19, 18, 12, 10, 8, 24, 13]],
+        ['Tests and comparisons', 'analyze', [4, 30, 31, 9, 25]]
     ],
-    // Sections that only one of the two views has. The musician view leaves the biology out, and the scientist view what only shapes the music.
-    MUSIC_ONLY = [0, 2, 3, 14, 21, 26],
-    SCIENCE_ONLY = [4, 8, 9, 10, 12, 18, 19, 22, 23, 24, 25, 27, 28, 29];
+    // Data loads and saves, the musician shapes every sound, the scientist reads the biology, the statistician tests.
+    VIEW_GROUPS = { data: [0, 1], music: [2, 3], science: [4], stats: [5] },
+    VIEW_NAMES = { data: 'Data', music: 'Musician', science: 'Bioscientist', stats: 'Statistician' },
+    // The views that show what is known about the molecules.
+    bioView = () => view === 'science' || view === 'stats';
 // Every section is a heading that opens it, and its body, which has the number for an id.
 const tabButtons = [];
-$('panes').replaceChildren(...MENU.flatMap(m => m[3]).map(i => {
+// A tab with two groups shows them as two tabs side by side, so that one group is never pushed out of sight by the other.
+const groupTabs = MENU.map(([name, color], k) => {
+    const b = document.createElement('button');
+    b.id = 'group' + name.split(' ')[0];
+    b.dataset.group = color;
+    b.setAttribute('role', 'tab');
+    b.textContent = name;
+    b.onclick = () => {
+        shownGroup[view] = k;
+        showParts()
+    };
+    return b
+}),
+    shownGroup = {};
+$('groupTabs').replaceChildren(...groupTabs);
+$('panes').replaceChildren(...MENU.flatMap((m, k) => [...m[2].map(i => {
     const part = document.createElement('div'),
         head = document.createElement('h3'),
         name = tabButtons[i] = document.createElement('button'),
         body = $('p' + i) ?? document.createElement('div');
     part.className = 'part';
+    part.dataset.group = m[1];
     name.dataset.do = 'tab ' + i;
     name.setAttribute('aria-controls', 'p' + i);
     name.textContent = pages[i];
@@ -123,17 +145,33 @@ $('panes').replaceChildren(...MENU.flatMap(m => m[3]).map(i => {
     head.append(name);
     part.append(head, body);
     return part
-}));
+})]));
 const partOf = i => tabButtons[i].parentElement.parentElement;
-const menuOf = i => MENU.findIndex(m => m[3].includes(i));
+const menuOf = i => MENU.findIndex(m => m[2].includes(i));
 let page = 0;
 
-// The panel holds the sections of one menu word, as far as the view has them.
+// The panel holds the sections of the tab in front. A tab with more than one group names them.
 function showParts() {
-    tabButtons.forEach((_, j) => partOf(j).hidden = menuOf(j) !== menuOf(page) || !VIEW_TABS[view].includes(j))
+    const groups = VIEW_GROUPS[view],
+        shown = groups.includes(shownGroup[view]) ? shownGroup[view] : groups[0];
+    tabButtons.forEach((_, j) => partOf(j).hidden = !MENU[shown][2].includes(j));
+    groupTabs.forEach((b, k) => {
+        b.hidden = !groups.includes(k);
+        b.setAttribute('aria-selected', String(k === shown))
+    });
+    $('groupTabs').hidden = groups.length < 2
+}
+// Every section of the panel closed, so that all of them can be seen at once.
+function foldSections() {
+    tabButtons.forEach((b, j) => {
+        $('p' + j).hidden = true;
+        b.setAttribute('aria-expanded', 'false')
+    })
 }
 function tab(i, scroll = false) {
     page = i;
+    const k = menuOf(i), owner = Object.keys(VIEW_GROUPS).find(v => VIEW_GROUPS[v].includes(k));
+    if (owner) shownGroup[owner] = k;
     showParts();
     tabButtons.forEach((b, j) => {
         $('p' + j).hidden = j !== i;

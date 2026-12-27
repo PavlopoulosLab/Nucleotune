@@ -37,6 +37,18 @@ function pulled({ what, from, a, b }, edge) {
     const by = clamp(Math.round(edge - from), -a, L - 1 - b);
     return [a + by, b + by]
 }
+// While the box is pulled, the alignment and the other pictures show the part at once, at most once a frame.
+// Only the drawing follows: what plays is worked out when the box is let go.
+let pullFrame = 0;
+function followPull() {
+    if (pullFrame) return;
+    pullFrame = (window.requestAnimationFrame ?? (f => setTimeout(f, 16)))(() => {
+        pullFrame = 0;
+        if (!trimmed || !pulling) return;
+        [A, B] = trimmed;
+        draw()
+    })
+}
 function playPart(a, b) {
     if (a === A && b === B) return;
     $('from').value = a + 1;
@@ -56,13 +68,17 @@ for (const id of ['trimBox', 'trimStart', 'trimEnd']) {
     e.addEventListener('pointermove', p => {
         if (pulling?.what !== id) return;
         trimmed = pulled(pulling, edgeAt(p.clientX));
-        showTrim()
+        showTrim();
+        followPull()
     });
     const letGo = keep => () => {
         if (pulling?.what !== id) return;
         const part = trimmed;
+        // The pictures followed the pull; the music and everything worked out from the range follow now, once.
+        [A, B] = [pulling.a, pulling.b];
         pulling = trimmed = null;
         if (keep) playPart(...part);
+        if (!keep || part[0] === A && part[1] === B) draw();
         showTrim()
     };
     e.addEventListener('pointerup', letGo(true));

@@ -13,7 +13,8 @@ const HAS = `const has = (view, id) => {
     return true
 };
 // Everything that shapes the sound and that only the other view shows. The note map is one for both, and so is what makes it.
-const missing = view => [...PARAMETERS.map(p => p.id), 'style'].filter(id => !has(view, id) && !['key', 'scale', 'mapBy'].includes(id));
+// The tempo, the reference tone and the mixer are set in Musician and are one for the whole Studio.
+const missing = view => [...PARAMETERS.map(p => p.id), 'style'].filter(id => !has(view, id) && !['key', 'scale', 'mapBy', 'tempo', 'refTone'].includes(id) && !/^band(Echo|Reverb)/.test(id));
 const turn = ids => { for (const id of ids) {
     const e = $(id);
     if (e.type === 'checkbox') e.checked = !e.checked;
@@ -49,7 +50,7 @@ test('nothing a musician sets that a scientist cannot see changes what the scien
         wild.run("(turn(missing('science').filter(id => id !== 'style')), refresh(), 1)");
         assert.notDeepEqual(wild.run('heard()'), plain.run('heard()'), mode + ': the musician hears it');
         for (const p of [plain, wild]) p.run("setView('science')");
-        assert.equal(wild.$('mode').value, mode);
+        assert.equal(wild.$('mode').value, 'Direct', 'the scientist hears the data itself');
         assert.deepEqual(wild.run('heard()'), plain.run('heard()'), mode + ' at the first visit');
         const once = wild.run('heard()');
         wild.run("(setView('music'), turn(missing('science').filter(id => id !== 'style')), refresh(), setView('science'), 1)");
@@ -59,7 +60,8 @@ test('nothing a musician sets that a scientist cannot see changes what the scien
 
 test('nothing a scientist sets that a musician cannot see changes what the musician hears', () => {
     const hidden = studio().run("missing('music')");
-    for (const id of ['consLoud', 'bright', 'charge', 'rough', 'rare', 'site', 'lcMode', 'shapeLoud', 'shapeRough', 'shapePitch', 'markAt', 'domainLoud', 'effectRough', 'foldRhythm']) assert.ok(hidden.includes(id), id);
+    // Which letters sound and how loud is part of the music now. The structure and the annotations stay with the scientist.
+    for (const id of ['shapeLoud', 'shapeRough', 'shapePitch', 'markAt', 'domainLoud', 'effectRough', 'foldRhythm']) assert.ok(hidden.includes(id), id);
     for (const mode of ['Arranged', 'Direct']) {
         const page = studio();
         page.run(DATA);
@@ -202,10 +204,11 @@ test('an older link does the same', () => {
 });
 
 test('Open Export in Help shows the exports of the view you are in', () => {
-    for (const [view, at] of [['science', 28], ['music', 26]]) {
+    // Every export is in Data.
+    for (const [view, at] of [['science', 26], ['music', 26]]) {
         const { run } = studio();
         run(`(setView('${view}'), $('helpLaunch').onclick(), $('manualNav').onclick({ target: [...$('manualNav').querySelectorAll('button')].find(b => SS_DOCS[+b.dataset.id].title === 'Exports and reproducibility') }), $('manualGo').onclick())`);
-        assert.deepEqual(run('[view, page]'), [view, at])
+        assert.deepEqual(run('[view, page]'), ['data', at])
     }
 });
 

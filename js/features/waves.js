@@ -65,7 +65,12 @@ function drawChannels() {
         // The mix stays in sight. Others may be scrolled away.
         if (c.dataset.wave !== 'master' && (y + h < top || y > end)) continue;
         const [g, w] = waveSurface(c, h);
-        drawWave(g, w, c.dataset.wave, waveColor(c.dataset.wave), h / 2, h / 2 - 1, h / 2 - 1)
+        drawWave(g, w, c.dataset.wave, waveColor(c.dataset.wave), h / 2, h / 2 - 1, h / 2 - 1);
+        if (c.dataset.wave === 'master' && !playing && !waveLog.length) {
+            g.textAlign = 'center';
+            text(g, w > 300 ? 'Press Play, and every part draws its wave here' : 'Press Play', w / 2, h / 2 + 4, P.label);
+            g.textAlign = 'left'
+        }
     }
 }
 

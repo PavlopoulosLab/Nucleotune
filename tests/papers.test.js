@@ -74,7 +74,8 @@ test('the page says that the preview is not the music', () => {
 });
 
 test('the help and the hints call the preview by the name on its button', () => {
-    const { run, $ } = openStudio({ url: '?lib=0&view=science' }),
+    // The Musician tab plays Arranged at first, whose note points to Preview.
+    const { run, $ } = openStudio({ url: '?lib=0&view=music' }),
         manual = readFileSync(new URL('../js/data/manual.js', import.meta.url), 'utf8');
     for (const text of [manual, $('soundNote').textContent]) {
         assert.doesNotMatch(text, /hear it all in 8|open overview and/i);

@@ -99,7 +99,7 @@ function drawGrid(o, w) {
         names = viewOrder(),
         reference = num('ref'),
         different = look('letters') === 'Only differences',
-        science = view === 'science',
+        science = bioView(),
         plain = look('palette') === 'Letters' && look('shade') === 'Everywhere',
         [head, width] = surface('gridHead', 24 + (logo ? LOGO + 4 : 0)),
         audible = rows.map(isHeard),

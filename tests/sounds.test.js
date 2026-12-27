@@ -338,10 +338,10 @@ test('sheet music of the zeibekiko fills every bar of nine eighths, beams it 2 +
     assert.ok(run('scoreText()').includes('<beats>9</beats><beat-type>8</beat-type>'))
 });
 
-test('the scientist view has the instruments and kits, but no styles', () => {
+test('the instruments and kits are in the Musician tab, and the Bioscientist tab has no sound sections', () => {
     const { run } = open('?lib=0&view=science');
-    assert.equal(run("!!$('style').closest('.music-only')"), true);
-    assert.ok(run("VIEW_TABS.science.includes(1) && $('sound2').options.some(o => o.value === 'Latin percussion')"))
+    assert.ok(run("VIEW_TABS.music.includes(1) && !VIEW_TABS.science.includes(1) && !VIEW_TABS.science.includes(11)"));
+    assert.ok(run("$('sound2').options.some(o => o.value === 'Latin percussion')"))
 });
 
 test('the first instruments and kits are made as before', () => {
