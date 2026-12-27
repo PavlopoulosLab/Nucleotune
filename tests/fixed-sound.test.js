@@ -658,3 +658,142 @@ test('with a sound output that lags behind, a note is kept where the listener he
         assert.deepEqual(await recorded(16.3, false, 'As played', lag), [], 'after the end')
     }
 });
+
+// Every note-on that went out, with the instrument its channel had by then.
+const programs = page => {
+    const now = {}, out = [];
+    for (const { b, when } of page.run('sent').map((m, i) => ({ ...m, i })).sort((a, b) => a.when - b.when || a.i - b.i)) {
+        const kind = b[0] >> 4, channel = b[0] & 15;
+        if (kind === 12) now[channel] = b[1];
+        if (kind === 9) out.push({ p: b[1], when, channel, program: now[channel] })
+    }
+    return out
+};
+
+test('a connected instrument goes on getting every part however often the style changes', async () => {
+    const page = open(), { run } = page, synth = instrument(page), used = new Set();
+    let heard = 0;
+    run("$('mode').value = 'Arranged'; $('form').value = 'Full ensemble'; $('takeSound').value = 'Harp'; 1");
+    // A key that is held through all of it.
+    run('holdKey(61); 1');
+    await page.settle();
+    const key = programs(page).find(n => n.p === 61);
+    for (let i = 0; i < run('styles.length'); i++) {
+        const from = run('wanted.length');
+        run('preset(' + i + "); $('form').value = 'Full ensemble'; refresh(); play(); 1");
+        await page.settle();
+        await synth.until(synth.now() + 700);
+        const sent = programs(page), fresh = run('wanted.map(({ e, when }) => ({ sound: e.sound, p: midiNote(e), when }))').slice(from), voices = run('voices');
+        // Spot differences is silent where the rows agree.
+        if (fresh.length) heard++;
+        for (const { sound, p, when } of fresh) {
+            used.add(sound);
+            assert.ok(sent.some(n => n.p === p && Math.abs(n.when - when) < 75 && (sound === 'Drums' ? n.channel === 9 : n.program === voices[sound])), 'style ' + i + ': ' + sound)
+        }
+        run('stop(); 1');
+        await synth.until(synth.now() + 300)
+    }
+    assert.ok(heard > 20, heard + ' styles were heard');
+    assert.ok(used.size > 17, 'more instruments than channels: ' + used.size);
+    // Its channel was given to no other, and it sounds until it is up.
+    assert.deepEqual(run('sent').filter(m => m.b[0] === 0xc0 + key.channel).map(m => m.b[1]), [key.program]);
+    assert.ok(synth.voices().some(v => v.key === key.channel + ' 61' && v.end === Infinity));
+    run('letKey(61); stop(); 1');
+    await synth.until(synth.now() + 1000);
+    assert.deepEqual(synth.voices().filter(v => v.end === Infinity), [])
+});
+
+test('with more than fifteen instruments at the same time the page says that some are missing', async () => {
+    const page = open(), { run, $ } = page, synth = instrument(page);
+    run('sayMidi(); 1');
+    const plain = $('midiStatus').textContent,
+        together = count => run(`instruments.filter(x => x !== 'Drums').slice(0, ${count}).forEach(sound => sendMidi({ sound, p: 60, v: .5, l: 1 }, 0)); 1`);
+    run('ctx = { currentTime: 0 }; 1');
+    together(15);
+    assert.equal($('midiStatus').textContent, plain);
+    together(16);
+    assert.match($('midiStatus').textContent, /15 instruments/);
+    // It is said until the music starts anew.
+    run('midiQuiet(); 1');
+    assert.equal($('midiStatus').textContent, plain)
+});
+
+test('a port that reports a change stays as it is: held keys keep their channel and the music its notes', async () => {
+    const page = open(), { run } = page, port = { id: '1', name: 'One', sent: [], send(b) { this.sent.push([...b]); if (this.sent.length === 1) run('listMidiPorts(); 1') } };
+    page.give('access', { inputs: new Map(), outputs: new Map([['1', port]]) });
+    // The first message opens the port, and that is a change of its own.
+    run("midiAccess = access; $('takeFit').checked = false; $('takeSound').value = 'Violin'; listMidiPorts(); holdKey(61); 1");
+    await page.settle();
+    const channel = port.sent.find(b => b[0] >> 4 === 9)[0] & 15;
+    run("listMidiPorts(); $('takeSound').value = 'Flute'; holdKey(64); 1");
+    await page.settle();
+    assert.equal(port.sent.filter(b => b[0] === 0xc0 + channel).length, 1);
+    assert.notEqual(port.sent.filter(b => b[0] >> 4 === 9).at(-1)[0] & 15, channel);
+    // Notes of the piece that are under way are not cut either.
+    port.sent = [];
+    run("play(); 1");
+    await page.settle();
+    const count = run('midiSounding.length');
+    assert.ok(count);
+    run('listMidiPorts(); 1');
+    assert.equal(run('midiSounding.length'), count)
+});
+
+test('a note that finds no channel stays silent when only the instrument is to be heard, and the notice goes with the port', () => {
+    const page = open(), { run, $ } = page;
+    instrument(page);
+    run("ctx = { currentTime: 0 }; setView('music'); 1");
+    const answers = only => run(`$('midiOnly').checked = ${only}; instruments.filter(x => x !== 'Drums').slice(0, 16).map(sound => sendMidi({ sound, p: 60, v: .5, l: 1 }, 0) ?? null)`);
+    assert.deepEqual(answers(true), Array(16).fill(false));
+    assert.equal(answers(false).at(-1), null);
+    assert.match($('midiStatus').textContent, /15 instruments/);
+    run("loseMidi(); midiPort = { id: 'x', name: 'Synth', send() {} }; sayMidi(); 1");
+    assert.doesNotMatch($('midiStatus').textContent, /15 instruments/)
+});
+
+test('Play pressed while a recording is about to start neither asks nor ends it', async () => {
+    const page = open(), { run, $ } = page;
+    let ready;
+    page.give('wait', new Promise(r => ready = r));
+    run('{ const a = audio; audio = async x => { await wait; return a(x) } } askFirst(true); 1');
+    $('takeRecord').click();
+    $('play').click();
+    assert.equal($('playBox').open, false);
+    ready();
+    await page.settle();
+    assert.equal(run('playing && recording'), true);
+    // A sound that cannot start leaves nothing half begun.
+    run("stop(); audio = async () => { throw Error('No sound') }; 1");
+    $('takeRecord').click();
+    await page.settle();
+    assert.equal(run('recording'), false);
+    assert.equal($('takeRecord').getAttribute('aria-pressed'), 'false')
+});
+
+test('a recording that cannot start leaves Play free, and one that waits for its sound can be stopped', async () => {
+    const page = open(), { run, $ } = page;
+    run('askFirst(false); var wasPlan = plan; plan = []; 1');
+    $('takeRecord').click();
+    await page.settle();
+    assert.equal(run('recording'), false);
+    run('plan = wasPlan; 1');
+    $('play').click();
+    await page.settle();
+    assert.equal(run('playing'), true);
+    run('stop(); 1');
+    // Stopped by its own button, or by the Stop button, before the sound is there.
+    let ready;
+    run('var plain = audio; 1');
+    for (const by of ['takeRecord', 'stop']) {
+        page.give('wait', new Promise(r => ready = r));
+        run('audio = async x => { await wait; return plain(x) }; 1');
+        $('takeRecord').click();
+        $(by).click();
+        ready();
+        await page.settle();
+        assert.deepEqual([run('playing'), run('recording'), $('takeRecord').getAttribute('aria-pressed')], [false, false, 'false'], by)
+    }
+    $('takeRecord').click();
+    await page.settle();
+    assert.equal(run('playing && recording'), true)
+});

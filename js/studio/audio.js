@@ -204,7 +204,11 @@ function silence() {
     }
 }
 
+// Counts the starts and stops, so that a start that still waits for its sound knows when it is no longer wanted.
+let latestStart = 0;
+
 function stop() {
+    latestStart++;
     silence();
     pos = A;
     if (cols.length) draw()
@@ -264,7 +268,9 @@ async function play() {
     const count = resuming ? 0 : ['Off', '1 bar', '2 bars'].indexOf(view === 'music' ? val('countIn') : 'Off');
     resuming = false;
     if (!plan.length) return;
+    const mine = ++latestStart;
     await audio(events());
+    if (mine !== latestStart) return;
     silence();
     behind = false;
     chain = routing(ctx);

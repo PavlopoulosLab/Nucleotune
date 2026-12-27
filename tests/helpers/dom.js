@@ -137,7 +137,7 @@ class Node {
     getClientRects() { return [this.getBoundingClientRect()] }
     showModal() { this.open = true }
     close() { this.open = false; this.onclose?.() }
-    closest(selector) { return matches(this, [selector], null) ? this : this.parentElement?.closest(selector) ?? null }
+    closest(selector) { return selector.split(/,\s*/).some(s => matches(this, [s], null)) ? this : this.parentElement?.closest(selector) ?? null }
     focus() { Node.focused = this }
     scrollIntoView() {}
 }

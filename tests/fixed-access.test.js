@@ -314,6 +314,145 @@ test('Space plays and pauses after a mouse click, whatever became of the button'
     assert.equal(nameOf(now()), 'menuOpen')
 });
 
+test('Space plays after a mouse click on a button, tick box or slider that stays', () => {
+    const { $, run, key, mouse, on, enter, now, fire } = withFocus();
+    run(LETTERS);
+    run('var plays = 0; $("play").onclick = () => plays++; setView("music"); showPiano(true); 1');
+    const space = (e, more) => {
+        let stopped = 0;
+        const from = run('plays'),
+            pressed = key(' ', { preventDefault() { this.defaultPrevented = true; stopped++ }, ...more });
+        return { plays: run('plays') - from, pressed: nameOf(pressed), stopped: !!stopped }
+    }, plays = { plays: 1, pressed: 'nothing', stopped: true };
+    const octave = $('octaveUp'), box = $('loop'), slider = $('seek');
+    for (const e of [octave, box, slider]) {
+        mouse(e);
+        assert.ok(now() === e, e.id + ' keeps the focus');
+        const before = [run('typedOctave'), box.checked, slider.value];
+        for (let i = 0; i < 3; i++) assert.deepEqual(space(), plays, e.id);
+        // Also after keys that belong to the page, such as the letters of the piano.
+        key('a');
+        key('ArrowRight');
+        assert.deepEqual(space(), plays, e.id + ' after other keys');
+        // Held down it plays once.
+        assert.deepEqual(space(e, { repeat: true }), { ...plays, plays: 0 }, e.id);
+        assert.deepEqual([run('typedOctave'), box.checked, slider.value], before);
+        assert.ok(now() === e)
+    }
+    // Firefox presses a button when the key comes up.
+    let stopped = 0;
+    const up = () => (stopped = 0, fire('keyup', { type: 'keyup', key: ' ', code: 'Space', target: now(), preventDefault: () => stopped++ }), stopped);
+    space();
+    assert.equal(up(), 1);
+    assert.equal(up(), 0);
+    // Whoever comes by keyboard presses the control itself.
+    mouse(octave);
+    key('Tab');
+    on(octave);
+    assert.deepEqual(space(), { plays: 0, pressed: 'octaveUp', stopped: false });
+    assert.equal(up(), 0);
+    enter(box);
+    assert.equal(space().plays, 0);
+    // Only on a slider it has nothing else to do.
+    on(slider);
+    assert.deepEqual(space(), plays);
+    // Text and menus keep it.
+    run('setView("science"); tab(17); 1');
+    for (const id of ['motif', 'jump']) {
+        const e = $(id);
+        mouse(e);
+        assert.ok(now() === e, e.id + ' keeps the focus');
+        assert.deepEqual(space(), { plays: 0, pressed: 'nothing', stopped: false }, e.id)
+    }
+});
+
+test('a control that a mouse reached leaves Space to Play also after a window was opened and closed by key', () => {
+    const { $, run, key, mouse, on, now, settle } = withFocus();
+    run(LETTERS);
+    run('var plays = 0, real = $("play").onclick; playing = false; $("play").onclick = () => plays++; setView("music"); showPiano(true); 1');
+    const loop = $('loop'), box = $('playBox'), octave = $('octaveUp'),
+        // The browser gives the focus back to what had it.
+        visit = (inside, opener) => { box.open = true; inside(); box.open = false; on(opener); settle() };
+    for (const inside of [() => { on($('playNow')); $('playNow').onclick = () => {}; key('Enter') }, () => { on($('playNow')); key('Tab'); on($('playNot')); key('Escape') }, () => mouse($('playNot'))])
+        for (const e of [loop, octave]) {
+            run('moveOctave(-typedOctave); 1');
+            mouse(e);
+            visit(inside, e);
+            const from = run('plays'), state = [loop.checked, run('typedOctave')];
+            key(' ');
+            assert.equal(run('plays'), from + 1, e.id);
+            assert.deepEqual([loop.checked, run('typedOctave')], state);
+            assert.ok(now() === e)
+        }
+    // One that the Tab key reached is pressed, also if the mouse was there before.
+    key('Tab');
+    on(octave);
+    const from = run('plays');
+    assert.equal(nameOf(key(' ')), 'octaveUp');
+    assert.equal(run('plays'), from)
+});
+
+test('Space closes What is this? on its button, however it was opened', () => {
+    const { $, run, key, mouse, on, fire, settle } = withFocus();
+    run(LETTERS);
+    run('var plays = 0; $("play").onclick = () => plays++; 1');
+    const done = $('explainBox').querySelector('button');
+    for (let i = 0; i < 2; i++) {
+        mouse($('menuOpen'));
+        fire('pointerdown', { type: 'pointerdown', target: $('explain') });
+        $('explain').click();
+        on(done);
+        // Pressed with the mouse the first time, with the key the second time.
+        if (i) assert.ok(key(' ') === done);
+        else {
+            fire('pointerdown', { type: 'pointerdown', target: done });
+            done.click()
+        }
+        settle();
+        assert.equal($('explainBox').hidden, true)
+    }
+    assert.equal(run('plays'), 0)
+});
+
+test('a button that the keyboard comes back to is pressed by Space, also if the mouse was there before', () => {
+    const { $, run, key, mouse, on, now } = withFocus();
+    run(LETTERS);
+    run('var plays = 0; $("play").onclick = () => plays++; 1');
+    const item = $('tabs').children[run('menuOf(page)')];
+    mouse(item);
+    key('Tab');
+    on($('foldPanel'));
+    key('Enter');
+    assert.ok(now() === $('tabs').children[run('menuOf(page)')]);
+    key(' ');
+    assert.equal(run('plays'), 0)
+});
+
+test('a release of Space that went elsewhere does not swallow the next press', () => {
+    const { $, run, key, on, now, fire } = withFocus();
+    run(LETTERS);
+    run('$("play").onclick = () => {}; setView("music"); showPiano(true); 1');
+    key(' ');
+    key('Tab');
+    on($('octaveUp'));
+    assert.equal(nameOf(key(' ')), 'octaveUp');
+    let stopped = 0;
+    fire('keyup', { type: 'keyup', key: ' ', code: 'Space', target: now(), preventDefault: () => stopped++ });
+    assert.equal(stopped, 0)
+});
+
+test('Space stays with the buttons of an open window', () => {
+    const { $, run, key, on, fire } = withFocus();
+    run(LETTERS);
+    run('var plays = 0; $("play").onclick = () => plays++; 1');
+    const button = $('kitBox').querySelectorAll('button')[0];
+    $('kitBox').open = true;
+    fire('pointerdown', { type: 'pointerdown', target: button });
+    on(button);
+    assert.ok(key(' ') === button);
+    assert.equal(run('plays'), 0)
+});
+
 test('a window that a mouse opened leaves Space to Play when a key closes it', () => {
     const { $, run, key, mouse, on, now, settle, fire } = withFocus();
     run(LETTERS);

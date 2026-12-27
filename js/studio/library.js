@@ -257,12 +257,13 @@ $('panes').addEventListener('change', e => {
     refresh()
 });
 window.onkeydown = e => {
-    if (/INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY/.test(e.target.tagName)) return;
+    if (/INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY/.test(e.target.tagName) && !(e.code === 'Space' && spaceIsPlay(e.target))) return;
     // The list of bookmarks is in the scientist view only.
     if (e.code === 'KeyB' && view === 'science') mark();
     if (e.code === 'Space') {
         e.preventDefault();
-        $('play').click()
+        spaceTaken = true;
+        if (!e.repeat) $('play').click()
     }
     if (e.key === 'ArrowRight') seek(Math.min(B, pos + 1));
     if (e.key === 'ArrowLeft') seek(Math.max(A, pos - 1))

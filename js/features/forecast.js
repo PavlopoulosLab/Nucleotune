@@ -120,6 +120,8 @@ function askFirst(on) {
 for (const id of ['askFirst', 'askFirst2']) $(id).onchange = () => askFirst($(id).checked);
 const playOrPause = $('play').onclick;
 $('play').onclick = () => {
+    // A recording that waits for its sound starts by itself.
+    if (recording && !playing) return;
     if (playing || !plan.length || !$('askFirst').checked) return playOrPause();
     const seconds = Math.round(plan.length * timing().dt);
     $('playWhat').textContent = label + '. ' + (val('mode') === 'Arranged' ? val('style') + ', arranged' : val('mode') + ' listening mode') + ', ' + (seconds < 60 ? seconds + ' seconds' : Math.floor(seconds / 60) + ' min ' + seconds % 60 + ' s') + (pos > A ? ', from column ' + (pos + 1) : '') + '.';

@@ -76,7 +76,8 @@
                     for (const p of split(a - shift, stop - shift, beat, triplets, groupStarts)) pieces.push([p, shift / bar]);
                     a = stop
                 }
-                pieces.forEach(([piece, m], i) => measures[m].push({ ...piece, chord: notes, tieIn: !!chord && i > 0 && !part.drums, tieOut: !!chord && i < pieces.length - 1 && !part.drums, short: short && pieces.length === 1 }))
+                // A drum is struck once and cannot be tied, so what is left of its time is a rest.
+                pieces.forEach(([piece, m], i) => measures[m].push({ ...piece, chord: part.drums && i ? null : notes, tieIn: !!chord && i > 0 && !part.drums, tieOut: !!chord && i < pieces.length - 1 && !part.drums, short: short && pieces.length === 1 }))
             };
             times.forEach((from, i) => {
                 const chord = starts.get(from),

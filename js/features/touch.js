@@ -21,9 +21,11 @@ window.addEventListener('keydown', e => {
 // that was off only while it worked gets the focus back. After a mouse click a lost focus stays lost until the next Tab, and
 // Space stays with Play.
 const PRESSABLE = 'button, a[href], select, summary, input[type=checkbox], input[type=range]',
+    pointed = new WeakSet, // the controls that were reached with a pointer, until the keyboard reaches or presses them
     openers = new WeakMap; // for each window, what had the focus before it opened, and whether a pointer opened it
 let focused = null, // the control last in focus, and its place in everything around it: [[parent, number], ...]
     letBe = false, // whether a lost focus is left alone
+    tabbed = false, // whether the focus is moving because of the Tab key
     rest = null, // the place where the focus rests
     justMoved = false;
 const inSight = e => e.isConnected && (e.checkVisibility?.() ?? e.getClientRects().length > 0),
@@ -33,6 +35,24 @@ const inSight = e => e.isConnected && (e.checkVisibility?.() ?? e.getClientRects
 function fromKeyboard() {
     return !letBe
 }
+// Where the keyboard is in use, Space is for the control that gets the focus, even if the mouse was there before.
+function focusByKey(e) {
+    pointed.delete(e);
+    e.focus()
+}
+
+// A slider has no use for Space. A button or a tick box has, but not after a mouse click, which was all it was wanted for.
+// That also holds when a window it opened, or that Play opened, gives the focus back. In the window Space is for its controls.
+function spaceIsPlay(e) {
+    return !e.closest('dialog, #explainBox') && (e.type === 'range' || pointed.has(e) && (['BUTTON', 'SUMMARY'].includes(e.tagName) || ['checkbox', 'radio'].includes(e.type)))
+}
+// Firefox presses a button when Space comes up, so a press that Play has had is stopped there too.
+let spaceTaken = false;
+window.addEventListener('keyup', e => {
+    if (e.code !== 'Space') return;
+    if (spaceTaken) e.preventDefault();
+    spaceTaken = false
+});
 
 function isLost() {
     const now = document.activeElement;
@@ -124,13 +144,22 @@ function keepFocus(tab = null) {
     // The neighbor on this side is the next stop itself.
     if (tab && (tab.shiftKey ? found.side < 0 : found.side > 0)) tab.preventDefault()
 }
-window.addEventListener('focusin', e => noteFocus(e.target));
-window.addEventListener('pointerdown', () => {
+window.addEventListener('focusin', e => {
+    if (tabbed) pointed.delete(e.target);
+    noteFocus(e.target)
+});
+window.addEventListener('pointerdown', e => {
     letBe = true;
+    tabbed = false;
+    const control = e.target.closest?.(PRESSABLE) ?? e.target.closest?.('label')?.control;
+    if (control) pointed.add(control);
     if (resting()) rest.blur()
 }, true);
 window.addEventListener('keydown', e => {
     if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
+    tabbed = e.key === 'Tab';
+    // Its release may have gone to another window.
+    if (!e.repeat) spaceTaken = false;
     const press = e.key === 'Enter' || e.key === ' ';
     // Enter that is still held down was meant for the button before.
     if (e.repeat && justMoved && press) return e.preventDefault();
@@ -164,7 +193,10 @@ window.addEventListener('click', e => {
     // A keyboard or a screen reader sends a click without a pointer. So does the page itself, and a label for its control.
     const byLabel = !!labelPressed && labelPressed.control === e.target;
     labelPressed = e.detail ? e.target.closest?.('label') : null;
-    if (!e.detail && e.isTrusted !== false && !byLabel) letBe = false;
+    if (!e.detail && e.isTrusted !== false && !byLabel) {
+        letBe = false;
+        pointed.delete(e.target)
+    }
     checkFocus()
 });
 for (const type of ['keydown', 'change']) window.addEventListener(type, checkFocus);

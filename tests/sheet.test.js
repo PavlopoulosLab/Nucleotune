@@ -266,3 +266,21 @@ test('the sheet music can be made larger and smaller, within limits, and is foun
     for (let i = 0; i < 9; i++) $('sheetSmaller').click();
     assert.deepEqual([$('sheetSize').textContent, $('sheetSmaller').disabled, $('sheetLarger').disabled], ['50%', true, false])
 });
+
+test('a drum stroke is written once, with rests after it, however long its column is', () => {
+    // Five columns to a 4/4 bar have no single written length, and neither have seven.
+    for (const [perBar, beats, unit] of [[5, 4, 4], [7, 4, 4], [8, 7, 8], [5, 3, 4], [4, 9, 8]]) {
+        const notes = Array.from({ length: perBar * 2 }, (_, at) => ({ at, length: 1, p: at % 2 ? 38 : 36 })),
+            // Both at once, one of them held over the bar line.
+            both = [{ at: perBar - 1, length: 3, p: 36 }, { at: perBar - 1, length: 3, p: 42 }];
+        for (const [list, strokes] of [[notes, notes.length], [both, 2]]) {
+            const xml = make(list, { perBar, beats, unit, columns: perBar * 2, parts: [{ name: 'Kit', drums: true, notes: list }] });
+            assert.equal(all(xml, 'note').filter(n => n.includes('<unpitched>')).length, strokes, perBar + ' columns in ' + beats + '/' + unit);
+            assert.ok(!xml.includes('<tie '));
+            for (const bar of all(xml, 'measure')) assert.equal(all(bar, 'note').filter(n => !n.includes('<chord/>')).reduce((s, n) => s + +one(n, 'duration'), 0), beats * 4 / unit * +one(xml, 'divisions'));
+            // The sheet on the screen is drawn from the same plan.
+            const plan = SS.scorePlan({ title: 'T', tempo: 90, beats, unit, columns: perBar * 2, perBar, parts: [{ name: 'Kit', drums: true, notes: list }] });
+            assert.equal(plan.parts[0].measures.flat().reduce((s, m) => s + (m.chord?.length ?? 0), 0), strokes)
+        }
+    }
+});

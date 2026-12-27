@@ -13,16 +13,19 @@ let midiSounding = [];
 // Until when a note that was stopped still plays out, by its note off, because what is sent cannot be taken back.
 const midiFree = new Map(),
     OFF_AHEAD = 50; // ms. Less than the pause before music that starts again, so that no old end falls into a new note.
+// Whether a note had to be left out, because all channels were sounding.
+let midiFull = false;
 
 function loseMidi() {
     midiLost = midiPort;
     midiPort = null;
     midiChannels.clear();
     midiSounding = [];
+    midiFull = false;
     sayMidi()
 }
 function sayMidi() {
-    $('midiStatus').textContent = midiPort ? 'Sending notes to ' + midiPort.name + '.' : midiLost ? midiLost.name + ' is no longer connected. Plug it in again or choose another instrument.' : ''
+    $('midiStatus').textContent = midiPort ? 'Sending notes to ' + midiPort.name + '.' + (midiFull ? ' MIDI has room for 15 instruments and the drums at the same time, so some notes are left out.' : '') : midiLost ? midiLost.name + ' is no longer connected. Plug it in again or choose another instrument.' : ''
 }
 // An instrument that was unplugged may refuse to be sent to. Returns whether it all went out.
 function midiSend(list) {
@@ -42,24 +45,42 @@ function midiSend(list) {
 // Whether a message is only one of the app's own notes coming back.
 const isReturned = data => performance.now() < midiBegun.get(data.join()) + RETURN_MS;
 
+// The bytes for a note, or null if every channel still has a note to end.
+function liveBytes(event) {
+    const now = performance.now(),
+        busy = channel => midiSounding.some(n => (n.off[0] & 15) === channel && n.end > now) ||
+            [...held.values()].some(h => h.port === midiPort && (h.off[0] & 15) === channel) ||
+            [...midiFree].some(([off, until]) => (parseInt(off) & 15) === channel && until >= now),
+        message = SS.midiMessages(event, voices, midiChannels, busy);
+    if (!message && !midiFull) {
+        midiFull = true;
+        sayMidi()
+    }
+    return message
+}
+
+// Which instrument a channel is goes out at once, because the notes of a chord are not sent in the order they sound.
+const atTime = (on, when) => on.map(bytes => [bytes, bytes[0] >> 4 === 12 ? undefined : when]);
+
 // Returns false when the listener asked for the built-in synth to stay quiet.
 function sendMidi(event, at) {
     if (!midiPort) return;
-    const message = SS.midiMessages({ ...event, p: midiNote(event) }, voices, midiChannels);
-    if (!message) return;
     const now = performance.now(),
-        free = midiFree.get(message.off.join());
+        // Only the musician view has this box, so only there does it count.
+        alone = view === 'music' && $('midiOnly').checked;
     let when = now + Math.max(0, at - ctx.currentTime) * 1000,
         end = when + event.l * 1000;
+    const message = liveBytes({ ...event, p: midiNote(event) });
+    if (!message) return alone ? false : undefined;
+    const free = midiFree.get(message.off.join());
     // The end of a stopped note would cut this one, so this one begins after it, or ends before it if that keeps more.
     if (when <= free) free - when < end - free ? when = free + 1 : end = Math.min(end, free - 1);
-    if (!midiSend(message.on.map(bytes => [bytes, when]))) return;
+    if (!midiSend(atTime(message.on, when))) return;
     const note = { off: message.off, when, end };
     midiSounding = midiSounding.filter(n => !n.sent || n.end > now);
     midiSounding.push(note);
     setTimeout(() => endMidi(note), end - now - OFF_AHEAD);
-    // Only the musician view has this box, so only there does it count.
-    if (view === 'music' && $('midiOnly').checked) return false
+    if (alone) return false
 }
 
 // The end is sent late, because the music may stop or jump before it.
@@ -87,14 +108,20 @@ function midiQuiet() {
         if (!keys.includes(key)) ends.push([off, early])
     }
     midiSounding = [];
+    if (midiFull) {
+        midiFull = false;
+        sayMidi()
+    }
     midiSend(ends)
 }
 
 function chooseMidiPort() {
     const next = midiAccess.outputs.get($('midiOut').value) || null;
+    // A port also reports a change when it opens, at the first note, and when something else is plugged in.
+    if (next && next === midiPort) return sayMidi();
     midiQuiet();
     // The instrument that is left would never hear that a held key is up.
-    if (midiPort && next?.id !== midiPort.id) midiSend(Array.from({ length: 16 }, (_, ch) => [[0xb0 + ch, 123, 0]]));
+    if (midiPort) midiSend(Array.from({ length: 16 }, (_, ch) => [[0xb0 + ch, 123, 0]]));
     midiChannels.clear();
     midiPort = next;
     if (midiPort) midiLost = null;

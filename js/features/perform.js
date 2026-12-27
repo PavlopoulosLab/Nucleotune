@@ -56,10 +56,10 @@ async function holdKey(p, v = .8, fromMidi = false) {
 // it may be what was sent out, returned by a port or a program under any name, and would then go round without end.
 function toInstrument(entry) {
     if (!midiPort) return;
-    const message = SS.midiMessages({ sound: liveSound(), p: entry.note, v: entry.v }, voices, midiChannels);
+    const message = liveBytes({ sound: liveSound(), p: entry.note, v: entry.v });
     if (!message) return;
     const when = midiClear(message.off);
-    if (!midiSend(message.on.map(bytes => [bytes, when]))) return;
+    if (!midiSend(atTime(message.on, when))) return;
     // Let go at once, it still ends after it began.
     midiFree.set(message.off.join(), when);
     entry.port = midiPort;
@@ -107,15 +107,29 @@ function showTake() {
     $('takeRecord').textContent = recording ? '■ Stop recording' : '● Record what I play';
     $('takeClear').disabled = !take.length
 }
+function dropTake() {
+    recording = false;
+    showTake();
+    $('takeStatus').textContent = ''
+}
 $('takeRecord').onclick = () => {
-    if (recording) return stop();
+    if (recording) {
+        // It may still wait for its sound.
+        if (!playing) dropTake();
+        return stop()
+    }
+    if (!plan.length) return tell('There is nothing to play along with yet.');
     if (playing) silence();
     recording = true;
     fresh = [];
     pos = A;
     showTake();
     $('takeStatus').textContent = 'Recording. Play the keys, or type A W S E D F T G Y H U J K. Press Stop when you are done.';
-    play().catch(e => tell(e.message))
+    const mine = fresh;
+    play().catch(e => tell(e.message)).then(() => {
+        // Nothing started, and no newer recording waits.
+        if (recording && !playing && fresh === mine) dropTake()
+    })
 };
 $('takeClear').onclick = () => {
     take = [];

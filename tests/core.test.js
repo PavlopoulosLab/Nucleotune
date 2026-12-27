@@ -55,3 +55,25 @@ test('MIDI output drops notes once all 15 pitched channels are taken', () => {
   assert.equal(sent.filter(Boolean).length, 15);
   assert.equal(sent[15], null);
 });
+
+test('MIDI output gives a channel on when its notes have ended, first the one used longest ago', () => {
+  const voices = { ...Object.fromEntries(Array.from({ length: 40 }, (_, i) => ['v' + i, i])), Drums: 0 };
+  const channels = new Map();
+  const send = (sound, busy) => SS.midiMessages({ sound, p: 60, v: 1 }, voices, channels, busy);
+  const idle = () => false;
+  send('Drums', idle);
+  for (let i = 0; i < 15; i++) send('v' + i, idle);
+  // Heard again, so v1 is now the one that rests longest.
+  send('v0', idle);
+  const first = send('v15', idle);
+  assert.deepEqual(first.on, [[0xc1, 15], [0x91, 60, 110]]);
+  // The one that lost its channel gets another, and says again which instrument it is.
+  assert.deepEqual(send('v1', idle).on, [[0xc2, 1], [0x92, 60, 110]]);
+  // Channels with notes that still sound are left alone.
+  assert.equal(send('v20', channel => channel !== 7).on[0][0], 0xc7);
+  assert.equal(send('v21', () => true), null);
+  // The drums keep theirs.
+  for (let i = 0; i < 40; i++) assert.notEqual(send('v' + i, idle).off[0], 0x89);
+  assert.equal(send('Drums', idle).off[0], 0x89);
+  assert.equal(new Set(channels.values()).size, channels.size)
+});

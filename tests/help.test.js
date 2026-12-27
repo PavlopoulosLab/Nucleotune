@@ -42,3 +42,10 @@ test('the README lists the menu as it is', () => {
         assert.equal(row.split('|')[2].replace(/ \([^)]*\)/g, '').trim(), names.join(', '), word)
     }
 });
+
+test('the search of Help looks in the text that is shown', () => {
+    const { run } = openStudio(),
+        topic = run("SS_DOCS.find(d => d.html.includes('Keyboard shortcuts'))"),
+        plain = topic.html.slice(topic.html.indexOf('<h3>Keyboard shortcuts')).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+    assert.ok(topic.index.replace(/\s+/g, ' ').includes(plain.slice(0, 300)), plain.slice(0, 300))
+});

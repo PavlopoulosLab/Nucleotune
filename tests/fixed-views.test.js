@@ -309,3 +309,14 @@ test('the instrument a musician plays along with does not change how a scientist
     await page.$('treeHear').click();
     assert.deepEqual(page.run('[...new Set(played)].sort()'), ['Pad', page.run('rows[0].sound')].sort())
 });
+
+test('no field of the Note map leaves an empty place where its menu belongs to the other view', () => {
+    const { run } = studio(), empty = view => run(`(() => {
+        const away = e => e.hidden || e.classList.contains('${view === 'music' ? 'science-only' : 'music-only'}');
+        return [...document.querySelectorAll('.fields')].flatMap(f => [...f.children]).filter(e => !away(e) && e.children.length && [...e.children].every(away)).map(e => e.id || e.textContent.slice(0, 30))
+    })()`);
+    for (const view of ['music', 'science']) {
+        run("setView('" + view + "'); 1");
+        assert.deepEqual(empty(view), [], view)
+    }
+});
