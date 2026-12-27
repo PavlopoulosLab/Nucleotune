@@ -18,7 +18,8 @@ test('one way in is in sight at a time, and there is always one', () => {
 test('one kind of example is in sight at a time, and loading one leaves it there', () => {
     const { run, $ } = openStudio();
     const shown = () => run("SHELVES.map(s => s[1]).filter(id => !$(id).hidden)");
-    assert.deepEqual(shown(), ['alignments']);
+    assert.deepEqual(shown(), ['shelf3d'], 'the examples with structures come first');
+    assert.equal(run("$('shelves').children[0].textContent"), 'With 3D');
     run("(ACTIONS.shelf('singleRNA'), pick(1), 1)");
     assert.deepEqual(shown(), ['singleRNA']);
     assert.equal($('library').hidden, false)
@@ -84,7 +85,7 @@ test('the pressed tab and the title of the panel follow the section that is open
 
 
 test('a section of another tab brings that tab with it', () => {
-    for (const [from, i, to] of [['music', 9, 'stats'], ['science', 14, 'music'], ['music', 15, 'data'], ['data', 10, 'science']]) {
+    for (const [from, i, to] of [['music', 30, 'stats'], ['science', 14, 'music'], ['science', 8, 'music'], ['music', 15, 'data'], ['data', 10, 'science']]) {
         const { run, $ } = openStudio({ url: '?lib=0&view=' + from });
         run(`(tab(${i}), 1)`);
         assert.equal(run('view'), to);
@@ -94,7 +95,7 @@ test('a section of another tab brings that tab with it', () => {
 });
 
 test('each tab opens on its first section, and a link can still open any other', () => {
-    for (const [url, shown] of [['', 'Style and tempo'], ['?lib=0&view=science', 'Conserved stretches and tree'], ['?lib=0&view=data', 'Import'], ['?lib=0&view=stats&tab=9', 'Compare two sequences'], ['?tab=0', 'Key and harmony']]) {
+    for (const [url, shown] of [['', 'Style and tempo'], ['?lib=0&view=science', 'Conserved stretches'], ['?lib=0&view=data', 'Import'], ['?lib=0&view=stats&tab=9', 'Two or three rows'], ['?tab=0', 'Key and harmony']]) {
         const { run } = openStudio({ url });
         assert.equal(run('pages[page]'), shown, url);
         assert.deepEqual(run("pages.filter((_, i) => $('p' + i) && !$('p' + i).hidden)"), [shown], url)
@@ -112,7 +113,7 @@ test('a tab with two groups shows them as two tabs side by side, one at a time',
         sections = () => run("$('panes').querySelectorAll('.part').filter(p => !p.hidden && !p.classList.contains('none')).map(p => p.querySelector('button').textContent)");
     run("(setView('data'), 1)");
     assert.deepEqual(shown(), ['Open*', 'Export']);
-    assert.deepEqual(sections(), ['Import', 'Rows you hear', 'Range and search']);
+    assert.deepEqual(sections(), ['Import', 'Rows and reference', 'Range and search']);
     run("($('groupExport').click(), 1)");
     assert.deepEqual(shown(), ['Open', 'Export*']);
     assert.ok(sections().includes('Figures') && !sections().includes('Import'));
@@ -147,9 +148,10 @@ test('no text in the Studio is set smaller than 13 pixels, and running text is 1
 const names = (run, id) => run("Array.from($('" + id + "').children).filter(e => !e.hidden).map(e => e.textContent)");
 
 test('no panel is left without a tab, and none is in two', () => {
-    // Number 7 was the Guide. It is kept so that the numbers in links and saved work stay the same.
+    // Number 7 was the Guide, and 9 is part of Two or three rows now. They are kept so that the numbers
+    // in links and saved work stay the same.
     const { run } = openStudio(),
-        all = run('pages.length - 1');
+        all = run('pages.length - 2');
     for (const view of ['data', 'music', 'science', 'stats']) assert.equal(run("new Set(VIEW_TABS." + view + ").size === VIEW_TABS." + view + ".length"), true, view);
     assert.equal(run('Object.values(VIEW_TABS).flat().length'), all);
     assert.equal(run('new Set(Object.values(VIEW_TABS).flat()).size'), all)
@@ -165,12 +167,12 @@ test('codon settings are beside the listening mode, only while it reads codons',
     assert.equal($('codonSettings').hidden, true)
 });
 
-test('the mixer and Rows you hear say that they are the same switches', () => {
+test('the mixer and Rows and reference say that they are the same switches', () => {
     const { run, $ } = openStudio();
-    assert.match(run("$('p1').textContent"), /Rows you hear/);
+    assert.match(run("$('p1').textContent"), /Rows and reference/);
     assert.match(run("$('rowsBox').textContent"), /Mixer/);
     run("(document.querySelectorAll('#p1 [data-do]').find(b => b.dataset.do === 'rows').click(), 1)");
-    assert.equal(run('pages[page]'), 'Rows you hear')
+    assert.equal(run('pages[page]'), 'Rows and reference')
 });
 
 test('in Science a column of five letters is five notes, each on the instrument of its row', () => {
@@ -236,7 +238,7 @@ test('counts that only a biologist reads are kept for the scientist view', () =>
     const { run } = openStudio({ url: '?lib=0' });
     const names = only => run(`[...$('stats').querySelectorAll('.stat')].filter(x => x.classList.contains('science-only') === ${only}).map(x => x.querySelector('small').textContent)`);
     assert.deepEqual(names(false), ['Sequences', 'Columns']);
-    assert.deepEqual(names(true), ['Conserved', 'Variable', 'Missing', 'SNV sites'])
+    assert.deepEqual(names(true), ['Conserved', 'Variable', 'Missing', 'Variant sites'], 'a protein has amino acid variants, not SNVs')
 });
 
 test('changing to the musician view leaves the other sources as they are', () => {
@@ -273,7 +275,12 @@ test('the reference row is chosen beside the rows you hear, in both views and in
     $('ref').value = '1';
     $('ref').onchange();
     assert.equal(run("usedParameters().Sequence['Reference row']"), run('rows[1].name'));
-    assert.match($('p19').textContent, /Rows you hear/, 'the Variants panel says where it is')
+    assert.match($('p19').textContent, /Rows and reference/, 'the Variants panel says where else it is');
+    // Variants has a picker of its own for the same reference row.
+    assert.equal($('variantRef').value, '1');
+    $('variantRef').value = '0';
+    $('variantRef').onchange();
+    assert.equal($('ref').value, '0')
 });
 
 test('every color and size that a style asks for is defined, or has a value of its own to fall back on', () => {

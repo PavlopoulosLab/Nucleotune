@@ -147,7 +147,7 @@ function variants() {
         ['Conserved', cols.filter(c => c.conserved).length],
         ['Variable', cols.filter(c => c.variable).length],
         ['Missing', pct(1 - total / (L * rows.length))],
-        ['SNV sites', cols.filter(c => c.v.length).length]
+        [kind === 'Protein' ? 'Variant sites' : 'SNV sites', cols.filter(c => c.v.length).length]
     ].map(([k, v], i) => '<div class="stat' + (i > 1 ? ' science-only' : '') + '"><strong>' + v + '</strong><small>' + k + '</small></div>').join('')
 }
 
@@ -209,7 +209,7 @@ function renderMap() {
     }, (_, i) => i + 24)].map(n => '<option value="' + n + '" ' + (n === map[x] ? 'selected' : '') + '>' + (n < 0 ? 'Rest' : pitch(n)) + '</option>').join('') + '</select></div>').join('')
 }
 
-const progressions = ['1564', '1645', '2511', '1451', '1625', '1415', '111144115451', '1111', '1541'];
+const progressions = ['1564', '1645', '2511', '1451', '1625', '1415', '111144115451', '1111', '1541', '1471'];
 
 // The settings a style stands for.
 function presetValues(i) {

@@ -49,6 +49,9 @@ function bioCompute() {
         $('bioRef').innerHTML = $('ref').innerHTML;
         $('bioRef').value = val('ref')
     }
+    // Variants names the reference row too, the same one.
+    if ($('variantRef').innerHTML !== $('ref').innerHTML) $('variantRef').innerHTML = $('ref').innerHTML;
+    $('variantRef').value = val('ref')
 }
 
 function mapped(p, center) {
@@ -165,7 +168,7 @@ function chooseBio(id) {
         tell(proteinTip);
         return
     }
-    if (soundOf(view) === 'music') setView('science', false);
+    // Sound from properties is in the Musician tab, so a mapping plays in the tab where it is chosen.
     putSound({ mode: bioModes[id], ...PLAIN });
     refresh()
 }
@@ -220,6 +223,10 @@ function listenAt(a, b) {
 $('pin').onclick = mark;
 $('repeatPhrase').onclick = () => listenAt(Math.max(A, pos - 7), pos);
 $('profile').onclick = e => seek(A + Math.floor(e.offsetX * (B - A + 1) / $('profile').clientWidth));
+$('variantRef').onchange = () => {
+    $('ref').value = val('variantRef');
+    $('ref').onchange()
+};
 $('bioRef').onchange = () => {
     $('ref').value = val('bioRef');
     $('ref').onchange()
@@ -498,5 +505,6 @@ $('mode').onchange = () => {
         return
     }
     chooseBio(id);
-    tab(8, true)
+    // Sound from properties is a section of the Musician tab: the other tabs keep their place.
+    if (VIEW_TABS[view].includes(8)) tab(8, true)
 };

@@ -72,7 +72,7 @@ test('the front page plays the same sequences as the library', () => {
 test('every studio link on the front page opens what it names', () => {
     const page = read('index.html'),
         links = [...page.matchAll(/href="(studio\.html\?[^"]+)"/g)].map(m => m[1].replaceAll('&amp;', '&'));
-    assert.ok(links.filter(l => l.includes('style=')).length === 27);
+    assert.ok(links.filter(l => l.includes('style=')).length === 35);
     for (const link of links.filter(l => l.includes('style='))) {
         const { run } = openStudio({ url: link.replace('studio.html', '') }),
             i = Number(new URLSearchParams(link.split('?')[1]).get('style'));

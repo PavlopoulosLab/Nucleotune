@@ -71,6 +71,8 @@ function prepare() {
 // The seven steps that chords are built on: those of the minor or of the major scale, whichever the palette is closer to.
 function chordSteps(palette) {
     const sc = scales[palette];
+    // Hijaz and Bhairav make their chords of their own notes: their major and minor chords do not fit them.
+    if (['Hijaz', 'Bhairav'].includes(palette)) return sc;
     return sc.includes(3) && !sc.includes(4) || palette === 'Blues' ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]
 }
 // The chords of a chord journey in the present key: [{ root, name }], the root from 0 to 11.
@@ -190,7 +192,7 @@ function makePlan() {
             let r = selected[0]?.[0];
             if (!r) continue;
             lane = selected[0][1];
-            let list = mode === 'Imported SNVs' ? c.v.map(x => kind === 'RNA' ? x.a.replace('T', 'U') : x.a.replace('U', 'T')) : [c.top];
+            let list = mode === 'Imported SNVs' ? c.v.map(x => kind === 'RNA' ? x.a.replace('T', 'U') : kind === 'Protein' ? x.a : x.a.replace('U', 'T')) : [c.top];
             for (let x of list)
                 if (allowed(x)) add(r.sound, r.sound === 'Drums' ? [36, 38, 42, 45][x.charCodeAt(0) % 4] : (mode === 'Entropy' ? 60 + Math.round(c.h * 6) : map[x]) + oct + 12 * r.octave, du * gate, r.level / 100 * (kind === 'Protein' && mode === 'Consensus' ? accent(x) : 1), r.pan / 100, mode, kind === 'Protein' && mode === 'Consensus' ? brightness(x) : undefined, mode === 'Consensus' ? roughness(x) : undefined);
             continue

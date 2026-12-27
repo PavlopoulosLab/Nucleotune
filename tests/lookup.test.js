@@ -8,13 +8,13 @@ const names = run => run("Array.from($('db').options).map(o => o.value)");
 test('only databases that answer a browser are offered', () => {
     const { run } = openStudio();
     // RNAcentral sends no permission for other sites to read its records, so a lookup there could only fail.
-    assert.deepEqual(names(run), ['UniProt · protein', 'ENA · nucleotide', 'NCBI · DNA', 'NCBI · RNA', 'AlphaFold DB · protein and model', 'miRBase · microRNA', 'PDB · structure'])
+    assert.deepEqual(names(run), ['UniProt · protein', 'ENA · nucleotide', 'NCBI · DNA', 'NCBI · RNA', 'AlphaFold DB · protein and model', 'miRBase · microRNA', 'Pfam · protein family', 'PDB · structure'])
 });
 
 test('each database suggests an identifier of its own', () => {
     const { run, $ } = openStudio(),
         hints = names(run).map(name => { run(`($('db').value = '${name}', $('db').onchange(), 1)`); return $('accession').placeholder });
-    assert.deepEqual(hints, ['P69905', 'X56734', 'NC_012920.1', 'NM_000518.5', 'P69905', 'hsa-miR-21-5p', '1A3N'])
+    assert.deepEqual(hints, ['P69905', 'X56734', 'NC_012920.1', 'NM_000518.5', 'P69905', 'hsa-miR-21-5p', 'PF00034', '1A3N'])
 });
 
 for (const [name, id, host, kind, letters] of [

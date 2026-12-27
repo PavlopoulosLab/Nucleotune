@@ -73,20 +73,20 @@ The Studio has four tabs at the top, and each tab holds only its own tools, so n
 
 | Group | Tab | Sections |
 | --- | --- | --- |
-| **Open** | Data | Import, Findings from the Explorer, Rows you hear, Range and search |
+| **Open** | Data | Import, Findings from the Explorer, Rows and reference, Range and search |
 | **Export** | Data | Sound and video, Sheet music and MIDI, Figures, Tables and sequences, Sessions and sharing |
 | **Sound** | Musician | Style and tempo, Key and harmony, Rhythm and rests, Mixer, Effects |
-| **Notes** | Musician | Find the best notes, Note map, Note editor, Letter groups, Which notes sound, From a tune to a sequence |
-| **Biology** | Bioscientist | Conserved stretches and tree, Protein annotations, Protein structures, Molecular properties, Find regions, Repeats and melody, Variants |
-| **Tests and comparisons** | Statistician | Statistics, Two or three rows, Many rows, Compare two sequences, Listening studies |
+| **Notes** | Musician | Find the best notes, Note map, Note editor, Letter groups, Which notes sound, Sound from properties, From a tune to a sequence |
+| **Biology** | Bioscientist | Conserved stretches, Protein annotations, Protein structures, Find regions, Repeats and melody, Variants |
+| **Tests and comparisons** | Statistician | Tests, Measurements, Two or three rows, Many rows, Listening studies |
 
 ## Features
 
 **I am a Musician**
-- Twenty-seven styles, from reggae, jazz and house to salsa, tango, chiptune and a Greek zeibekiko in 9/8, with a rhythm and pattern editor, and frequency filters
+- Thirty-five styles, from reggae, jazz and house to salsa, tango, cumbia and chiptune, Greek zeibekiko and kalamatianos, Arab maqsum, oriental tsifteteli, Balkan brass in 9/8, and Japanese, Chinese and Indian styles on their own scales (Hirajoshi, pentatonic and the raga Bhairav), with a rhythm and pattern editor, and frequency filters
 - Live score on a wavy five-line staff, and a keyboard of three octaves that lights up. Every key shows its note and the computer key that plays it, and Octave down and up move the whole piano from C1 to C7
 - A Piano view beside the Waves: a large piano over the alignment to play along with what you hear. On a tablet several fingers play a chord and a finger can slide along the keys. Every note played is written under the keys, and keys pressed together show as one chord with its name
-- Chords from motifs: known motifs, words that come back and conserved blocks each get a chord progression of their own. A motif like an earlier one starts near its chord on the circle, an unlike one far from it, and the same motif always sounds with the same harmony
+- Chords from motifs: known motifs, words that come back and conserved blocks each get a chord progression of their own. A motif like an earlier one starts near its chord on the circle, an unlike one far from it, and the same motif always sounds with the same harmony. The rows, motifs and chords open as a network of three layers in [Arena3D](https://www.arena3d.org/) or [NORMA](https://normaviz.org/)
 - A mixer: a strip for each sequence, the chords, the bass and the drums, each with level, live meter, pan, tone, echo, reverb, mute and solo, and a master strip
 - A note editor: change, move, add or remove single notes on a piano roll. The sequence never changes, and the Bioscientist tab always plays the data without edits
 - Studio effects for the whole mix: reverb, echo in time with the music, chorus, warmth, bass, treble and fades, with ready-made sounds
@@ -116,7 +116,7 @@ The Studio has four tabs at the top, and each tab holds only its own tools, so n
 - Bootstrap support for the branches of the tree, 95% intervals for identities and for the difference of two rows, and a sequence logo corrected for few rows
 - Where a sequence changes: borders between parts that differ in letters, water affinity, G and C, or agreement of the rows, each tested against shuffled versions and heard across
 - Two groups of rows, such as two branches of the tree, compared column by column with an exact test, corrected for all columns, and heard on two sides
-- Single nucleotide variants from VCF, CSV or TSV
+- Single nucleotide variants from VCF, CSV or TSV, and amino acid changes in proteins, such as 7,E,V
 - Note mappings from molecular properties: water affinity and residue size for proteins, purines and pyrimidines or base pairing for DNA and RNA
 - A fit score for any mapping, against BLOSUM62 (with a Mantel test) or transitions and transversions
 - Rare codons held longer, after the codon usage of human, mouse, *Escherichia coli* or yeast
@@ -142,13 +142,14 @@ The Studio has four tabs at the top, and each tab holds only its own tools, so n
 - The alignment expands to the whole window. So does the musician's sheet music, which zooms from 50% to 300%
 - An explanation for every control: a short tooltip under the pointer or the Tab key, and all of it with What is this? in the Menu, also on a touch screen
 - A front page that plays insulin, hemoglobin, mitochondrial DNA or your own name
-- 34 examples to start from: single proteins, DNA and RNA, and alignments of several species, with links to their sources
+- 32 examples to start from, 18 of them aligned families and 22 with structures from the Protein Data Bank. The first, beta globin in eight animals, comes with structures and 187 disease variants. Five are Pfam families of 23 to 44 members. Older examples that are no longer listed still open from links
 - Guided tours: hear the sickle cell change, or make a song from insulin. Two listening lessons on mutations
 - The sound scores shown before anything plays, if you want them
 - A choice of 40 instruments for each sequence and eight drum kits, all made by the browser without recordings
 - Paste or drop FASTA, Clustal and Stockholm alignments, or fetch data (UniProt, ENA, NCBI, Ensembl orthologs)
 - microRNAs by name, such as hsa-miR-21-5p, a whole family such as hsa-let-7, or one microRNA across species: 74,463 mature sequences of miRBase 23.1 come with the app, so this works offline
 - Look up a UniProt accession in AlphaFold DB to load a protein's sequence and its predicted structure together
+- Look up a Pfam family by its code, such as PF00034: InterPro sends the seed alignment, you tick the members, and they come in aligned. Members with a structure in the Protein Data Bank that holds their part of the family are offered next, and up to six are fetched
 - Share settings as a link or QR code. It carries settings and at most the number of a bundled example, never your sequences. Links made on `localhost` work only on that computer
 - Undo and redo, and sessions saved to one readable JSON file with every parameter
 - A panel that lists the parameters behind whatever is playing
@@ -229,7 +230,9 @@ The tests need a current Node.js (written on version 26) and no packages. They r
 
 ## Data sources
 
-Protein records from [UniProtKB](https://www.uniprot.org/) ([CC BY 4.0](https://www.uniprot.org/help/license); [The UniProt Consortium 2026](https://doi.org/10.1093/nar/gkag1225)), with the alpha and beta globin examples aligned offline using FAMSA2 ([Gudyś et al. 2026](https://doi.org/10.1038/s41587-026-03095-3)), and Sixteen globins by fitting both families to a global alignment of the human pair (BLOSUM62, gap costs 11 and 1). DNA and other RNA from [NCBI Nucleotide](https://www.ncbi.nlm.nih.gov/nuccore/). Short RNA from [RNAcentral](https://rnacentral.org/). Mature microRNAs from [miRBase](https://www.mirbase.org/) 23.1 (public domain). Ortholog pairs from [Ensembl](https://www.ensembl.org/). Accessions are kept in the FASTA headers.
+Networks: [Arena3Dweb](https://www.arena3d.org/) ([Karatzas et al. 2021](https://doi.org/10.1093/nar/gkab278); [2023](https://doi.org/10.1093/nargab/lqad053)) and [NORMA](https://normaviz.org/) ([Koutrouli et al. 2022](https://doi.org/10.1016/j.gpb.2021.02.005); [Karatzas et al. 2022](https://doi.org/10.1093/bioadv/vbac036)), with their logos on the buttons that open them.
+
+Protein records from [UniProtKB](https://www.uniprot.org/) ([CC BY 4.0](https://www.uniprot.org/help/license); [The UniProt Consortium 2026](https://doi.org/10.1093/nar/gkag1225)), with the alpha and beta globin examples aligned offline using FAMSA2 ([Gudyś et al. 2026](https://doi.org/10.1038/s41587-026-03095-3)), and Sixteen globins by fitting both families to a global alignment of the human pair (BLOSUM62, gap costs 11 and 1). DNA and other RNA from [NCBI Nucleotide](https://www.ncbi.nlm.nih.gov/nuccore/). Short RNA from [RNAcentral](https://rnacentral.org/). Pfam seed alignments from [InterPro](https://www.ebi.ac.uk/interpro/) (Pfam, CC0; [Blum et al. 2025](https://doi.org/10.1093/nar/gkae1082)), with insert columns written in capitals. Beta globin variants from UniProtKB, limited to those [ClinVar](https://www.ncbi.nlm.nih.gov/clinvar/) calls pathogenic (public domain). Mature microRNAs from [miRBase](https://www.mirbase.org/) 23.1 (public domain). Ortholog pairs from [Ensembl](https://www.ensembl.org/). Accessions are kept in the FASTA headers.
 
 Palette rules: [Clustal X as documented by Jalview](https://www.jalview.org/help/html/colourSchemes/clustal.html), [Taylor (1997)](https://doi.org/10.1093/protein/10.7.743), hydropathy from [Kyte and Doolittle (1982)](https://doi.org/10.1016/0022-2836%2882%2990515-0), helix, strand and turn propensities from Chou and Fasman (1978) ([AAindex](https://www.genome.jp/entry/aaindex:CHOP780201)), conservation after [Livingstone and Barton (1993)](https://doi.org/10.1093/bioinformatics/9.6.745), color-blind safe set by [Okabe and Ito](https://jfly.uni-koeln.de/color/).
 

@@ -22,7 +22,7 @@ test('the Piano view comes after the waves, holds the one piano, and gives it ba
 test('every note played is written down, and keys held together make one chord with its name', () => {
     const { run, $ } = openStudio({ url: '?lib=0&view=music' });
     $('showPianoView').click();
-    run("$('takeFit').checked = false; held.set(60, { note: 60 }); playedNotes = [{ at: performance.now(), notes: [60] }]; holdKey(64); held.set(64, { note: 64 }); holdKey(67); 1");
+    run("audio = () => new Promise(() => {}); $('takeFit').checked = false; held.set(60, { note: 60 }); playedNotes = [{ at: performance.now(), notes: [60] }]; holdKey(64); held.set(64, { note: 64 }); holdKey(67); 1");
     assert.deepEqual(run('playedNotes.map(x => x.notes)'), [[60, 64, 67]]);
     assert.match($('played').textContent, /C4 E4 G4 C/);
     // A key pressed after the others were let go is a note of its own.
@@ -51,4 +51,15 @@ test('every key shows its note, and the octave buttons move the piano with the l
     assert.deepEqual([names()[0], names().at(-1)], ['C1', 'C4']);
     assert.equal($('octaveDown').disabled, true);
     assert.equal($('typedRange').textContent, 'C2 to C3')
+});
+
+test('the Musician tab opens on the Score, whatever was shown there last time', () => {
+    const first = openStudio({ url: '?lib=0&view=science' });
+    first.$('showMaps').click();
+    first.run("setView('music'); 1");
+    first.$('showPianoView').click();
+    const { run } = openStudio({ url: '?lib=0&view=music', localStorage: first.localStorage });
+    assert.equal(run('document.body.dataset.show'), 'score');
+    run("setView('science'); 1");
+    assert.equal(run('document.body.dataset.show'), 'maps', 'the other tabs open on what was left')
 });

@@ -64,7 +64,7 @@ test('an example loaded in Science still has its arrangement waiting in Music', 
 
 test('Science keeps its own listening choice while the same data stays loaded', () => {
     const { run, $ } = openStudio();
-    run("pick(0); chooseBio(4); setView('music')");
+    run("pick(0); setView('science'); chooseBio(4); setView('music')");
     assert.equal($('mode').value, 'Arranged');
     run("setView('science')");
     assert.equal($('mode').value, 'V · Simultaneous rows');
@@ -72,16 +72,20 @@ test('Science keeps its own listening choice while the same data stays loaded', 
     assert.equal($('mode').value, 'Direct')
 });
 
-test('choosing a research mapping from Music moves to Science and leaves the arrangement alone', () => {
+test('a research mapping opens Sound from properties in Music, and the Bioscientist keeps its place', () => {
     const { run, $ } = openStudio();
     run('pick(0)');
-    const before = run('events()');
     $('mode').value = 'I · Hydrophobicity';
     $('mode').onchange();
-    assert.equal(run('view'), 'science');
+    assert.deepEqual([run('view'), run('pages[page]')], ['music', 'Sound from properties']);
+    run("(setView('science'), tab(19), 1)");
+    $('mode').value = 'I · Hydrophobicity';
+    $('mode').onchange();
+    assert.deepEqual([run('view'), run('page')], ['science', 19]);
     assert.equal($('mode').value, 'I · Hydrophobicity');
+    // Each tab keeps its own: the Musician still hears the mapping chosen there.
     run("setView('music')");
-    assert.deepEqual(run('events()'), before)
+    assert.equal($('mode').value, 'I · Hydrophobicity')
 });
 
 test('the page says what each listening mode is, and where to hear the data', () => {
@@ -140,6 +144,6 @@ test('every panel card with a help topic has its Help button', () => {
 test('each section and card opens the help topic written for it', () => {
     const { run } = openStudio(),
         help = expr => run(`Array.from(${expr}.querySelectorAll('.helpTopic')).map(b => b.getAttribute('aria-label').slice(9))`);
-    for (const [i, topic] of [[8, 'Research mappings I to V'], [22, 'Research mappings I to V'], [24, 'Find and replay regions'], [26, 'Exports and reproducibility'], [16, 'Overview, rows you hear and the tree']]) assert.deepEqual(help(`partOf(${i})`), [topic], topic);
+    for (const [i, topic] of [[8, 'Research mappings I to V'], [22, 'Research mappings I to V'], [24, 'Find and replay regions'], [26, 'Exports and reproducibility'], [16, 'Overview, rows and the tree']]) assert.deepEqual(help(`partOf(${i})`), [topic], topic);
     assert.deepEqual(help("$('p25')"), ['Listening experiment'])
 });

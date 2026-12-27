@@ -105,3 +105,9 @@ main > section p { color: var(--muted); font-size: 17px; max-width: 60ch; margin
 @keyframes sway { 0%, 100% { transform: rotate(-3deg) translateY(0); } 25% { transform: rotate(0deg) translateY(-6px); } 50% { transform: rotate(3deg) translateY(0); } 75% { transform: rotate(0deg) translateY(-4px); } }
 @keyframes drift { 0% { transform: translate(0, 0) rotate(0deg); opacity: 0; } 12% { opacity: .75; } 50% { transform: translate(18px, -260px) rotate(12deg); } 85% { opacity: .55; } 100% { transform: translate(-12px, -520px) rotate(-10deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .hero .logo.dance .sway, .floaters i { animation: none; } .floaters { display: none; } }
+/* The name of the note being heard has a line of its own, kept free when nothing plays, and the button keeps its width
+   when it says Stop: nothing on the page moves when the music starts. */
+.hero .actions { flex-wrap: wrap; }
+#reading { flex-basis: 100%; margin-left: 0; margin-top: 6px; }
+#reading:empty::before { content: "\00a0"; }
+#hear { min-width: 10.5em; }

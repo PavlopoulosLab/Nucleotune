@@ -91,17 +91,20 @@ class Node {
     all() { return this.children.flatMap(n => [n, ...n.all()]) }
     append(...nodes) {
         for (const n of nodes) {
-            if (n instanceof Node) n.parentElement = this;
+            // As in a browser, a node moves: it leaves the parent it had.
+            if (n instanceof Node) (n.remove(), n.parentElement = this);
             this.childNodes.push(n)
         }
     }
     appendChild(n) { this.append(n); return n }
     prepend(n) { this.append(n); this.childNodes.unshift(this.childNodes.pop()) }
-    replaceChildren(...nodes) { this.childNodes = []; this.picked = undefined; this.append(...nodes) }
+    replaceChildren(...nodes) { for (const n of this.childNodes) if (n instanceof Node) n.parentElement = null; this.childNodes = []; this.picked = undefined; this.append(...nodes) }
     remove() {
         if (!this.parentElement) return;
-        const list = this.parentElement.childNodes;
-        list.splice(list.indexOf(this), 1)
+        const list = this.parentElement.childNodes,
+            at = list.indexOf(this);
+        if (at >= 0) list.splice(at, 1);
+        this.parentElement = null
     }
     insertAdjacentHTML(where, html) {
         const nodes = parse(html),
@@ -112,6 +115,7 @@ class Node {
     }
     after(n) {
         const home = this.parentElement;
+        n.remove();
         n.parentElement = home;
         home.childNodes.splice(home.childNodes.indexOf(this) + 1, 0, n)
     }

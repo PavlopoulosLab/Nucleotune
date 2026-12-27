@@ -26,13 +26,27 @@ const ICONS = {
         25: 'M4 13v-3a6 6 0 0 1 12 0v3M2 13h4v5H2zM14 13h4v5h-4z', 26: 'M2 5h16M2 8h16M2 11h16M2 14h16M12 3v11',
         27: 'M3 4h14v12H3zM3 13l4-4 4 4 2-2 4 4', 28: 'M3 4h14v12H3zM3 8h14M3 12h14M9 4v12',
         29: 'M5 18V3h10l-2 4 2 4H5', 30: 'M10 3l7 13H3z', 31: 'M4 15h.01M7 9h.01M11 13h.01M14 6h.01M16.5 11h.01',
-        32: 'M14 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM5 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM14 13a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM7 9l5-3M7 11l5 3'
+        32: 'M14 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM5 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM14 13a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM7 9l5-3M7 11l5 3',
+        // Measurements: a ruler.
+        33: 'M3 14L14 3l3 3L6 17zM6.5 10.5l1.5 1.5M9 8l1.5 1.5M11.5 5.5l1.5 1.5'
     };
 const icon = d => '<svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="' + d + '"></path></svg>';
 const withIcon = (b, d) => d && (b.innerHTML = icon(d) + '<span>' + b.textContent + '</span>');
 for (const b of document.querySelectorAll('[data-view-button]')) withIcon(b, ICONS[b.dataset.viewButton]);
 groupTabs.forEach(b => withIcon(b, ICONS[b.textContent] ?? ICONS.Open));
 tabButtons.forEach((b, i) => withIcon(b, SECTION_ICONS[i]));
+// What the middle shows: each choice above it has an icon too.
+const STAGE_ICONS = {
+    showMoving: 'M2 6h16M2 9h16M2 12h16M2 15h16M6 13.5a1.5 1.5 0 1 1 0 .01M11 10.5a1.5 1.5 0 1 1 0 .01',
+    showSheet: 'M4 2h9l3 3v13H4zM7 7h6M7 10h6M7 13h6M10 15.5a1 1 0 1 1 0 .01',
+    showWaves: 'M2 10h2l2-6 3 12 3-9 2 5 2-2h2',
+    showPianoView: 'M2 4h16v12H2zM6 4v12M10 4v12M14 4v12M5 4v6M8 4v6M13 4v6',
+    showRows: 'M3 5h3M8 5h4M14 5h3M3 10h5M10 10h2M14 10h3M3 15h2M7 15h5M14 15h3',
+    showStructure: 'M6 2c8 3-4 6 4 8s-4 5 4 8M14 2c-8 3 4 6-4 8s4 5-4 8',
+    showMaps: SECTION_ICONS[22],
+    showPlots: SECTION_ICONS[31]
+};
+for (const [id, d] of Object.entries(STAGE_ICONS)) if ($(id)) withIcon($(id), d);
 
 // With the panel closed: the way back, then the sections of the tab in front, as icons.
 const railList = $('railList');

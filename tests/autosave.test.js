@@ -10,11 +10,11 @@ const reopen = (from, options = {}) => openStudio({ sessionStorage: from.session
 test('a refresh brings the work back', () => {
     const first = openStudio();
     first.run(work);
-    first.run("setView('science'); tab(8); seek(3)");
+    first.run("setView('science'); tab(10); seek(3)");
     leave(first);
     const second = reopen(first, { navigation: 'reload' });
     assert.deepEqual(second.run('rows.map(r => [r.name, r.seq])'), [['mine', 'ACGTAC'], ['other', 'ACG-AC']]);
-    assert.deepEqual(second.run("[label, marks, pos, view, page, num('tempo')]"), ['My data', [2], 3, 'science', 8, 150]);
+    assert.deepEqual(second.run("[label, marks, pos, view, page, num('tempo')]"), ['My data', [2], 3, 'science', 10, 150]);
     assert.deepEqual(second.run('events()'), first.run('events()'));
     assert.match(second.$('notice').textContent, /back/i)
 });

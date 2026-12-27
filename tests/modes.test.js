@@ -39,8 +39,8 @@ test('every control is in one tab only', () => {
         WHERE = {
             data: ['fasta', 'accession', 'blast', 'jump', 'motif', 'from', 'to', 'hearList', 'wav', 'video', 'pdfScore', 'midi', 'figSave', 'colcsv', 'project', 'share'],
             music: ['style', 'tempo', 'fxReverb', 'editor', 'deskFx', 'map', 'mapBy', 'findNotes', 'fit', 'rare', 'consLoud', 'showMoving', 'showSheet', 'showWaves', 'pianoOpen'],
-            science: ['palette', 'shade', 'rowOrder', 'logo', 'summary', 'trackKey', 'treeToggle', 'showStructure', 'showMaps', 'supportGo', 'vcf', 'selfMap'],
-            stats: ['chanceGo', 'duoA', 'coupledGo', 'showPlots', 'plotKind', 'cmpA', 'beginStudy']
+            science: ['palette', 'shade', 'rowOrder', 'logo', 'summary', 'trackKey', 'treeToggle', 'showStructure', 'showMaps', 'vcf', 'variantRef', 'landPlot', 'selfMap'],
+            stats: ['chanceGo', 'duoA', 'coupledGo', 'supportGo', 'fft', 'showPlots', 'plotKind', 'cmpA', 'beginStudy']
         };
     for (const [home, ids] of Object.entries(WHERE)) for (const id of ids) assert.deepEqual(TABS.filter(v => has(run, v, id)), [home], id)
 });

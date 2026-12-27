@@ -252,17 +252,37 @@ $('grid').addEventListener('pointermove', e => {
 });
 $('grid').addEventListener('pointerleave', () => $('cellInfo').textContent = '');
 
-// The alignment or the sheet music on the whole window. The bar with Play stays.
+// The view in sight on the whole window: the panel goes, and the view grows to the bar with Play, which stays.
+// The height it had comes back with Back to normal, and the one kept with its handle is not changed.
+let beforeBig = null;
 function enlarge(on) {
     if (on === document.body.classList.contains('bigView')) return;
     document.body.classList.toggle('bigView', on);
+    if (beforeBig) {
+        const { box, sized, h } = beforeBig;
+        box.classList.toggle('sized', sized);
+        h ? box.style.setProperty('--sized-h', h) : box.style.removeProperty('--sized-h');
+        beforeBig = null
+    }
+    const box = on && $(GRIPS[document.body.dataset.show] ?? '');
+    if (box) {
+        beforeBig = { box, sized: box.classList.contains('sized'), h: box.style.getPropertyValue('--sized-h') };
+        const bottom = Math.min(globalThis.innerHeight || 900, $('bar').getBoundingClientRect().top || Infinity),
+            room = bottom - box.getBoundingClientRect().top - 30;
+        if (room > box.getBoundingClientRect().height) {
+            box.classList.add('sized');
+            box.style.setProperty('--sized-h', Math.round(room) + 'px')
+        }
+    }
     for (const [id, word] of [['enlarge', 'Enlarge'], ['sheetWhole', 'Expand'], ['shapeWhole', 'Enlarge']]) {
         $(id).setAttribute('aria-pressed', String(on));
         $(id).textContent = on ? 'Back to normal' : word
     }
     draw();
     drawScore();
-    resizeSheet(sheetSize)
+    resizeSheet(sheetSize);
+    // Pictures drawn to the size of their box, such as the structure and the plots, follow it.
+    globalThis.dispatchEvent?.(new Event('resize'))
 }
 $('enlarge').onclick = $('sheetWhole').onclick = () => enlarge(!document.body.classList.contains('bigView'));
 window.addEventListener('keydown', e => {

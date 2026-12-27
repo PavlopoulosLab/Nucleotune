@@ -1,6 +1,7 @@
 'use strict';
 // Listen to two rows side by side.
-$('p9').innerHTML = card('', '<p>Pick two rows. Hear each alone, one in each ear, or only the letters of B that differ from A. Restore mix brings your mixer settings back.</p><div class="fields"><label>Sequence A<select id="cmpA"></select></label><label>Sequence B<select id="cmpB"></select></label></div><div class="row"><button data-hear="a">Hear A</button><button data-hear="b">Hear B</button><button data-hear="both">A left, B right</button><button data-hear="diff">Only the differences</button><button id="cmpRestore">Restore mix</button></div><div class="stats" id="cmpStats"></div><div id="cmpSites" class="row"></div>');
+// Compare two sequences is now the listening part of Two or three rows, at its end.
+$('p30').insertAdjacentHTML('beforeend', card('Hear two rows', '<p>Pick two rows. Hear each alone, one in each ear, or only the letters of B that differ from A. Restore mix brings your mixer settings back.</p><div class="fields"><label>Sequence A<select id="cmpA"></select></label><label>Sequence B<select id="cmpB"></select></label></div><div class="row"><button data-hear="a">Hear A</button><button data-hear="b">Hear B</button><button data-hear="both">A left, B right</button><button data-hear="diff">Only the differences</button><button id="cmpRestore">Restore mix</button></div><div class="stats" id="cmpStats"></div><div id="cmpSites" class="row"></div>'));
 
 // The mix from before the first Hear is kept in `sounds.beforePair`, so that Undo, a refresh and a session file keep it too.
 // Rows of a kept mix as a file has them, or null when they do not fit the rows here.
@@ -76,7 +77,7 @@ function restoreMix() {
 }
 
 for (const id of ['cmpA', 'cmpB']) $(id).onchange = showComparison;
-for (const b of $('p9').querySelectorAll('[data-hear]')) b.onclick = () => hearPair(b.dataset.hear);
+for (const b of $('cmpStats').closest('section').querySelectorAll('[data-hear]')) b.onclick = () => hearPair(b.dataset.hear);
 $('cmpRestore').onclick = restoreMix;
 const loadRows = load;
 load = function(src, title) {

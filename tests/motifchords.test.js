@@ -65,3 +65,76 @@ test('a repeat is one motif, not one for every letter it can be shifted by', () 
     const found = run('motifFound.map(m => m.places.map(p => Math.min(...p.columns)).join())');
     assert.equal(new Set(found).size, found.length, found.join(' | '))
 });
+
+test('the motifs make a network of three layers: rows hold motifs, motifs play chords', async () => {
+    await import('../js/core/motifnet.js');
+    const net = SS.motifNetwork([{ name: 'HBB_HUMAN P68871', url: 'u' }, { name: 'Mouse' }, { name: 'C' }, { name: 'Empty' }], [
+        { text: 'GGATCC', kind: 'Comes back', p: 1e-4, places: [{ row: 0, columns: [1, 2] }, { row: 0, columns: [9, 10] }, { row: 1, columns: [1, 2] }], chords: ['C', 'F', 'G', 'C'] },
+        { text: 'C', kind: 'Known motif', places: [{ row: 2, columns: [4] }], chords: ['Am'] }
+    ]);
+    const layer = Object.fromEntries(net.nodes.map(n => [n.name, n.layer]));
+    assert.deepEqual(net.nodes.filter(n => n.layer === 'Sequences').map(n => n.name), ['HBB_HUMAN P68871', 'Mouse', 'C'], 'a row with no motif is left out');
+    assert.deepEqual(net.nodes.filter(n => n.layer === 'Chords').map(n => n.name), ['C (2)', 'F', 'G', 'Am'], 'a chord named like a row gets a name of its own');
+    assert.equal(layer['Motif 1 · GGATCC'], 'Motifs');
+    const edge = (s, t) => net.edges.find(e => e.source === s && e.target === t);
+    assert.equal(edge('HBB_HUMAN P68871', 'Motif 1 · GGATCC').weight, 2, 'held twice');
+    assert.equal(edge('Motif 1 · GGATCC', 'F').channel, 'plays');
+    assert.equal(edge('F', 'G').channel, 'leads to');
+    assert.equal(edge('G', 'C (2)').channel, 'leads to');
+    const arena = SS.toArena3D(net);
+    assert.deepEqual(Object.keys(arena).sort(), ['directed', 'edges', 'layout', 'nodes']);
+    assert.ok(arena.edges.every(e => e.source_layer && e.target_layer && e.channel));
+    assert.equal(arena.edges.find(e => e.target === 'F').source_layer, 'Motifs');
+    assert.equal(arena.nodes.find(n => n.name === 'HBB_HUMAN P68871').url, 'u');
+    assert.ok(arena.nodes.every(n => n.size >= 0.2 && n.size <= 5 && /^#[0-9a-f]{6}$/.test(n.color)));
+    const norma = SS.toNorma(net, 'Test');
+    assert.deepEqual(norma.groups.map(g => [g.name, g.members.length]), [['Sequences', 3], ['Motifs', 2], ['Chords', 4]]);
+    assert.ok(norma.edges.every(e => e.type) && norma.nodes.every(n => n.id))
+});
+
+test('the Studio sends the motif network to Arena3D, and hands it to NORMA in the browser', async () => {
+    const studio = openStudio({ url: '?view=music' }),
+        { run, $, give, fire } = studio;
+    run("$('type').value = 'DNA'; load('>a\\nGGATCCAAAATTTTGGGGCCCCAGATCTGGATCCAAAAGCGCGCATATATGGATCCAAAA\\n>b\\nGGATCCAAAATTTTGGGGCCCCAGATCTGGATCCAAAAGCGCGCATATATGGATCCAAAA', 'Two'); 1");
+    assert.equal($('motifNet').hidden, true, 'nothing to send before motifs are found');
+    $('findMotifChords').click();
+    assert.equal($('motifNet').hidden, false);
+    const tabs = [], sent = [];
+    give('open', (url, target, features) => { const tab = { url, features, location: {}, closed: false, close() { this.closed = true }, postMessage: (m, origin) => sent.push([m, origin]) }; tabs.push(tab); return tab });
+    give('removeEventListener', () => {});
+    give('fetch', async (url, options) => {
+        sent.push([url, JSON.parse(options.body)]);
+        return { ok: true, status: 200, json: async () => ({ url: 'https://www.arena3d.org/?session=abc', nodes: 9, edges: 12, layers: 3 }) }
+    });
+    await $('toArena3D').onclick.call($('toArena3D'));
+    const [url, body] = sent[0];
+    assert.equal(url, 'https://www.arena3d.org/api/open');
+    assert.deepEqual([...new Set(body.edges.flatMap(e => [e.source_layer, e.target_layer]))].sort(), ['Chords', 'Motifs', 'Sequences']);
+    assert.equal(tabs[0].location.href, 'https://www.arena3d.org/?session=abc');
+    assert.match($('motifNetNote').textContent, /Opened in Arena3D: 9 nodes/);
+    // A failure says so, and closes the empty tab.
+    give('fetch', async () => ({ ok: false, status: 503, json: async () => ({ detail: 'busy' }) }));
+    await $('toArena3D').onclick.call($('toArena3D'));
+    assert.equal(tabs[1].closed, true);
+    assert.match($('motifNetNote').textContent, /Arena3D answered 503: busy/);
+    // A link elsewhere is not followed.
+    give('fetch', async () => ({ ok: true, status: 200, json: async () => ({ url: 'https://example.org/' }) }));
+    await $('toArena3D').onclick.call($('toArena3D'));
+    assert.equal(tabs[2].location.href, undefined);
+    // NORMA: the network goes only to the tab that was opened, once it says it is ready.
+    sent.length = 0;
+    $('toNorma').onclick();
+    const norma = tabs[3];
+    assert.equal(norma.url, 'https://normaviz.org/norma.html');
+    fire('message', { source: {}, origin: 'https://normaviz.org', data: { type: 'norma:ready' } });
+    fire('message', { source: norma, origin: 'https://evil.example', data: { type: 'norma:ready' } });
+    assert.equal(sent.length, 0);
+    fire('message', { source: norma, origin: 'https://normaviz.org', data: { type: 'norma:ready' } });
+    assert.equal(sent.length, 1);
+    const [message, origin] = sent[0];
+    assert.equal(origin, 'https://normaviz.org');
+    assert.equal(message.type, 'norma:load');
+    assert.deepEqual([...message.payload.groups.map(g => g.name)], ['Sequences', 'Motifs', 'Chords']);
+    fire('message', { source: norma, origin: 'https://normaviz.org', data: { type: 'norma:loaded', ok: true } });
+    assert.match($('motifNetNote').textContent, /Opened in NORMA/)
+});

@@ -10,7 +10,8 @@ const FRAME = 'ss-frame',
     kept = { data: 'rows', music: 'score', science: 'rows', stats: 'plots', piano: false, width: 0 };
 try {
     const before = JSON.parse(stored('localStorage', FRAME));
-    for (const name of Object.keys(VIEW_STAGES)) if (VIEW_STAGES[name].includes(before?.[name])) kept[name] = before[name];
+    // The Musician tab always opens on the Score. The other tabs open on what was left.
+    for (const name of Object.keys(VIEW_STAGES)) if (name !== 'music' && VIEW_STAGES[name].includes(before?.[name])) kept[name] = before[name];
     kept.piano = before?.piano === true;
     if (Number.isFinite(before?.width)) kept.width = before.width
 } catch {}

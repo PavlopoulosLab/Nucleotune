@@ -3,10 +3,15 @@
 // Each example says what it brings: how many aligned rows, and whether structures come with it.
 const shelfBadges = ([, , ids]) => {
     const n = families[ids] ? families[ids].split('>').length - 1 : 1,
-        codes = shelfStructures[ids];
-    return '<span class="badges"><span>' + (n > 1 ? 'Aligned, ' + n + ' rows' : 'One sequence') + '</span>' + (codes ? '<span class="has3d">3D: ' + codes.join(', ') + '</span>' : '') + '</span>'
+        codes = shelfStructures[ids],
+        found = shelfVariants[ids]?.text.split('\n').length - 1;
+    return '<span class="badges"><span>' + (n > 1 ? 'Aligned, ' + n + ' rows' : 'One sequence') + '</span>' + (codes ? '<span class="has3d">3D: ' + codes.join(', ') + '</span>' : '') + (found ? '<span class="hasVariants">' + found + ' variants</span>' : '') + '</span>'
 };
-const shelfChoices = wanted => '<div class="choices">' + shelf.map((x, i) => wanted(x) ? '<button ' + act('pick', i) + '>' + x[0] + '<small>' + x[4] + '</small>' + shelfBadges(x) + '</button>' : '').join('') + '</div>';
+// What an example brings, for its place in a list: variants and structures first, then structures, then the order of the list.
+const shelfRank = ([, , ids]) => (shelfVariants[ids] ? 2 : 0) + (shelfStructures[ids] ? 1 : 0);
+const shelfChoices = wanted => '<div class="choices">' + shelf.map((x, i) => [x, i]).filter(([x]) => wanted(x) && !shelfRetired.has(x[0]))
+    .sort(([a, i], [b, j]) => shelfRank(b) - shelfRank(a) || i - j)
+    .map(([x, i]) => '<button ' + act('pick', i) + '>' + x[0] + '<small>' + x[4] + '</small>' + shelfBadges(x) + '</button>').join('') + '</div>';
 // The public databases that can be looked up. Only services that let a browser read their answers belong here.
 const NCBI_FASTA = id => 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id=' + id + '&rettype=fasta&retmode=text',
     DATABASES = {
@@ -16,26 +21,27 @@ const NCBI_FASTA = id => 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.f
         'NCBI · RNA': { example: 'NM_000518.5', about: 'One accession, such as NM_000518.5. T is written as U.', type: 'RNA', url: NCBI_FASTA },
         'AlphaFold DB · protein and model': { example: 'P69905', about: 'One UniProt accession. The predicted structure comes with the sequence.', get: 'model' },
         'miRBase · microRNA': { example: 'hsa-miR-21-5p', about: 'A name such as hsa-miR-21-5p, several names, a family such as hsa-let-7, or a name without the species to compare species. The list is inside the app, so nothing is sent.', get: 'microRNA' },
+        'Pfam · protein family': { example: 'PF00034', about: 'A Pfam family, such as PF00034. InterPro sends its seed alignment, and you choose the members to import.', get: 'pfam' },
         'PDB · structure': { example: '1A3N', about: 'One PDB code, such as 1A3N. It opens in the Structure tab of the scientist view.', get: 'structure' }
     };
 // One kind of example is in sight at a time.
 const SHELVES = [
-    ['Families', 'alignments', 'Related sequences of several species, already aligned.', shelfChoices(x => families[x[2]])],
     ['With 3D', 'shelf3d', 'Each comes with structures from the Protein Data Bank. In the scientist view they are fetched when you choose one, so a connection is needed for them; the sequences work offline.', shelfChoices(x => shelfStructures[x[2]])],
+    ['Families', 'alignments', 'Related sequences of several species, already aligned.', shelfChoices(x => families[x[2]])],
     ...['Protein', 'DNA', 'RNA'].map(type => [type === 'Protein' ? 'Proteins' : type, 'single' + type, 'One sequence.' + (type === 'RNA' ? ' Messenger RNA uses U in place of T.' : ''), shelfChoices(x => x[1] === type && !families[x[2]])]),
     ['Lessons', 'shelfLessons', '', ''],
     ['Test patterns', 'shelfTests']
 ];
 $('shelves').innerHTML = SHELVES.map(([name, id]) => '<button ' + act('shelf', id) + ' aria-pressed="false">' + name + '</button>').join('');
 $('shelves').insertAdjacentHTML('afterend', SHELVES.slice(0, -1).map(([, id, about, choices]) => '<div id="' + id + '" hidden>' + (about && '<p>' + about + ' Choose one, then press Play.</p>') + choices + '</div>').join(''));
-$('library').insertAdjacentHTML('beforeend', '<details><summary>Where the examples come from</summary><p>They are stored with the app and work offline. Protein records are from <a target="_blank" rel="noopener" href="https://www.uniprot.org/help/license">UniProtKB (CC BY 4.0)</a>, DNA and messenger RNA from NCBI Nucleotide, and short RNA from RNAcentral. Alpha and beta globins were aligned with FAMSA2 and Sixteen globins by global alignment. The histones and cytochromes have equal lengths and need no gaps. The accessions are kept in the names.</p></details>');
+$('library').insertAdjacentHTML('beforeend', '<details><summary>Where the examples come from</summary><p>They are stored with the app and work offline. Protein records are from <a target="_blank" rel="noopener" href="https://www.uniprot.org/help/license">UniProtKB (CC BY 4.0)</a>, DNA and messenger RNA from NCBI Nucleotide, and short RNA from RNAcentral. Alpha and beta globins were aligned with FAMSA2 and Sixteen globins by global alignment. The histones and cytochromes have equal lengths and need no gaps. The five Pfam families are seed alignments from <a target="_blank" rel="noopener" href="https://www.ebi.ac.uk/interpro/">InterPro (Pfam, CC0)</a>, with insert columns in capitals. The variants of beta globin are from UniProtKB, with their dbSNP numbers, and are those that <a target="_blank" rel="noopener" href="https://www.ncbi.nlm.nih.gov/clinvar/">ClinVar</a> calls pathogenic. The accessions are kept in the names.</p></details>');
 ACTIONS.shelf = id => {
     SHELVES.forEach(([, other], k) => {
         $(other).hidden = other !== id;
         $('shelves').children[k].setAttribute('aria-pressed', String(other === id))
     })
 };
-ACTIONS.shelf('alignments');
+ACTIONS.shelf('shelf3d');
 // A choice from the shelf, unlike a link or a test, also brings the structures, once the Scientist tab is opened.
 let laterStructures = null;
 function fetchLater() {
@@ -57,7 +63,14 @@ function pick(i) {
     if (k === 'RNA') src = src.split('\n').map(l => l.startsWith('>') ? l : l.replaceAll('T', 'U')).join('\n');
     const list = ids.split(' ');
     load(src, t + ' · ' + (list.length > 4 ? list.slice(0, 3).join(' ') + ' and ' + (list.length - 3) + ' more' : ids));
-    preset(j)
+    preset(j);
+    const given = shelfVariants[ids];
+    if (given) {
+        $('ref').value = given.ref;
+        $('origin').value = given.origin;
+        $('variants').value = given.text;
+        variants()
+    }
 }
 $('db').onchange = () => {
     $('accession').placeholder = DATABASES[val('db')].example;
@@ -70,6 +83,7 @@ $('fetchBtn').onclick = async function() {
     let id = val('accession').trim().toUpperCase() || $('accession').placeholder;
     if (!/^[A-Z0-9][A-Z0-9_.-]{2,30}$/.test(id)) return tell('Enter a single accession.');
     if (get === 'model') return getModel(id);
+    if (get === 'pfam') return getPfam(id, this);
     if (get === 'structure') {
         showStructure();
         return getStructures([id])
@@ -129,6 +143,85 @@ $('fetchBtn').onclick = async function() {
         this.disabled = false
     }
 };
+// A Pfam family from InterPro. Its members are shown first, and those you tick are imported aligned.
+const PFAM_MOST = 100;
+async function getPfam(id, button) {
+    if (!SS.PFAM_ID.test(id)) return tell('Enter a Pfam family, such as PF00034.');
+    const previous = rows;
+    button.disabled = true;
+    $('remote').textContent = 'Requesting ' + id + ' from InterPro…';
+    try {
+        const r = await fetch(SS.pfamUrl(id), { signal: AbortSignal.timeout(30000), credentials: 'omit', referrerPolicy: 'no-referrer' });
+        if (r.status === 429) throw Error('InterPro is busy. Try again in a minute.');
+        if (r.status === 204 || r.status === 404) throw Error('InterPro has no Pfam family ' + id + '.');
+        if (!r.ok) throw Error('InterPro answered HTTP ' + r.status + '.');
+        const bytes = await r.arrayBuffer();
+        if (bytes.byteLength > 8e6) throw Error('The seed alignment of ' + id + ' is too large to import here.');
+        const text = await SS.unpackText(bytes);
+        if (/throttled/i.test(text.slice(0, 200))) throw Error('InterPro is busy. Try again in a minute.');
+        const family = SS.readPfamSeed(text),
+            all = family.members;
+        if (!all.length) throw Error('InterPro sent no alignment for ' + id + '.');
+        if (rows !== previous) throw Error('Another example is active');
+        const answer = await pickFrom({
+            title: 'Import ' + id + (family.name ? ', ' + family.name : '') + '?',
+            intro: 'InterPro sent the seed alignment of this Pfam family, ' + all.length + ' members. Tick those to import, up to ' + PFAM_MOST + '. Importing replaces the sequences now open, which Undo brings back.',
+            columns: ['Member', 'UniProt', 'Residues', 'Letters'],
+            items: all.map(m => [m.name, m.acc, m.from ? m.from + '-' + m.to : '', m.seq.replace(/[.-]/g, '').length]),
+            checked: all.slice(0, Math.min(all.length, 50)).map((_, i) => i),
+            actions: [{ label: 'Import and play', value: 'play', primary: true }, { label: 'Import', value: 'load' }]
+        });
+        if (!answer) return void ($('remote').textContent = 'Nothing imported.');
+        if (answer.picked.length > PFAM_MOST) return void ($('remote').textContent = 'Choose ' + PFAM_MOST + ' members or fewer.');
+        if (rows !== previous) throw Error('Another example is active');
+        const chosen = answer.picked.map(i => all[i]);
+        $('type').value = 'Protein';
+        load(SS.pfamFasta(chosen), (family.name || 'Pfam family') + ' · ' + id);
+        preset(3);
+        const loaded = 'Loaded ' + answer.picked.length + ' of ' + all.length + ' members of ' + id + '.';
+        $('remote').textContent = loaded;
+        await offerStructures(chosen, loaded);
+        if (answer.action === 'play') play();
+        else tell('Loaded ' + id + ' · Press Play')
+    } catch (e) {
+        $('remote').innerHTML = esc(e.message) + ' <a target="_blank" rel="noopener" href="' + SS.pfamPage(id) + '">Open ' + id + ' at InterPro</a>'
+    } finally {
+        button.disabled = false
+    }
+}
+// Structures of the members of a family just imported: UniProt is asked which members have one that holds
+// their part of the family, and those you tick are fetched from the Protein Data Bank, as for the examples.
+const STRUCTURES_MOST = 6;
+async function offerStructures(members, loaded) {
+    const asked = rows,
+        accessions = [...new Set(members.map(m => m.acc).filter(Boolean))].slice(0, PFAM_MOST),
+        say = text => $('remote').textContent = loaded + ' ' + text;
+    if (!accessions.length) return;
+    say('Asking UniProt which members have structures…');
+    let known;
+    try {
+        const r = await fetch(SS.pdbOfUrl(accessions), { signal: AbortSignal.timeout(20000), credentials: 'omit', referrerPolicy: 'no-referrer' });
+        if (!r.ok) throw Error('HTTP ' + r.status);
+        known = SS.readPdbOf(await r.json())
+    } catch {
+        return void say('UniProt could not be asked for structures. Structure, in the Bioscientist tab, takes PDB codes.')
+    }
+    if (rows !== asked) return;
+    const found = members.map(m => ({ m, best: SS.bestPdb(known[m.acc], m.from, m.to) })).filter(x => x.best);
+    if (!found.length) return void say('None of these members has a structure in the Protein Data Bank that holds its part of the family.');
+    const answer = await pickFrom({
+        title: 'Add structures?',
+        intro: found.length + ' of the ' + members.length + ' members ' + (found.length === 1 ? 'has' : 'have') + ' a structure in the Protein Data Bank that holds ' + (found.length === 1 ? 'its' : 'their') + ' part of the family. Tick those to fetch, up to ' + STRUCTURES_MOST + '. Each goes to its row, and the Bioscientist tab shows them under Structure.',
+        columns: ['Member', 'UniProt', 'Structure', 'Method', 'Holds'],
+        items: found.map(({ m, best }) => [m.name, m.acc, best.id, best.method + (best.resolution ? ', ' + best.resolution + ' Å' : ''), Math.round(best.cover * 100) + '%']),
+        checked: found.slice(0, 3).map((_, i) => i),
+        actions: [{ label: 'Add structures', value: 'add', primary: true }]
+    });
+    if (!answer || rows !== asked) return void say('No structures added.');
+    const codes = [...new Set(answer.picked.map(i => found[i].best.id))].slice(0, STRUCTURES_MOST);
+    say('Fetching ' + codes.join(', ') + ' from the Protein Data Bank. ' + (codes.length === 1 ? 'It is' : 'They are') + ' under Structure, in the Bioscientist tab.' + (answer.picked.length > STRUCTURES_MOST ? ' Only the first ' + STRUCTURES_MOST + ' were fetched.' : ''));
+    getStructures(codes).catch(e => $('shapeMsg').textContent = e.message)
+}
 // Where sequences come from. One of the three is always in sight.
 const sources = { browse: 'library', open: 'importer', byId: 'lookup' };
 
@@ -332,7 +425,7 @@ window.onresize = () => {
     clearTimeout(resized);
     resized = setTimeout(() => {
         if (page === 8) lab();
-        if (page === 4) analysis();
+        if (page === 4 || page === 33) analysis();
         if (page === 3) spectrum()
     }, 150)
 };

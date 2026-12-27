@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f4f8fc">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://rest.uniprot.org https://www.ebi.ac.uk https://eutils.ncbi.nlm.nih.gov https://rest.ensembl.org https://files.rcsb.org https://alphafold.ebi.ac.uk; object-src 'none'; base-uri 'none'; form-action https://blast.ncbi.nlm.nih.gov">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://rest.uniprot.org https://www.ebi.ac.uk https://eutils.ncbi.nlm.nih.gov https://rest.ensembl.org https://files.rcsb.org https://alphafold.ebi.ac.uk https://www.arena3d.org; object-src 'none'; base-uri 'none'; form-action https://blast.ncbi.nlm.nih.gov">
 <meta name="referrer" content="no-referrer">
 <meta name="description" content="Play DNA, RNA and protein alignments as music, and analyse them, in your browser.">
 <title>Studio · Nucleotune</title>
@@ -136,8 +136,8 @@
   <p id="fewRows">A tree needs three sequences or more.</p>
 </div>
 <div id="p19">
-    <p>Choose the forward reference sequence under Rows you hear, and give its first 1-based position here. Coordinates skip gaps. Accepts plain VCF or a CSV / TSV with POS, REF, ALT and optional CHROM and ID. Supply one contig or enter its exact name. Only single nucleotide substitutions are marked. Genotypes and FILTER are not evaluated.</p>
-  <div class="fields"><label>First position<input id="origin" type="number" min="1" value="1"></label><label>Contig filter<input id="contig" placeholder="Auto for one contig"></label></div>
+    <p>Choose the forward reference row, the same as under Rows and reference, and give its first 1-based position. Coordinates skip gaps. Accepts plain VCF or a CSV / TSV with POS, REF, ALT and optional CHROM and ID. Supply one contig or enter its exact name. Only single nucleotide substitutions are marked. For a protein, give one amino acid for another, such as 7,E,V. Genotypes and FILTER are not evaluated.</p>
+  <div class="fields"><label>Reference row<select id="variantRef"></select></label><label>First position<input id="origin" type="number" min="1" value="1"></label><label>Contig filter<input id="contig" placeholder="Auto for one contig"></label></div>
   <textarea id="variants" rows="3" placeholder="POS,REF,ALT&#10;4,T,C" aria-label="Variant text"></textarea>
   <div class="row"><label class="file">Choose VCF or table<input class="vh" type="file" id="vcf"></label><button id="apply" class="primary">Map variants</button><button id="remove">Remove variants</button></div>
   <p id="report"></p>
@@ -217,6 +217,7 @@
 <script src="js/core/forecast.js"></script>
 <script src="js/core/mapsearch.js"></script>
 <script src="js/core/sources.js"></script>
+<script src="js/core/pfam.js"></script>
 <script src="js/core/mirna.js"></script>
 <script src="js/core/groups.js"></script>
 <script src="js/core/uncertain.js"></script>
@@ -230,6 +231,7 @@
 <script src="js/core/stats.js"></script>
 <script src="js/core/motifs.js"></script>
 <script src="js/core/motifchords.js"></script>
+<script src="js/core/motifnet.js"></script>
 <script src="js/core/multi.js"></script>
 <script src="js/core/noteedits.js"></script>
 <script src="js/core/zip.js"></script>
@@ -311,6 +313,7 @@
 <script src="js/features/blast.js"></script>
 <script src="js/data/tours.js"></script>
 <script src="js/features/tour.js"></script>
+<script src="js/features/sections.js"></script>
 <script src="js/features/boot.js"></script>
 <script src="js/features/fromexplore.js"></script>
 <script src="js/features/brief.js"></script>

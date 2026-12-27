@@ -110,7 +110,8 @@ test('the score view shows pages that follow the position, and can be turned by 
     run('(seek(L - 1), 1)');
     assert.match($('pageNow').textContent, /^Page (\d+) of \1$/);
     assert.equal($('sheetCursor').hidden, false);
-    assert.equal(openStudio({ localStorage }).$('sheetView').hidden, false);
+    // Opened again, the Musician tab starts on the Score.
+    assert.equal(openStudio({ localStorage }).$('sheetView').hidden, true);
     $('showMoving').click();
     assert.equal($('sheetView').hidden, true)
 });

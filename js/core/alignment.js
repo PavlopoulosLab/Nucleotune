@@ -90,7 +90,6 @@
             return [get('CHROM'), +get('POS'), get('REF').toUpperCase(), get('ALT').toUpperCase(), get('ID')]
         });
         if (new Set(records.map(x => x[0])).size > 1 && !contig) skip('Select a contig first');
-        else if (kind === 'Protein' && records.length) skip('Choose DNA or RNA');
         else for (const [chr, p, r, alt, id] of records) {
             if (contig && contig !== chr) {
                 skip('other contig');
@@ -101,8 +100,10 @@
                 skip('outside reference');
                 continue
             }
+            // In a protein a variant is one amino acid for another, as UniProt lists them: 7,E,V.
+            const letter = kind === 'Protein' ? /^[ACDEFGHIKLMNPQRSTVWY]$/ : /^[ACGTU]$/;
             for (const a of alt.split(',')) {
-                if (!/^[ACGTU]$/.test(a) || !/^[ACGTU]$/.test(r) || a.replace('U', 'T') === r.replace('U', 'T')) skip('not SNV');
+                if (!letter.test(a) || !letter.test(r) || a.replace('U', 'T') === r.replace('U', 'T')) skip(kind === 'Protein' ? 'not one amino acid' : 'not SNV');
                 else if (columns[i].ref.replace('U', 'T') !== r.replace('U', 'T')) skip('REF mismatch');
                 else {
                     const x = { i, p, r, a, id, chr };

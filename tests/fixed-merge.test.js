@@ -52,5 +52,6 @@ test('Help, tooltips and pages say where things are now', () => {
     assert.doesNotMatch(page, /Open Compare and/);
     // The databases the page may ask are the ones the README counts: four for sequences and two for structures.
     assert.match(read('README.md'), /the four sequence databases and two structure databases/);
-    assert.equal(read('studio.html').match(/connect-src ([^;]*)/)[1].match(/https:/g).length, 6)
+    // And Arena3D, which receives the motif network.
+    assert.equal(read('studio.html').match(/connect-src ([^;]*)/)[1].match(/https:/g).length, 7)
 });

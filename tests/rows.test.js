@@ -60,7 +60,47 @@ test('the library lists single sequences apart from alignments', () => {
         groups = listed('alignments');
     // The shelf of examples with structures repeats some of both, and each says what it brings.
     assert.ok(run("$('shelf3d').querySelectorAll('.has3d').length") >= 15);
-    assert.ok(singles.length >= 29 && singles.every(n => n === 1));
-    assert.ok(groups.length >= 4 && groups.every(n => n > 1));
-    assert.equal(singles.length + groups.length, run('shelf.length'))
+    assert.ok(singles.length >= 12 && singles.every(n => n === 1));
+    assert.ok(groups.length >= 15 && groups.every(n => n > 1));
+    assert.equal(singles.length + groups.length, run('shelf.length - shelfRetired.size'))
+});
+
+test('the first example brings an alignment of more than five rows, structures and variants', () => {
+    const { run } = openStudio();
+    for (const id of ['shelf3d', 'alignments']) {
+        const first = run("+$('" + id + "').querySelector('button').dataset.do.split(' ')[1]");
+        assert.equal(run('shelf[' + first + '][0]'), 'Beta globin with disease variants', id);
+        run('ACTIONS.pick(' + first + ')');
+        assert.ok(run('rows.length') > 5);
+        assert.ok(run('laterStructures.length') >= 1);
+        assert.ok(run('hits.length') > 150, 'variants mapped: ' + run("$('report').textContent"));
+        assert.ok(run("hits.some(h => h.p === 7 && h.r === 'E' && h.a === 'V')"), 'the sickle cell change')
+    }
+});
+
+test('a retired example still opens from an old link but is not listed', () => {
+    const i = openStudio().run("shelf.findIndex(x => x[0] === 'Leptin')"),
+        { run } = openStudio({ url: '?lib=' + i });
+    assert.match(run('label'), /^Leptin/);
+    assert.equal(run("Array.from(document.querySelectorAll('#library button')).filter(b => b.textContent.startsWith('Leptin')).length"), 0)
+});
+
+test('the Pfam families come aligned, with structures, and link to InterPro', () => {
+    const { run } = openStudio();
+    for (const pf of ['PF00042', 'PF00034', 'PF00240', 'PF00125', 'PF00595']) {
+        const i = run("shelf.findIndex(x => x[2] === '" + pf + "')");
+        run('ACTIONS.pick(' + i + ')');
+        assert.ok(run('rows.length') >= 20 && run('rows.length') <= 50, pf);
+        assert.ok(run('shelfStructures[' + JSON.stringify(pf) + '].length') >= 1);
+        assert.match(run("$('dataLabel').innerHTML"), new RegExp('interpro/entry/pfam/' + pf))
+    }
+});
+
+test('on every shelf the examples that come with a 3D structure are listed first', () => {
+    const { run } = openStudio();
+    for (const id of ['alignments', 'singleProtein']) {
+        const has = run("Array.from($('" + id + "').querySelectorAll('button'), b => b.querySelectorAll('.has3d').length > 0)");
+        assert.ok(has.includes(true), id);
+        assert.deepEqual(has, [...has].sort((a, b) => b - a), id)
+    }
 });

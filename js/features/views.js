@@ -144,7 +144,7 @@ document.addEventListener('themechange', () => {
     if (!cols.length) return;
     draw();
     if (page === 3) spectrum();
-    if (page === 4) analysis();
+    if (page === 4 || page === 33) analysis();
     if (page === 8) lab()
 });
 
@@ -218,7 +218,8 @@ const MODE_NOTES = {
 $('desc').insertAdjacentHTML('afterend', '<p id="soundNote"></p>');
 const refreshSound = refresh;
 refresh = function() {
-    if (soundOf(view) === 'music' && bioID() < 0) musicMode = val('mode');
+    // A mapping from Sound from properties is the Musician's own too.
+    if (soundOf(view) === 'music') musicMode = val('mode');
     refreshSound();
     modeBefore = val('mode');
     const altered = Object.keys(PLAIN).filter(id => !(id in PLAIN_PULSE)).some(id => id === 'bypass' ? !$(id).checked : val(id) !== String(PLAIN[id]));

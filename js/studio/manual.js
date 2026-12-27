@@ -69,9 +69,10 @@ dialog.onkeydown=e=>e.stopPropagation();
 window.addEventListener('keydown',e=>{if(e.key==='?'&&!e.ctrlKey&&!e.metaKey&&!dialog.open&&!$('studyBox').open&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();open()}});
 $('helpLaunch').onclick=()=>open();
 // The ? of a section stands beside its heading. A section with several cards has one at each card that has a topic of its own.
-const heads=[[0,7],[1,8],[2,9],[4,12],[5,6],[6,31],[8,13],[9,20],[10,28],[11,36],[12,32],[13,34],[14,38],[15,2],[16,33],[17,25],[18,33],[19,4],[20,27],[21,37],[22,13],[23,10],[24,14],[26,16],[27,21],[28,16],[29,24],[30,40],[31,40],[32,16]],
+const heads=[[0,7],[1,8],[2,9],[4,11],[33,12],[5,6],[6,31],[8,13],[10,28],[11,36],[12,32],[13,34],[14,38],[15,2],[16,33],[17,25],[18,33],[19,4],[20,27],[21,37],[22,13],[23,10],[24,14],[26,16],[27,21],[28,16],[29,24],[30,40],[31,40],[32,16]],
  cards=[['#importer h4',3],['#p3 section:nth-child(1) h4',29],['#p3 section:nth-child(2) h4',10],['#p4 section:nth-child(2) h4',11],['#p5 section:nth-child(2) h4',22],['#p25 section:nth-child(1) h4',15]];
 function helpButton(i){let btn=document.createElement('button');btn.className='helpTopic';btn.textContent='?';btn.title='Help: '+docs[i].title;btn.setAttribute('aria-label','Help for '+docs[i].title);btn.onclick=()=>open(i);return btn}
+SS.helpButton=helpButton;
 for(let [i,topic] of heads)tabButtons[i].after(helpButton(topic));
 for(let [selector,topic] of cards)document.querySelector(selector).prepend(helpButton(topic));
 $('lookOpen').after(helpButton(19));

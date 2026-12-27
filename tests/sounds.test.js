@@ -11,7 +11,7 @@ const FIRST = 'Piano,Rhodes,Guitar,Clean guitar,Harp,Bass,Deep bass,Violin,Cello
     NEW = { Harpsichord: 6, 'Church organ': 19, Celesta: 8, Accordion: 21, Harmonica: 22, Trumpet: 56, 'French horn': 60, Oboe: 68, 'Pan flute': 75, 'Pizzicato strings': 45, Bouzouki: 25, Banjo: 105, Sitar: 104, Koto: 107, 'Electric guitar': 29, '8-bit lead': 80 },
     KITS = ['Rock kit', '808 kit', '8-bit kit', 'Latin percussion'],
     DRUMS = [36, 37, 38, 40, 42, 45, 46, 49, 52, 53],
-    GENRES = ['Rock', 'Funk', 'Disco', 'Techno', 'Hip-hop', 'Chiptune', 'Salsa', 'Samba', 'Tango', 'Country', 'Cinematic', 'Zeibekiko'],
+    GENRES = ['Rock', 'Funk', 'Disco', 'Techno', 'Hip-hop', 'Chiptune', 'Salsa', 'Samba', 'Tango', 'Country', 'Cinematic', 'Zeibekiko', 'Arabic maqsum', 'Oriental tsifteteli', 'Kalamatianos', 'Balkan brass', 'Cumbia', 'Japanese', 'Chinese', 'Indian'],
     GROUPS = ['Keys', 'Plucked', 'Strings', 'Winds', 'Bells and mallets', 'Voices and pads', 'Electronic', 'Drums'];
 
 // Remembers what was started and stopped.
@@ -126,13 +126,13 @@ test('four more drum kits have a sound of their own for every drum', () => {
     assert.equal(seen.size, KITS.length * DRUMS.length, 'no two are alike')
 });
 
-test('twelve styles follow the first fifteen, which keep their places', () => {
+test('twenty styles follow the first fifteen, which keep their places', () => {
     const { run } = open(),
         styles = run('styles');
-    assert.equal(styles.length, 27);
+    assert.equal(styles.length, 35);
     assert.deepEqual([styles[0][0], styles[13][0], styles[14][0]], ['Island sunset', 'Pulse study', 'Spot differences']);
     assert.deepEqual(styles.slice(15).map(s => s[1]), GENRES);
-    assert.equal(new Set(styles.map(s => s[0])).size, 27);
+    assert.equal(new Set(styles.map(s => s[0])).size, 35);
     for (const [name, genre, bpm, key, scale, prog, sounds, about] of styles.slice(15)) {
         assert.ok(run('names').includes(key) && run(`Object.hasOwn(scales, '${scale}')`) && run('progressions').includes(prog), name);
         assert.ok(bpm >= 40 && bpm <= 320);
@@ -141,9 +141,9 @@ test('twelve styles follow the first fifteen, which keep their places', () => {
         assert.match(about, /^[A-Z][^.\u2013\u2014]*\.$/, 'one sentence: ' + about);
         assert.ok(run('Object.keys(RHYTHMS)').includes(genre), genre)
     }
-    assert.deepEqual(run("Array.from($('beat').options, o => o.value)").slice(-12), GENRES);
+    assert.deepEqual(run("Array.from($('beat').options, o => o.value)").slice(-20), GENRES);
     const text = run("Array.from($('style').options, o => o.textContent)");
-    assert.ok(text.at(-1).includes('9/8'))
+    assert.ok(text.find(t => t.startsWith('Harbor tavern')).includes('9/8'))
 });
 
 test('a new style plays arranged, and sets nothing that another style would not set back', () => {
@@ -358,9 +358,9 @@ test('the first instruments and kits are made as before', () => {
 test('pages, Help and README count what the app has', () => {
     const { run } = openStudio(),
         n = run('({ styles: styles.length, instruments: Object.keys(voices).filter(x => !["Drums", "Sine", "Saw", "Acid"].includes(x)).length, kits: Object.keys(KITS).length, docs: SS_DOCS.map(d => d.html).join(" ") })');
-    assert.deepEqual([n.styles, n.instruments, n.kits], [27, 40, 8]);
-    assert.match(read('README.md'), /Twenty-seven styles[\s\S]*40 instruments for each sequence and eight drum kits/);
-    assert.match(n.docs, /All twenty-seven[\s\S]*The 40 instruments[\s\S]*eight kits/);
+    assert.deepEqual([n.styles, n.instruments, n.kits], [35, 40, 8]);
+    assert.match(read('README.md'), /Thirty-five styles[\s\S]*40 instruments for each sequence and eight drum kits/);
+    assert.match(n.docs, /All thirty-five[\s\S]*The 40 instruments[\s\S]*eight kits/);
     const names = Array.from(read('index.html').matchAll(/style=(\d+)">([^<]+)/g), m => [+m[1], m[2]]);
     for (const [i, name] of names) assert.ok(run('styles[' + i + '].includes(' + JSON.stringify(name) + ')'), name)
 });

@@ -12,10 +12,10 @@ const inside = (run, box, id) => run(`(() => { for (let e = $('${id}'); e; e = e
 
 // Each tab has its own sections, and no section is in two tabs.
 const TABS = {
-    Data: ['## Open', 'Import', 'Rows you hear', 'Range and search', '## Export', 'Sound and video', 'Sheet music and MIDI', 'Figures', 'Tables and sequences', 'Sessions and sharing'],
-    Musician: ['## Sound', 'Style and tempo', 'Key and harmony', 'Rhythm and rests', 'Mixer', 'Effects', '## Notes', 'Find the best notes', 'Note map', 'Note editor', 'Letter groups', 'Which notes sound', 'From a tune to a sequence'],
-    Bioscientist: ['Conserved stretches and tree', 'Protein annotations', 'Protein structures', 'Molecular properties', 'Find regions', 'Repeats and melody', 'Variants'],
-    Statistician: ['Statistics', 'Two or three rows', 'Many rows', 'Compare two sequences', 'Listening studies']
+    Data: ['## Open', 'Import', 'Rows and reference', 'Range and search', '## Export', 'Sound and video', 'Sheet music and MIDI', 'Figures', 'Tables and sequences', 'Sessions and sharing'],
+    Musician: ['## Sound', 'Style and tempo', 'Key and harmony', 'Rhythm and rests', 'Mixer', 'Effects', '## Notes', 'Find the best notes', 'Note map', 'Note editor', 'Letter groups', 'Which notes sound', 'Sound from properties', 'From a tune to a sequence'],
+    Bioscientist: ['Conserved stretches', 'Protein annotations', 'Protein structures', 'Find regions', 'Repeats and melody', 'Variants'],
+    Statistician: ['Tests', 'Measurements', 'Two or three rows', 'Many rows', 'Listening studies']
 };
 
 test('the top of the page has four tabs, the same wherever you are', () => {
@@ -102,7 +102,7 @@ test('the preview says while it plays that it is not the music', () => {
 });
 
 test('every old panel number still opens the section with what was in it', () => {
-    const held = { 0: 'key', 1: 'mixer', 2: 'beat', 3: 'spectrum', 4: 'fft', 5: 'map', 6: 'wav', 8: 'methods', 9: 'p9', 10: 'shapeCsv', 11: 'mode', 12: 'p12', 13: 'selfMap', 14: 'editor' };
+    const held = { 0: 'key', 1: 'mixer', 2: 'beat', 3: 'spectrum', 4: 'chanceHow', 5: 'map', 6: 'wav', 8: 'methods', 10: 'shapeCsv', 11: 'mode', 12: 'p12', 13: 'selfMap', 14: 'editor', 33: 'fft' };
     for (const [i, id] of Object.entries(held)) {
         const { run } = openStudio({ url: '?lib=0&tab=' + i });
         assert.equal(run('page'), +i);
@@ -114,12 +114,31 @@ test('every old panel number still opens the section with what was in it', () =>
 test('what one old panel held now has sections of its own', () => {
     const { run } = openStudio();
     for (const [title, ids] of Object.entries({
-        'Import': ['browse', 'open', 'byId', 'tourOpen', 'blast', 'library', 'importer', 'lookup'], 'Rows you hear': ['hearList', 'ref'], 'Range and search': ['from', 'to', 'jump', 'motif', 'letters'],
-        'Conserved stretches and tree': ['glideList', 'treeHear', 'branch'], Variants: ['variants', 'vcf', 'origin'], 'Findings from the Explorer': ['foundList'],
+        'Import': ['browse', 'open', 'byId', 'tourOpen', 'blast', 'library', 'importer', 'lookup'], 'Rows and reference': ['hearList', 'ref'], 'Range and search': ['from', 'to', 'jump', 'motif', 'letters'],
+        'Conserved stretches': ['glideList', 'landPlot'], 'Many rows': ['manyPca', 'treeHear', 'branch'], Variants: ['variants', 'vcf', 'origin', 'variantRef'],
+        Tests: ['chanceHow'], Measurements: ['fft', 'regions', 'freq', 'pairs', 'columns'], 'Two or three rows': ['duoA', 'cmpA', 'cmpStats'], 'Tables and sequences': ['exportArena3D', 'exportNorma'], 'Findings from the Explorer': ['foundList'],
         'Find the best notes': ['findNotes', 'forecast', 'paletteTable'], 'From a tune to a sequence': ['tuneMake'], 'Letter groups': ['groupSet'], 'Which notes sound': ['rare', 'common', 'site', 'consLoud', 'lcMode'],
-        'Find regions': ['findRegions'], 'Molecular properties': ['methods'], 'Listening studies': ['beginStudy'],
+        'Find regions': ['findRegions'], 'Sound from properties': ['methods'], 'Listening studies': ['beginStudy'],
         'Sound and video': ['wav', 'stems', 'video'], 'Sheet music and MIDI': ['pdfScore', 'musicxml', 'midi'], Figures: ['figSave', 'gramSave'], 'Tables and sequences': ['colcsv', 'fftCsv', 'events', 'fastasave']
     })) for (const id of ids) assert.ok(inside(run, 'p' + run('pages.indexOf(' + JSON.stringify(title) + ')'), id), id + ' in ' + title)
+});
+
+test('a link to an old section number opens the section it became part of', () => {
+    const { run } = openStudio({ url: '?lib=0&tab=9' });
+    assert.deepEqual([run('page'), run('view')], [30, 'stats']);
+    run("(setView('music'), tab(9), 1)");
+    assert.deepEqual([run('page'), run('view')], [30, 'stats'])
+});
+
+test('the places that look for motifs point to one another', () => {
+    const { run } = openStudio({ url: '?lib=0' }),
+        links = id => run(`Array.from($('${id}').querySelectorAll('.seeAlso button'), b => b.textContent)`);
+    assert.deepEqual(links('p17'), ['Find regions', 'Chords from motifs', 'Could this be chance?']);
+    assert.deepEqual(links('p24'), ['Find a motif', 'Chords from motifs', 'Could this be chance?']);
+    assert.deepEqual(links('p0'), ['Find a motif', 'Find regions', 'Could this be chance?']);
+    assert.deepEqual(links('p4'), ['Find a motif', 'Find regions', 'Chords from motifs']);
+    run("(Array.from($('p17').querySelectorAll('.seeAlso button')).find(b => b.textContent === 'Find regions').click(), 1)");
+    assert.deepEqual([run('page'), run('view')], [24, 'science'])
 });
 
 test('findings from the Explorer have a section only while there are some', () => {

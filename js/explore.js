@@ -514,7 +514,11 @@ function openAndSay(data) {
 
 const pairText = h => [h.source, h.target].map(x => '>' + x.species.replace('_', ' ') + '\n' + x.align_seq).join('\n'),
     EXAMPLES = [
-        ...shelf.filter(x => families[x[2]]).map(([title, type, ids]) => ({ name: title + ', ' + type.toLowerCase() + ', ' + (families[ids].split('>').length - 1) + ' rows', title, text: families[ids], type })),
+        // A family that comes with variants opens with them placed on its reference row.
+        ...shelf.filter(x => families[x[2]]).map(([title, type, ids]) => ({
+            name: title + ', ' + type.toLowerCase() + ', ' + (families[ids].split('>').length - 1) + ' rows', title, text: families[ids], type,
+            ...shelfVariants[ids] && { variants: shelfVariants[ids].text, reference: shelfVariants[ids].ref, first: shelfVariants[ids].origin }
+        })),
         ...Object.keys(ensCache).map(k => ({ name: k + ', human and mouse', title: k, text: pairText(ensCache[k]), type: k.includes('DNA') ? 'DNA' : k.includes('RNA') ? 'RNA' : 'Protein' })),
         { name: 'Made-up DNA with gaps and variants', title: 'Variant walk, made-up data', file: 'samples/variant-walk', type: 'DNA' }
     ];

@@ -1,11 +1,11 @@
 'use strict';
 // The statistician's sections: two or three rows against each other, and the many rows of an alignment at once.
 // Everything works on the selected range.
-$('p30').innerHTML = card('', '<p>Choose two rows, and a third if you like. The tests use the columns of the selected range where the rows have letters.</p>' +
+$('p30').insertAdjacentHTML('afterbegin', card('', '<p>Choose two rows, and a third if you like. The tests use the columns of the selected range where the rows have letters.</p>' +
     '<div class="fields"><label>Row A<select id="duoA"></select></label><label>Row B<select id="duoB"></select></label><label>Row C<select id="duoC"></select></label><label>Window<select id="duoWindow">' + opts(PLOT_WINDOWS) + '</select></label></div>' +
     '<div id="duoOut"></div><div class="row">' + button('duoPlot', 'See it in 3D') + button('duoTriangle', 'Triangle') + button('duoCsv', 'Results CSV') + '</div>' +
     '<details class="fold"><summary>How these are worked out</summary><p>Identity is the share of shared columns with the same letter, with the 95% interval of Wilson (1927). Whether the differences cluster is the index of dispersion test: the differing columns are counted in windows, and if they fell evenly at random the variance of the counts would be close to their mean, so the sum of squared deviations over the mean is compared with a chi-square with one less degree of freedom than there are windows. ' +
-    'With three rows, the relative rate test of Tajima (1993, <a target="_blank" rel="noopener" href="https://doi.org/10.1093/genetics/135.2.599">doi:10.1093/genetics/135.2.599</a>) takes C as the outgroup and compares the columns where only A differs with those where only B differs. If A and B changed equally often since they parted, the two counts differ only by chance; the test is a chi-square with one degree of freedom. The odd-one-out test compares the three counts of a single row differing with an even split, with two degrees of freedom. Neither test corrects for several changes in one column, so with distant rows it understates the changes.</p></details>');
+    'With three rows, the relative rate test of Tajima (1993, <a target="_blank" rel="noopener" href="https://doi.org/10.1093/genetics/135.2.599">doi:10.1093/genetics/135.2.599</a>) takes C as the outgroup and compares the columns where only A differs with those where only B differs. If A and B changed equally often since they parted, the two counts differ only by chance; the test is a chi-square with one degree of freedom. The odd-one-out test compares the three counts of a single row differing with an even split, with two degrees of freedom. Neither test corrects for several changes in one column, so with distant rows it understates the changes.</p></details>'));
 $('duoWindow').value = '20';
 
 $('p31').innerHTML = card('', '<p>All rows of the selected range at once.</p><div id="manyOut"></div>') +
@@ -122,16 +122,24 @@ function showMany() {
     $('manyOut').innerHTML = '<p>' + n + ' rows, columns ' + (A + 1) + ' to ' + (B + 1) + '.</p>';
     if (n < 3) {
         $('manySpace').textContent = 'Three rows or more are needed to place rows in space.';
-        $('energyTable').innerHTML = $('landNote').textContent = '';
-        $('manyPca').disabled = $('manyMds').disabled = $('coupledGo').disabled = $('landPlot').disabled = true;
+        $('energyTable').innerHTML = '';
+        $('manyPca').disabled = $('manyMds').disabled = $('coupledGo').disabled = true;
         return
     }
-    $('manyPca').disabled = $('manyMds').disabled = $('coupledGo').disabled = $('landPlot').disabled = false;
+    $('manyPca').disabled = $('manyMds').disabled = $('coupledGo').disabled = false;
     const { explained } = SS.pca(seqs, 3);
     $('manySpace').textContent = 'The first three principal components hold ' + explained.map(pct).join(', ') + ' of the variation between rows, ' + pct(explained.reduce((x, y) => x + y, 0)) + ' together. ' +
         (explained[0] > .5 ? 'One direction dominates: the rows mostly part into two groups, or along one gradient.' : 'The variation spreads over several directions.');
     energies = SS.siteEnergy(seqs, kind).map((e, j) => ({ ...e, j })).sort((p, q) => (q.perSite ?? -1) - (p.perSite ?? -1));
     $('energyTable').innerHTML = table(['Row', 'Energy per letter', 'z', ''], energies.map(e => [esc(rows[e.j].name), e.perSite === null ? '' : e.perSite.toFixed(3), e.z === null ? '' : e.z.toFixed(2), e.z !== null && e.z > 2 ? 'Fits badly' : '']));
+}
+// The conservation landscape, under Conserved stretches.
+function showLandscape() {
+    if (!rows.length) return;
+    const seqs = rangeRows(),
+        n = seqs.length;
+    $('landPlot').disabled = n < 3;
+    if (n < 3) return void ($('landNote').textContent = 'Three rows or more are needed for a landscape.');
     const land = SS.landscape(seqs, kind, { most: 160 }),
         mean = land.depth[0].map((_, x) => land.depth.reduce((t, r) => t + r[x], 0) / n),
         deepest = mean.indexOf(Math.min(...mean));
@@ -153,11 +161,13 @@ const drawBeforeStatsView = draw;
 draw = function() {
     drawBeforeStatsView();
     if (page === 30) showDuo();
-    if (page === 31) showMany()
+    if (page === 31) showMany();
+    if (page === 18) showLandscape()
 };
 const tabBeforeStatsView = tab;
 tab = function(i, scroll) {
     tabBeforeStatsView(i, scroll);
-    if (i === 30) showDuo();
-    if (i === 31) showMany()
+    if (page === 30) showDuo();
+    if (page === 31) showMany();
+    if (page === 18) showLandscape()
 };

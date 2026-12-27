@@ -176,10 +176,12 @@
         const n = chain.length,
             m = row.length;
         if (n < 3 || m < 3 || n * m > 4e7) return null;
-        if (n > 12) {
+        // A quick look first: enough words of five letters in common, counted against the shorter of the two,
+        // since a row may be one domain of a long chain.
+        if (n > 12 && m > 12) {
             let shared = 0;
             for (let i = 0; i + 5 <= n; i++) shared += row.includes(chain.slice(i, i + 5));
-            if (shared / (n - 4) < .3) return null
+            if (shared / (Math.min(n, m) - 4) < .3) return null
         }
         // Best scores that end in a pair, in a skipped row letter and in a skipped chain letter.
         const back = new Uint8Array((n + 1) * (m + 1));

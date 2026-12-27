@@ -15,7 +15,15 @@ const MORE_STYLES = [
     ['Red curtain', 'Tango', 122, 'D', 'Harmonic minor', '1451', 'Accordion|Violin|Piano|Bass|Cello|Clarinet', 'An accordion over clipped piano chords and the uneven step of a habanera bass.', { sustain: 72, form: 'Trade phrases', sound2: 'Soft brushes', back2: 34 }],
     ['Front porch', 'Country', 112, 'G', 'Major pentatonic', '1451', 'Harmonica|Banjo|Guitar|Bass|Violin|Piano', 'A bass note, then a strummed chord, with brushes rolling along like a train.', { sound2: 'Soft brushes' }],
     ['Slow horizon', 'Cinematic', 76, 'D', 'Minor', '1645', 'French horn|Violin|Choir|Cello|Oboe|Celesta', 'Long chords, a patient cello and a few low drum hits far away.', { sustain: 130, fxEcho: 30, sound2: 'Rock kit', back2: 46 }],
-    ['Harbor tavern', 'Zeibekiko', 60, 'D', 'Harmonic minor', '1451', 'Bouzouki|Clarinet|Guitar|Bass|Accordion|Violin', 'The slow Greek solo dance: nine beats to a bar, counted 2 + 2 + 2 + 3.', { ...SIXTEENTHS, meter: '9/8', density: 72, sound2: 'Hand percussion' }]
+    ['Harbor tavern', 'Zeibekiko', 60, 'D', 'Harmonic minor', '1451', 'Bouzouki|Clarinet|Guitar|Bass|Accordion|Violin', 'The slow Greek solo dance: nine beats to a bar, counted 2 + 2 + 2 + 3.', { ...SIXTEENTHS, meter: '9/8', density: 72, sound2: 'Hand percussion' }],
+    ['Desert caravan', 'Arabic maqsum', 96, 'D', 'Hijaz', '1471', 'Violin|Flute|Bouzouki|Bass|Accordion|Clarinet', 'Arab music in the Hijaz mode, with its wide step between the second and third notes, over the maqsum rhythm of a darbuka.', { sound2: 'Hand percussion' }],
+    ['Spice market', 'Oriental tsifteteli', 112, 'A', 'Hijaz', '1471', 'Clarinet|Violin|Bouzouki|Bass|Accordion|Flute', 'The oriental belly dance of Greece and Anatolia: a clarinet over the swaying tsifteteli beat.', { sound2: 'Hand percussion', swing: 10 }],
+    ['Village square', 'Kalamatianos', 132, 'A', 'Minor', '1415', 'Clarinet|Violin|Bouzouki|Bass|Accordion|Guitar', 'The Greek circle dance in seven, counted 3 + 2 + 2, with clarinet and violin leading the line.', { meter: '7/8', sound2: 'Hand percussion' }],
+    ['Brass wedding', 'Balkan brass', 152, 'E', 'Harmonic minor', '1451', 'Trumpet|Clarinet|Accordion|Bass|Brass|Sax', 'A Balkan brass band at full speed in nine, counted 2 + 2 + 2 + 3.', { meter: '9/8', sound2: 'Hand percussion', back0: 44 }],
+    ['River town', 'Cumbia', 100, 'C', 'Major', '1451', 'Accordion|Flute|Guitar|Bass|Brass|Marimba', 'The Colombian cumbia: an accordion, a scraped guiro on every step and a bass on one and three.', { ...SIXTEENTHS, meter: '2/4', sound2: 'Latin percussion' }],
+    ['Moss garden', 'Japanese', 70, 'E', 'Hirajoshi', '1645', 'Koto|Flute|Koto|Cello|Bells|Celesta', 'A koto and a breathy flute on the five notes of the Hirajoshi scale, with far-off taiko strokes.', { sustain: 110, density: 50, sound2: 'Hand percussion', fxEcho: 24 }],
+    ['Silk road', 'Chinese', 92, 'D', 'Major pentatonic', '1564', 'Violin|Flute|Koto|Cello|Bells|Xylophone', 'A singing fiddle like the erhu, a bamboo flute and a plucked zither, all on five notes.', { sound2: 'Hand percussion' }],
+    ['Morning raga', 'Indian', 84, 'C', 'Bhairav', '1111', 'Sitar|Flute|Pad|Cello|Sitar|Bells', 'A sitar over a steady drone in the morning raga Bhairav, with a tabla pattern of sixteen beats.', { ...SIXTEENTHS, sustain: 90, sound2: 'Hand percussion' }]
 ];
 
 // `steps` in a quarter note. A bar is a run of steps, and | begins the next bar of a pattern that takes several.
@@ -106,5 +114,61 @@ const RHYTHMS = {
         bass: '1-..5-..1-..5-..8-',
         drums: { 36: 'X...x...x...X.....', 37: '..xo..x...xo..x.x.', 42: 'o.o.o.o.o.o.o.o.o.' },
         groups: [4, 4, 4, 6]
+    },
+    // Doum, tek, rest, tek, doum, rest, tek, rest.
+    'Arabic maqsum': {
+        steps: 2,
+        chords: 'x..x..x.',
+        bass: '1-.1-5-.',
+        drums: { 36: 'X...X...', 37: '.x.x..x.', 42: 'o.o.o.o.' }
+    },
+    // A doum held over, two on the third beat, and the teks answering.
+    'Oriental tsifteteli': {
+        steps: 2,
+        chords: 'x..x.x.x',
+        bass: '1..1.5.5',
+        drums: { 36: 'X..X....', 37: '....x.x.', 42: '.o.o.o.o' }
+    },
+    // Three, two, two: the long step first.
+    Kalamatianos: {
+        steps: 2,
+        chords: '...x.x.',
+        bass: '1-.5-5-',
+        drums: { 36: 'X..x.x.', 37: '.oo.o.o', 42: 'ooooooo' },
+        groups: [3, 2, 2]
+    },
+    'Balkan brass': {
+        steps: 2,
+        chords: '.x.x.x.x.',
+        bass: '1.5.1.5.8',
+        drums: { 36: 'X.x.x.X..', 37: '.x.x.x.xx', 42: 'ooooooooo' },
+        groups: [2, 2, 2, 3]
+    },
+    // The guiro scrapes long, short, short on every beat.
+    Cumbia: {
+        steps: 4,
+        chords: '..x...x.',
+        bass: '1...5...',
+        drums: { 36: 'X...x...', 37: '....X...', 42: 'xoxxxoxx', 53: '..o...o.' }
+    },
+    // A rising and falling koto figure, and a taiko now and then.
+    Japanese: {
+        steps: 2,
+        chords: '1.2.3...|3.2.1...',
+        bass: '1-------',
+        drums: { 36: 'X.......|........', 37: '........|....o.o.' }
+    },
+    Chinese: {
+        steps: 2,
+        chords: 'x.x.x.xx',
+        bass: '1.5.1.5.',
+        drums: { 36: 'X...X...', 37: '..x...x.', 42: 'oooooooo' }
+    },
+    // A drone, and a tabla cycle of sixteen.
+    Indian: {
+        steps: 4,
+        chords: 'x---------------',
+        bass: '1-------5-------',
+        drums: { 36: 'X..x..X.X..x..X.', 37: '.x.x.xx..x.x.xx.', 42: 'o.o.o.o.o.o.o.o.' }
     }
 };

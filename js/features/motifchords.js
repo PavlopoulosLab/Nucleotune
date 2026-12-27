@@ -9,7 +9,11 @@ let motifFound = [], // the motifs found, strongest first: { name, text, places,
 
 $('p0').insertAdjacentHTML('beforeend', card('Chords from motifs', '<p>Each motif found gets a short chord progression of its own, the same wherever it occurs. Motifs alike sit a fifth apart, unrelated ones farther. The chord journey plays everywhere else.</p>' +
     '<div class="row compact"><button id="findMotifChords">Find motifs</button><label class="check"><input type="checkbox" id="motifChords"> Motifs choose the chords</label></div>' +
-    '<p id="motifChordNote" class="hint" role="status"></p><div id="motifChordList"></div>'));
+    '<p id="motifChordNote" class="hint" role="status"></p><div id="motifChordList"></div>' +
+    '<div id="motifNet" hidden><p class="hint">See the rows, the motifs and the chords as a network of three layers: each row links to the motifs it holds, each motif to the chords it plays. Arena3D receives the network on its server and keeps it for an hour; NORMA receives it in this browser.</p>' +
+    '<div class="row compact"><button id="toArena3D" class="toolBtn" aria-label="Open the motif network in Arena3D"><img class="only-light" src="assets/tools/arena3d-logo.png" alt=""><img class="only-dark" src="assets/tools/arena3d-logo-dark.png" alt=""></button>' +
+    '<button id="toNorma" class="toolBtn" aria-label="Open the motif network in NORMA"><img src="assets/tools/norma.svg" alt="">NORMA</button></div>' +
+    '<p id="motifNetNote" class="hint" role="status"></p></div>'));
 
 // The name of a chord on a degree of the present key, as the chord journey names its chords.
 function motifChordName(d) {
@@ -50,6 +54,7 @@ function findMotifChords() {
 }
 
 function showMotifChords() {
+    $('motifNet').hidden = !motifFound.length;
     if (!motifFound.length) {
         $('motifChordList').innerHTML = '';
         $('motifChordNote').textContent = motifFor ? 'No motif stands out in this range: the chord journey plays throughout.' : '';
@@ -60,12 +65,83 @@ function showMotifChords() {
     $('motifChordNote').textContent = motifFound.length + ' motifs, strongest first.' + (val('mode') === 'Arranged' ? '' : ' Chords play in the Arranged listening mode.');
     $('motifChordList').innerHTML = '<ol class="motifChords">' +
         motifFound.map((m, k) => {
-            const first = m.places.map(p => [Math.min(...p.columns), Math.max(...p.columns)]).sort((a, b) => a[0] - b[0])[0],
-                chords = SS.motifCadence(homes[k], first[1] - first[0] + 1, avoid).map(motifChordName).join(' → ');
+            const first = motifFirst(m),
+                chords = motifProgression(m, homes[k], avoid).join(' → ');
             return '<li><button ' + act('listen', first[0], first[1]) + ' aria-label="Hear ' + esc(m.text.slice(0, 24)) + ', columns ' + (first[0] + 1) + ' to ' + (first[1] + 1) + '">▶︎</button>' +
                 '<span class="mono">' + esc(m.text.slice(0, 24)) + '</span><span class="hint">' + esc(m.kind) + ', ' + m.places.length + ' places</span><span class="chords">' + esc(chords) + '</span></li>'
         }).join('') + '</ol>'
 }
+
+// The first place of a motif, as [from, to] columns, and the chords it plays there.
+const motifFirst = m => m.places.map(p => [Math.min(...p.columns), Math.max(...p.columns)]).sort((a, b) => a[0] - b[0])[0],
+    motifProgression = (m, home, avoid) => {
+        const [from, to] = motifFirst(m);
+        return SS.motifCadence(home, to - from + 1, avoid).map(motifChordName)
+    };
+
+// The motifs found as a network of rows, motifs and chords. A row's name links to its record where it names one.
+function motifNetwork() {
+    if (!motifFor || motifFor[0] !== rows || motifFor[1] !== A || motifFor[2] !== B) findMotifChords();
+    const avoid = motifAvoid(),
+        homes = SS.motifHomes(motifFound.map(m => m.text), avoid);
+    return SS.motifNetwork(rows.map(r => ({ name: r.name, url: SS.sourceLinks(r.name).find(x => x.url)?.url })),
+        motifFound.map((m, k) => ({ ...m, chords: motifProgression(m, homes[k], avoid) })))
+}
+
+// What happens to the network is said where it was sent from: here, or under Export.
+const motifNetSay = { set textContent(text) { for (const id of ['motifNetNote', 'exportNetNote']) if ($(id)) $(id).textContent = text } };
+
+const ARENA3D = 'https://www.arena3d.org/',
+    NORMA = 'https://normaviz.org';
+
+// Arena3D lays the network out on its server and answers with a link to it. The tab opens at the click,
+// before the answer, since a browser blocks a tab opened later.
+$('toArena3D').onclick = async function () {
+    const net = motifNetwork(),
+        note = motifNetSay;
+    if (!net.edges.length) return void (note.textContent = 'No motif stands out in this range, so there is no network to send.');
+    const tab = window.open('', '_blank');
+    if (tab) tab.opener = null;
+    this.disabled = true;
+    note.textContent = 'Sending ' + net.nodes.length + ' nodes to Arena3D…';
+    try {
+        const answer = await fetch(ARENA3D + 'api/open', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(SS.toArena3D(net)), signal: AbortSignal.timeout(60000) }),
+            got = await answer.json().catch(() => ({}));
+        if (!answer.ok) throw Error('Arena3D answered ' + answer.status + (typeof got.detail === 'string' ? ': ' + got.detail : '.'));
+        if (!/^https:\/\/(www\.)?arena3d\.org\//.test(got.url ?? '')) throw Error('Arena3D sent no link to the network.');
+        tab ? tab.location.href = got.url : window.open(got.url, '_blank', 'noopener');
+        note.textContent = 'Opened in Arena3D: ' + got.nodes + ' nodes and ' + got.edges + ' links on ' + got.layers + ' layers. The link works for one hour.'
+    } catch (e) {
+        tab?.close();
+        note.textContent = (e.name === 'TimeoutError' ? 'Arena3D did not answer within a minute.' : e.message.startsWith('Arena3D') ? e.message : 'Arena3D could not be reached.') + ' Try again later.'
+    } finally {
+        this.disabled = false
+    }
+};
+
+// NORMA opens in a new tab, says when it is ready, and is handed the network there: nothing goes to a server.
+$('toNorma').onclick = () => {
+    const net = motifNetwork(),
+        note = motifNetSay;
+    if (!net.edges.length) return void (note.textContent = 'No motif stands out in this range, so there is no network to send.');
+    const win = window.open(NORMA + '/norma.html', '_blank');
+    if (!win) return void (note.textContent = 'The browser kept NORMA from opening. Allow pop-ups for this page and try again.');
+    note.textContent = 'Opening NORMA…';
+    let sent = false;
+    const done = () => (removeEventListener('message', listen), clearTimeout(wait)),
+        listen = e => {
+            if (e.source !== win || e.origin !== NORMA) return;
+            if (e.data?.type === 'norma:ready' && !sent) {
+                sent = true;
+                win.postMessage({ type: 'norma:load', requestId: 1, payload: SS.toNorma(net, (label || 'Alignment') + ' · motifs and chords') }, NORMA)
+            } else if (e.data?.type === 'norma:loaded') {
+                done();
+                note.textContent = e.data.ok ? 'Opened in NORMA: ' + net.nodes.length + ' nodes in three groups, rows, motifs and chords.' : 'NORMA did not take the network: ' + e.data.error
+            }
+        },
+        wait = setTimeout(() => (done(), note.textContent = 'NORMA did not answer within two minutes.'), 120000);
+    addEventListener('message', listen)
+};
 
 // What makePlan asks for each column: the degree a motif gives it, or nothing, and then the journey decides.
 // The chord of each column a motif covers, or nothing when the motifs do not choose the chords.

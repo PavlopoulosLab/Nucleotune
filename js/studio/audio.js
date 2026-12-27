@@ -405,7 +405,7 @@ function refresh() {
     draw();
     showDesk();
     if (page === 8) lab();
-    if (page === 4) analysis();
+    if (page === 4 || page === 33) analysis();
     if (page === 3) spectrum();
     if (restart) {
         resuming = true;
