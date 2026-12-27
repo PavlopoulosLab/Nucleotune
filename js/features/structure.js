@@ -110,10 +110,12 @@ function addStructures(files) {
 $('shapeLoad').onclick = () => {
     const c = loose[num('shapeChain')];
     if (!c) return;
+    const fit = SS.fitChain(c.chain, c.chain.seq);
+    if (!fit) return $('shapeMsg').textContent = 'This chain is too short or too long to be opened on its own.';
     const name = (stem(c.name) + '_' + c.chain.id).replace(/[\r\n>]/g, ' ');
     $('type').value = 'Protein';
     load('>' + name + '\n' + c.chain.seq, name);
-    shapes = [{ ...SS.fitChain(c.chain, c.chain.seq), name: c.name }];
+    shapes = [{ ...fit, name: c.name }];
     refresh();
     $('shapeMsg').textContent = 'Playing the sequence of ' + name + '. Residues that are missing from the structure are missing here too.';
     showShapes()
@@ -129,7 +131,7 @@ async function openStructures(list) {
 }
 $('shapeFiles').onchange = async function() {
     const list = Array.from(this.files);
-    if (list.length) await openStructures(list);
+    if (list.length) await openStructures(list).catch(unread);
     this.value = ''
 };
 
@@ -170,6 +172,7 @@ async function getModel(code) {
     if (!UNIPROT.test(code)) return $('remote').textContent = 'Enter a UniProt accession, such as P69905.';
     const asked = rows;
     let loaded = null;
+    const notUsed = () => $('remote').textContent = 'The sequences changed, so the model of ' + code + ' was not used.';
     $('fetchBtn').disabled = true;
     $('remote').textContent = 'Requesting ' + code + '…';
     try {
@@ -181,11 +184,12 @@ async function getModel(code) {
         preset(3);
         loaded = rows;
         const file = await modelFile(code, record);
-        if (rows !== loaded) return;
+        if (rows !== loaded) return notUsed();
         if (!addStructures([file])) throw Error('it does not fit this sequence');
-        $('remote').textContent = 'Loaded ' + code + ' with its AlphaFold model. The Structure tab of the BioMedical Scientist view shows it.';
+        $('remote').textContent = 'Loaded ' + code + ' with its AlphaFold model. The Bioscientist tab shows it under Structure.';
         tell('Loaded ' + code + ' with its model · Press Play')
     } catch (e) {
+        if (loaded && rows !== loaded) return notUsed();
         $('remote').textContent = loaded ? 'Loaded the sequence of ' + code + ', but not its model (' + e.message + ').' : 'Could not get ' + code + ' (' + e.message + ').';
         tell($('remote').textContent)
     } finally {
@@ -227,7 +231,8 @@ $('shapeExample').onclick = () => {
 // New sequences leave the old structures behind.
 const loadBeforeShapes = load;
 load = function(src, title) {
-    const kept = shapes;
+    const kept = shapes,
+        before = raw;
     shapes = [];
     try {
         loadBeforeShapes(src, title)
@@ -235,6 +240,8 @@ load = function(src, title) {
         shapes = kept;
         throw e
     }
+    // The shift, zoom and cut of the last protein do not carry over, whether a file, a session or Undo brings the next.
+    if (raw !== before) resetShapeView();
     forgetLoose();
     $('shapeMsg').textContent = '';
     showShapes()

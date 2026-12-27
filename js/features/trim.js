@@ -76,6 +76,7 @@ for (const id of ['trimBox', 'trimStart', 'trimEnd']) {
         const part = trimmed;
         // The pictures followed the pull; the music and everything worked out from the range follow now, once.
         [A, B] = [pulling.a, pulling.b];
+        pos = clamp(pos, A, B);
         pulling = trimmed = null;
         if (keep) playPart(...part);
         if (!keep || part[0] === A && part[1] === B) draw();

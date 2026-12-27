@@ -8,17 +8,39 @@
         // Length, name, dots, triplet.
         VALUES = [[96, 'whole', 0], [72, 'half', 1], [48, 'half', 0], [36, 'quarter', 1], [24, 'quarter', 0], [18, 'eighth', 1], [16, 'quarter', 0, true], [12, 'eighth', 0], [9, '16th', 1], [8, 'eighth', 0, true], [6, '16th', 0], [4, '16th', 0, true], [3, '32nd', 0], [2, '32nd', 0, true], [1, '64th', 0, true]],
         // Where each drum sits on a percussion staff, and its note head.
-        DRUMS = { 36: ['F', 4, 'Bass drum'], 37: ['C', 5, 'Side stick', 'x'], 38: ['C', 5, 'Snare'], 42: ['G', 5, 'Closed hi-hat', 'x'], 45: ['A', 4, 'Low tom'], 46: ['G', 5, 'Open hi-hat', 'x'], 49: ['A', 5, 'Crash cymbal', 'x'], 52: ['B', 5, 'Chinese cymbal', 'x'], 53: ['F', 5, 'Ride bell', 'x'] },
+        DRUMS = { 36: ['F', 4, 'Bass drum'], 37: ['C', 5, 'Side stick', 'x'], 38: ['C', 5, 'Snare'], 40: ['C', 5, 'Snare'], 42: ['G', 5, 'Closed hi-hat', 'x'], 45: ['A', 4, 'Low tom'], 46: ['G', 5, 'Open hi-hat', 'x'], 49: ['A', 5, 'Crash cymbal', 'x'], 52: ['B', 5, 'Chinese cymbal', 'x'], 53: ['F', 5, 'Ride bell', 'x'] },
         esc = s => String(s).replace(/[^\t\n\r\u0020-\uD7FF\uE000-\uFFFD]/g, '').replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[x]);
 
+    // Names the notes of a key: seven letters for its seven steps, so D Hijaz has E flat, F sharp and B flat.
+    // `chords` are the seven steps its chords are built on. They may hold notes the key has not, such as B flat in D Dorian.
+    SS.spellKey = (tonic, steps, chords = steps) => {
+        const letters = ['C', 'D', 'E', 'F', 'G', 'A', 'B'],
+            natural = [0, 2, 4, 5, 7, 9, 11],
+            named = (first, steps) => steps.map((s, i) => {
+                const k = (first + i) % 7;
+                return { k, p: (tonic + s) % 12, alter: (tonic + s - natural[k] + 18) % 12 - 6 }
+            }),
+            tries = natural.map((_, first) => named(first, steps)).filter(t => t.every(x => Math.abs(x.alter) < 2)),
+            // Of two that are equally simple, the one that begins on a plain letter: B Lydian, not C flat Lydian.
+            cost = t => t.reduce((sum, x) => sum + Math.abs(x.alter), Math.abs(t[0].alter) / 2),
+            best = tries.reduce((a, b) => !a || cost(b) < cost(a) ? b : a, null) ?? [],
+            out = [...best.find(x => x.alter)?.alter < 0 ? FLAT : SHARP];
+        for (const { k, p, alter } of best.length ? [...named(best[0].k, chords), ...best] : [])
+            if (Math.abs(alter) < 2) out[p] = letters[k] + (alter || '');
+        return out
+    };
+
     // Splits a stretch of time into lengths that have a written form, showing the beats. Beats are of one length, or begin at `starts`.
+    // `triplets` is the length of a column that is a third of a beat or a part of it, or 0.
     function split(from, to, beat, triplets, starts) {
         const out = [];
         while (from < to) {
             const inBeat = starts ? from - starts.findLast(x => x <= from) : from % beat,
                 ends = starts ? starts.find(x => x > from) ?? to : from - inBeat + beat,
                 room = inBeat ? Math.min(to, ends) - from : to - from,
-                [length, type, dots, triplet] = VALUES.find(([n, , , t]) => n <= room && (!t || triplets || room % 3));
+                fits = ([n, , , t]) => n <= room && (!t || triplets || room % 3),
+                // A dotted quarter would end inside a triplet, so whole columns come first there.
+                [length, type, dots, triplet] = VALUES.find(v => fits(v) && !(v[0] % (triplets || 1))) ?? VALUES.find(fits);
             out.push({ from, length, type, dots, triplet });
             from += length
         }
@@ -27,11 +49,11 @@
 
     function noteXml(piece, sound, { chord, tieIn, tieOut, short, part, k }) {
         const drum = sound && part.drums && (DRUMS[sound.p] ?? DRUMS[38]),
-            name = sound && !drum && (part.flats ? FLAT : SHARP)[sound.p % 12],
+            name = sound && !drum && part.names[sound.p % 12],
             marks = (tieIn ? '<tied type="stop"/>' : '') + (tieOut ? '<tied type="start"/>' : '') + (short ? '<articulations><staccato/></articulations>' : '');
         return '<note>' + (chord ? '<chord/>' : '') +
             (!sound ? '<rest/>' : drum ? `<unpitched><display-step>${drum[0]}</display-step><display-octave>${drum[1]}</display-octave></unpitched>` :
-                `<pitch><step>${name[0]}</step>${name.length > 1 ? `<alter>${name.slice(1)}</alter>` : ''}<octave>${Math.floor(sound.p / 12) - 1}</octave></pitch>`) +
+                `<pitch><step>${name[0]}</step>${name.length > 1 ? `<alter>${name.slice(1)}</alter>` : ''}<octave>${Math.floor((sound.p - name.slice(1)) / 12) - 1}</octave></pitch>`) +
             `<duration>${piece.length}</duration>` + (tieIn ? '<tie type="stop"/>' : '') + (tieOut ? '<tie type="start"/>' : '') +
             (drum ? `<instrument id="P${k}-I${DRUMS[sound.p] ? sound.p : 38}"/>` : '') +
             `<voice>1</voice><type>${piece.type}</type>` + '<dot/>'.repeat(piece.dots) +
@@ -45,10 +67,11 @@
     SS.scorePlan = score => {
         const { beats, unit, columns, perBar, parts } = score,
             bar = DIVISIONS * 4 * beats / unit,
-            beat = unit === 8 && beats % 3 === 0 ? DIVISIONS * 1.5 : unit === 8 ? DIVISIONS / 2 : DIVISIONS,
+            triplets = perBar % 3 === 0 && bar / perBar % 3 !== 0 ? bar / perBar : 0,
+            // Triplets divide a quarter note, also where three eighths make a beat.
+            beat = triplets ? DIVISIONS : unit === 8 && beats % 3 === 0 ? DIVISIONS * 1.5 : unit === 8 ? DIVISIONS / 2 : DIVISIONS,
             // Uneven groups, such as 2 + 2 + 2 + 3 eighths, given in quarter notes.
             groupStarts = score.groups?.map((_, i, all) => all.slice(0, i).reduce((a, x) => a + x, 0) * DIVISIONS),
-            triplets = perBar % 3 === 0 && bar / perBar % 3 !== 0,
             at = column => Math.round(column * bar / perBar),
             bars = Math.max(1, Math.ceil(columns / perBar)),
             end = bars * bar;
@@ -90,15 +113,15 @@
             if (now < end) write(now, end, null);
             return { ...part, measures, clef: part.drums ? 'drums' : average < 57 ? 'F' : 'G' }
         };
-        return { ...score, flats: !!score.flats, bar, beat, starts: groupStarts, bars, parts: parts.map(lay) }
+        return { ...score, names: score.names ?? (score.flats ? FLAT : SHARP), bar, beat, starts: groupStarts, bars, parts: parts.map(lay) }
     };
 
     SS.musicXml = score => {
-        const { title, tempo, beats, unit, parts, flats, kit, groups } = score.bars ? score : SS.scorePlan(score);
+        const { title, tempo, beats, unit, parts, names, kit, groups } = score.bars ? score : SS.scorePlan(score);
         // Uneven groups are written as a sum, 2+2+2+3, so that a notation program beams them in the same way.
         const sum = groups?.map(x => x * unit / 4).join('+') ?? beats;
         const partXml = (part, k) => {
-            const measures = part.measures.map(pieces => pieces.flatMap(piece => piece.chord ? piece.chord.map((n, j) => noteXml(piece, n, { part: { ...part, flats }, k, chord: j > 0, tieIn: piece.tieIn, tieOut: piece.tieOut, short: piece.short && j === 0 })) : [noteXml(piece, null, { part, k })]));
+            const measures = part.measures.map(pieces => pieces.flatMap(piece => piece.chord ? piece.chord.map((n, j) => noteXml(piece, n, { part: { ...part, names }, k, chord: j > 0, tieIn: piece.tieIn, tieOut: piece.tieOut, short: piece.short && j === 0 })) : [noteXml(piece, null, { part, k })]));
             const clef = part.drums ? '<sign>percussion</sign>' : part.clef === 'F' ? '<sign>F</sign><line>4</line>' : '<sign>G</sign><line>2</line>',
                 first = `<attributes><divisions>${DIVISIONS}</divisions><key><fifths>0</fifths></key><time><beats>${sum}</beats><beat-type>${unit}</beat-type></time><clef>${clef}</clef></attributes>` +
                 (k === 1 ? `<direction placement="above"><direction-type><metronome><beat-unit>quarter</beat-unit><per-minute>${tempo}</per-minute></metronome></direction-type><sound tempo="${tempo}"/></direction>` : '');

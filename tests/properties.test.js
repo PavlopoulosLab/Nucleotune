@@ -149,7 +149,7 @@ test('a silent mutation sounds the same as codons, a changed amino acid does not
     assert.equal(new Set(at(3)).size, 1)
 });
 
-test('all three reading frames can sound at once, left, centre and right, and a stop codon clicks', () => {
+test('all three reading frames can sound at once, left, center and right, and a stop codon clicks', () => {
     const studio = loaded('>a\nATGTAACCC', 'DNA');
     choose(studio, 'mode', 'Codons');
     assert.deepEqual(studio.run("events().map(e => [e.i, e.sound === 'Drums', e.src])"), [[0, false, 'Codon M'], [3, true, 'Stop codon'], [6, false, 'Codon P']]);

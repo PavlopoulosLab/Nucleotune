@@ -87,7 +87,7 @@ globalThis.SS ??= {};
             up: whole(c.up, LOW - HIGH, HIGH - LOW),
             by: whole(c.by, -length, length),
             long: Number.isFinite(c.long) ? bound(c.long, -64, 64) : 0,
-            loud: Number.isFinite(c.loud) ? bound(c.loud, .05, 20) : 1,
+            loud: Number.isFinite(c.loud) ? bound(c.loud, .001, 200) : 1,
             off: c.off === true
         })),
         added: (Array.isArray(x?.added) ? x.added : []).filter(n => n && modes.includes(n.mode) && PART.test(n.src) && isWhole(n.at, length) && n.length > 0 && n.length <= 64 && isWhole(n.p, HIGH + 1) && n.p >= LOW && n.v > 0 && n.v <= 1.5).slice(0, MOST).map(({ mode, src, at, length, p, v }) => ({ mode, src, at, length, p, v }))

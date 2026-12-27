@@ -6,12 +6,12 @@
         STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
     // Note names to MIDI numbers, middle C as C4 (60). Anything that is not a note is skipped.
-    SS.readNotes = text => Array.from(String(text).matchAll(/([A-Ga-g])([#b♯♭]?)(-?\d{1,2})?/g)).flatMap(m => {
+    SS.readNotes = text => Array.from(String(text).matchAll(/([A-Ga-g])(##|♯♯|bb|♭♭|[#b♯♭]?)(-?\d{1,2})?/g)).flatMap(m => {
         const before = String(text).slice(0, m.index),
             after = String(text).slice(m.index + m[0].length);
         // Only whole words count, so a letter inside a word is not a note.
-        if (/[A-Za-z0-9#]$/.test(before) || /^[A-Za-z]/.test(after)) return [];
-        const step = STEP[m[1].toUpperCase()] + (m[2] === '#' || m[2] === '♯' ? 1 : m[2] ? -1 : 0),
+        if (/[A-Za-z0-9#]$/.test(before) || /^[A-Za-z0-9#♯♭]/.test(after)) return [];
+        const step = STEP[m[1].toUpperCase()] + ({ '#': 1, '♯': 1, b: -1, '♭': -1, '##': 2, '♯♯': 2, bb: -2, '♭♭': -2 }[m[2]] ?? 0),
             octave = m[3] === undefined ? 4 : +m[3];
         return [step + 12 * (octave + 1)]
     });

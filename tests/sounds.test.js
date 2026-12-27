@@ -364,3 +364,47 @@ test('pages, Help and README count what the app has', () => {
     const names = Array.from(read('index.html').matchAll(/style=(\d+)">([^<]+)/g), m => [+m[1], m[2]]);
     for (const [i, name] of names) assert.ok(run('styles[' + i + '].includes(' + JSON.stringify(name) + ')'), name)
 });
+
+test('the first styles strike each accent once, in columns of any length', () => {
+    const { run } = open('?lib=0'),
+        bar = (style, step, src, drum) => run(`(preset(styles.findIndex(s => s[0] === '${style}')), $('step').value = '${step}', $('form').value = 'Full ensemble', refresh(), [...new Set(events().filter(e => e.src === '${src}' && ${drum ? 'e.p === ' + drum : true} && e.i < timing().ticks).map(e => e.i))])`),
+        named = beat => run(`styles.find(s => s[1] === '${beat}')[0]`);
+    assert.deepEqual(bar(named('Pop'), 'Sixteenth note', 'Kit', 36), [0, 8]);
+    assert.deepEqual(bar(named('Pop'), 'Sixteenth note', 'Kit', 38), [4, 12]);
+    assert.deepEqual(bar(named('Pop'), 'Sixteenth note', 'Bass'), [0, 8]);
+    assert.deepEqual(bar(named('Pop'), 'Eighth note', 'Kit', 36), [0, 4]);
+    assert.deepEqual(bar(named('Bossa'), 'Sixteenth note', 'Kit', 36), [0, 6, 8, 14]);
+    assert.deepEqual(bar(named('Waltz'), 'Sixteenth note', 'Kit', 38), [4, 8]);
+    assert.deepEqual(bar(named('Waltz'), 'Eighth note', 'Kit', 38), [2, 4]);
+    // House and Reggae play their chords on the offbeats, and House has a kick on each beat.
+    for (const beat of ['House', 'Reggae']) {
+        assert.deepEqual(bar(named(beat), 'Sixteenth note', 'Harmony'), [2, 6, 10, 14]);
+        assert.deepEqual(bar(named(beat), 'Eighth note', 'Harmony'), [1, 3, 5, 7]);
+        assert.deepEqual(bar(named(beat), 'Quarter note', 'Harmony'), [1, 3])
+    }
+    assert.deepEqual(bar(named('House'), 'Sixteenth note', 'Kit', 36), [0, 4, 8, 12]);
+    assert.deepEqual(bar(named('House'), 'Eighth note', 'Kit', 36), [0, 2, 4, 6]);
+    assert.deepEqual(bar(named('House'), 'Quarter note', 'Kit', 36), [0, 1, 2, 3])
+});
+
+test('diminished and augmented chords are named as what they are', () => {
+    const { run, $ } = open('?lib=0');
+    run("(preset(styles.findIndex(s => s[0] === 'After hours')), 1)");
+    assert.match($('musicHelp').textContent, /Gdim {2}→ {2}Cm {2}→ {2}Fm/);
+    assert.equal(run('plan[0].name'), 'Gdim');
+    assert.deepEqual(run('[[3, 7], [4, 7], [3, 6], [4, 8]].map(x => chordKind(...x))'), ['m', '', 'dim', 'aug'])
+});
+
+test('a beat button changes its own beat, also when the pattern was written with other characters', () => {
+    const { run, $ } = open('?lib=0');
+    run("($('mask').value = 'Custom pattern', $('custom').value = 'x, ., x, .', refresh(), toggleBeat(1), 1)");
+    assert.equal($('custom').value, 'xxx.x.x.')
+});
+
+test('a range of one column is one column', () => {
+    const { run, $ } = open('?lib=0');
+    run("($('to').value = 1, range(), 1)");
+    assert.match($('length').textContent, /^1 column · /);
+    run("($('meter').value = '2/4', $('step').value = 'Half note', refresh(), 1)");
+    assert.match($('patternHint').textContent, /^1 column per bar/)
+});

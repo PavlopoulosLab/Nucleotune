@@ -1,6 +1,6 @@
 'use strict';
 // Share links carry settings and the id of a bundled example, never sequences, names or variants.
-const SHARED = ['mode', 'tempo', 'key', 'scale', 'oct', 'prog', 'form', 'sustain', 'density', 'seed', 'beat', 'meter', 'step', 'swing', 'human', 'phrase', 'breath', 'drop', 'random', 'mask', 'custom', 'stops', 'back0', 'sound0', 'back1', 'sound1', 'back2', 'sound2', 'accent', 'bypass', 'lo', 'hi', 'rare', 'common', 'site', 'lcMode', 'win', 'threshold', 'ref', 'origin', 'zoom', 'loop', 'polarity', 'gapRule', 'bioTone', 'groups', 'stretch', 'bioSpeed', 'mapBy', 'refTone', 'codonUse', 'bright', 'charge', 'rough', 'shapeLoud', 'shapeRough', 'shapeFar', 'shapeFit', 'markAt', 'domainLoud', 'effectRough', 'foldRhythm', 'consLoud', 'fxBass', 'fxTreble', 'fxDrive', 'fxChorus', 'fxEcho', 'fxEchoTime', 'fxRepeats', 'fxReverb', 'fxRoom', 'fadeIn', 'fadeOut', 'frame', 'frameStop', 'frameVoices', 'shapePitch', 'palette', 'shade', 'letters', 'rowOrder', 'logo', 'logoFix', 'summary', 'overviewAs', ...Object.keys(BAND_REST)];
+const SHARED = ['mode', 'tempo', 'key', 'scale', 'oct', 'prog', 'form', 'sustain', 'density', 'seed', 'beat', 'meter', 'step', 'swing', 'human', 'phrase', 'breath', 'drop', 'random', 'mask', 'custom', 'stops', 'back0', 'sound0', 'back1', 'sound1', 'back2', 'sound2', 'accent', 'bypass', 'lo', 'hi', 'rare', 'common', 'site', 'lcMode', 'win', 'threshold', 'ref', 'origin', 'zoom', 'loop', 'polarity', 'gapRule', 'bioTone', 'groups', 'stretch', 'bioSpeed', 'mapBy', 'refTone', 'codonUse', 'bright', 'charge', 'rough', 'shapeLoud', 'shapeRough', 'shapeFar', 'shapeFit', 'markAt', 'domainLoud', 'effectRough', 'foldRhythm', 'consLoud', 'fxBass', 'fxTreble', 'fxDrive', 'fxChorus', 'fxEcho', 'fxEchoTime', 'fxRepeats', 'fxReverb', 'fxRoom', 'fadeIn', 'fadeOut', 'frame', 'frameStop', 'frameVoices', 'shapePitch', 'palette', 'shade', 'letters', 'rowOrder', 'logo', 'logoFix', 'summary', 'overviewAs', 'motifChords', ...Object.keys(BAND_REST)];
 const PATTERNS = {
     stops: /^[0-9, -]{0,1000}$/,
     custom: /^[x!.]{0,64}$/i,
@@ -76,7 +76,7 @@ function applyMix(mix) {
     mix.forEach((m, i) => {
         if (!Array.isArray(m)) return;
         const [sound, role, octave, level, pan, mute, solo, ...tone] = m;
-        if (!Object.hasOwn(voices, sound) || !roles.includes(role)) return;
+        if (!instruments.includes(sound) || !roles.includes(role)) return;
         if (![octave, level, pan].every(Number.isFinite)) return;
         Object.assign(rows[i], {
             sound,
@@ -93,7 +93,8 @@ function applyMix(mix) {
 
 const read = id => $(id).type === 'checkbox' ? $(id).checked : val(id);
 // What the page starts with, before any style or visitor has changed it.
-const FRESH = Object.fromEntries(SHARED.filter(id => $(id)).map(id => [id, read(id)]));
+// The box for motifs is made in a later file.
+const FRESH = { motifChords: false, ...Object.fromEntries(SHARED.filter(id => $(id)).map(id => [id, read(id)])) };
 const styleSettings = i => Object.fromEntries(Object.entries({ ...FRESH, ...presetValues(i) }).filter(([id]) => SHARED.includes(id)));
 
 // Short links say only what differs from the style they name, so their QR codes stay easy to scan.
@@ -140,7 +141,8 @@ function applyState(state) {
     for (const id of SHARED) setControl(id, state.c[id]);
     const refused = Object.entries({ custom: 'Custom pattern', stops: 'Manual stops' }).filter(([id]) => state.c[id] !== undefined && !(typeof state.c[id] === 'string' && PATTERNS[id].test(state.c[id]))).map(x => x[1]);
     const notes = SS.safeMap(state.map);
-    if (notes) Object.assign(map, notes);
+    // Only the letters that are here. A map with letters that only proteins have is not for DNA, whose A is no alanine.
+    if (notes && (kind === 'Protein' || !/[EFILPQ]/.test(Object.keys(notes).join('')))) for (const x of Object.keys(map)) if (Object.hasOwn(notes, x)) map[x] = notes[x];
     renderMap();
     variants();
     if (loaded) {
@@ -157,7 +159,8 @@ function applyState(state) {
     refresh();
     setView(view);
     // A panel of the other view would switch the view.
-    if (VIEW_TABS[view].includes(state.tab)) tab(state.tab);
+    const at = SECTION_NOW[state.tab] ?? state.tab;
+    if (VIEW_TABS[view].includes(at)) tab(at);
     if (refused.length) tell('Part of this link could not be read and was left out: ' + refused.join(', ') + '.');
     return true
 }

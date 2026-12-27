@@ -1,6 +1,6 @@
 'use strict';
 // The Note editor: a piano roll for one part at a time, and buttons and keys that do the same.
-// It works in the musician view. In the scientist view the notes always follow the data.
+// It works in the musician view, and Data saves the edits. In the other tabs the notes always follow the data.
 const EDITOR = 14;
 
 const EDIT_STEPS = [
@@ -14,7 +14,7 @@ $('p14').innerHTML = card('', '<p>Click a note to choose it. Drag it up or down 
         '<div class="row compact"><label>Part <select id="editPart"></select></label><label><input type="checkbox" id="editFit" checked> Keep to the key</label><button id="editBack" aria-label="Earlier columns">◀</button><span id="editWhere"></span><button id="editOn" aria-label="Later columns">▶</button></div>' +
         '<canvas id="editor" tabindex="0" height="320" role="application" aria-label="Piano roll. Left and right choose a note, up and down change its pitch, with Shift by an octave. Shift with left and right moves it. Plus and minus change its length, Delete removes it, Enter plays it." aria-describedby="editSaid"></canvas>' +
         '<p id="editSaid" role="status"></p><div id="editTools">' + EDIT_STEPS.map(g => '<div class="row">' + g.map(([k, t]) => '<button data-step="' + k + '">' + t + '</button>').join('') + '</div>').join('') + '<div class="row">' + button('editReset', 'Restore all notes') + '</div></div>' +
-        '<p class="hint">Edits go into WAV, MIDI, sheet music and saved sessions. A share link does not carry them. They belong to the listening mode you made them in. The scientist view plays the data as it is, without them.</p>') +
+        '<p class="hint">Edits go into WAV, MIDI, sheet music and saved sessions. A share link does not carry them. They belong to the listening mode you made them in. A note moved to another column still belongs to its first one, so it is silent when the range leaves that column out. The Bioscientist tab plays the data as it is, without them.</p>') +
     card('All notes', '<p>The whole range at a glance. Pitch rises upward. Green marks sequence notes and violet marks accompaniment. Click to go there.</p><canvas id="roll" height="140" role="img" aria-label="All notes of the range from left to right, higher notes further up"></canvas>');
 
 let chosen = null,
@@ -42,15 +42,16 @@ function partVoice(src) {
         silent = $('bandMute' + j).checked || !num('back' + j) || (alone ? !$('bandSolo' + j).checked : rows.some(r => r.solo));
     return silent ? null : { sound: j === 2 ? 'Drums' : val('sound' + j), v: num('back' + j) / 100 * [.4, .9, .8][j], pan: num('bandPan' + j) / 100, ch: 'band' + j }
 }
-const partList = () => [...rows.map((_, j) => 'Row ' + (j + 1)), 'Harmony', 'Bass', 'Kit'].filter(partVoice).concat(take.length ? ['You'] : []);
+const partList = () => [...rows.map((_, j) => 'Row ' + (j + 1)), 'Harmony', 'Bass', 'Kit'].filter(partVoice).concat(take.length && takeSounds() ? ['You'] : []);
 
 // Runs at the end of every new plan and returns how many notes came or went.
 afterPlan = () => {
     tags = new Map();
     ghosts = [];
-    if (view !== 'music') return 0;
+    // Data saves what the musician made.
+    if (soundOf(view) !== 'music') return 0;
     // Your part comes in the order it is kept.
-    const mine = take.map((n, index) => ({ index, i: Math.floor(n.at) })).filter(({ i }) => i >= A && i <= B),
+    const mine = (takeSounds() ? take : []).map((n, index) => ({ index, i: Math.floor(n.at) })).filter(({ i }) => i >= A && i <= B),
         seen = {};
     for (const { index, i } of mine) tags.set(plan[i - A].a.filter(e => e.src === 'You')[seen[i] = (seen[i] ?? -1) + 1], { kind: 'take', index });
     const mode = val('mode'),
@@ -117,6 +118,8 @@ function applyEdit({ p, by = 0, long = 0, loud = 1, off }) {
     const e = chosenEvent(),
         { dt } = timing();
     if (!e) return false;
+    // Notes of the piece go from C0 to B8, but the editor may draw lines beyond.
+    if (p !== undefined) p = clamp(p, 12, 119);
     const to = clamp(e.i + by, A, B);
     if (chosen.kind === 'made') {
         const mode = val('mode'),
@@ -124,7 +127,7 @@ function applyEdit({ p, by = 0, long = 0, loud = 1, off }) {
             most = e.v * loud,
             heard = loud === 1 || most >= .01 && most <= 1.5 ? loud : clamp(most, .01, 1.5) / e.v,
             was = edits.changed.find(c => c.mode === mode && c.src === chosen.src && c.i === chosen.i && c.n === chosen.n) ?? {},
-            change = { up: p === undefined ? was.up ?? 0 : p - (e.from ?? e.p), by: (was.by ?? 0) + to - e.i, long: Math.max((was.long ?? 0) + Math.max(long, (.025 - e.l) / dt), -64), loud: +((was.loud ?? 1) * heard).toFixed(9) };
+            change = { up: p === undefined ? was.up ?? 0 : p - (e.from ?? e.p), by: (was.by ?? 0) + to - e.i, long: clamp((was.long ?? 0) + Math.max(long, (.025 - e.l) / dt), -64, 64), loud: +((was.loud ?? 1) * heard).toFixed(9) };
         if (off !== undefined) change.off = off;
         if (!long) change.long = was.long ?? 0;
         edits = { ...edits, changed: SS.changeNote(edits.changed, mode, chosen, change) }
@@ -137,7 +140,13 @@ function applyEdit({ p, by = 0, long = 0, loud = 1, off }) {
         if (off) chosen = null
     }
     refresh();
+    stayWithNote();
     return true
+}
+// A note that moved to another page is followed there.
+function stayWithNote() {
+    const e = chosenEvent();
+    if (e && !playing && pageOf(e.i) !== pageOf(pos)) seek(e.i)
 }
 
 function editNote(what) {
@@ -156,11 +165,13 @@ function editNote(what) {
     const e = chosenEvent();
     if (!e) return false;
     if (what === 'hear') return hearNote();
+    if (chosenGhost() && !['remove', 'reset'].includes(what)) return false;
     const drum = e.sound === 'Drums';
     if (what === 'reset') {
         if (chosen.kind !== 'made') return applyEdit({ off: true });
         edits = { ...edits, changed: SS.changeNote(edits.changed, val('mode'), chosen, null) };
         refresh();
+        stayWithNote();
         return true
     }
     const done = applyEdit({
@@ -224,7 +235,7 @@ const EDIT_HEIGHT = 320,
     EDIT_LEFT = 74;
 const editWidth = () => $('editor').clientWidth || 800,
     perPage = () => editWidth() < 520 ? 12 : 32,
-    pageOf = i => Math.floor((i - A) / perPage());
+    pageOf = i => Math.floor((clamp(i, A, B) - A) / perPage());
 
 // What the editor shows: columns from `from`, and one line for each pitch or drum, from high to low.
 function editFrame() {
@@ -332,6 +343,8 @@ function showEditor() {
     $('editPart').innerHTML = list.map(s => '<option value="' + s + '">' + esc(partName(s)) + '</option>').join('');
     $('editPart').value = list.includes(was) ? was : list[0] ?? '';
     $('editPart').disabled = !list.length;
+    // The place that was clicked may be out of the range by now, or no line of the part that took over.
+    if (spot && (spot.i < A || spot.i > B || onDrums() && !SS.DRUM_NOTES.some(d => d[0] === spot.p))) spot = null;
     const x = chosenNote();
     if (chosen && !x) chosen = null;
     $('editSaid').textContent = !on ? 'Notes can be edited when you listen in Arranged, Direct or Differences.' : !list.length ? 'No part sounds, so there is nothing to edit.' : x ? describeNote(x) : spot ? (onDrums() ? SS.DRUM_NOTES.find(d => d[0] === spot.p)[1] : pitch(spot.p)) + ', column ' + (spot.i + 1) + ', is empty. Press Add a note to put one there.' : 'No note is chosen.';
@@ -468,5 +481,5 @@ function editedNotes() {
         mine = edits.changed.filter(c => c.mode === mode),
         off = mine.filter(c => c.off).length,
         say = (n, word) => n ? [n + ' ' + word] : [];
-    return view !== 'music' ? '' : [...say(mine.length - off, 'changed'), ...say(off, 'removed'), ...say(edits.added.filter(n => n.mode === mode).length, 'added')].join(', ')
+    return soundOf(view) !== 'music' ? '' : [...say(mine.length - off, 'changed'), ...say(off, 'removed'), ...say(edits.added.filter(n => n.mode === mode).length, 'added')].join(', ')
 }

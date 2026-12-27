@@ -155,11 +155,11 @@
         return Object.keys(c.c).map(letter => ({ letter, bits: c.c[letter] / c.n * height })).sort((a, b) => b.bits - a.bits || (a.letter < b.letter ? 1 : -1))
     };
 
-    SS.orderRows = (rows, how, reference) => {
+    SS.orderRows = (rows, how, reference, kind) => {
         const order = rows.map((_, i) => i);
         if (how === 'Name') return order.sort((a, b) => rows[a].name.localeCompare(rows[b].name, 'en', { numeric: true }));
         if (how !== 'Most like the reference') return order;
-        const same = rows.map(r => SS.comparePair ? SS.comparePair(rows[reference].seq, r.seq).identity ?? -1 : identity(rows[reference].seq, r.seq));
+        const same = rows.map(r => SS.comparePair ? SS.comparePair(rows[reference].seq, r.seq, kind).identity ?? -1 : identity(rows[reference].seq, r.seq));
         return order.sort((a, b) => (b === reference) - (a === reference) || same[b] - same[a])
     };
 

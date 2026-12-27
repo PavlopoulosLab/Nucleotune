@@ -90,3 +90,17 @@ test('the panel follows an edit that keeps the length', () => {
     assert.ok(other.identity < 1);
     assert.ok(page.$('melodyTable').textContent.includes(page.run('pct(' + other.identity + ')')), page.$('melodyTable').textContent)
 });
+
+test('the panel says words in the letters of the sequence, and what has no words or rhythm', () => {
+    const page = openStudio({ url: '?view=science' }),
+        one = (type, seq) => page.run("$('type').value = '" + type + "'; load('>a\\n" + seq + "'); tab(13); 1");
+    one('RNA', 'UUUUUAGGUUUUUCAAGUUU');
+    assert.match(page.$('wordNote').textContent, /UUU/);
+    assert.doesNotMatch(page.$('wordNote').textContent, /T{3}/);
+    assert.equal(page.$('wordPlay').disabled, false);
+    one('DNA', 'A'.repeat(60));
+    assert.match(page.$('rhythmBest').textContent, /^No rhythm/);
+    one('DNA', 'AC');
+    assert.match(page.$('wordNote').textContent, /^There is no word/);
+    assert.equal(page.$('wordPlay').disabled, true)
+});

@@ -34,13 +34,13 @@ function mappingShare() {
         if (line) of += (all ? [cols[i].top] : changes(cols[i])).filter(x => map[x] >= 0).length;
         else
             for (const j of heardNow)
-                if (map[rows[j].seq[i]] >= 0) of++;
+                if (rows[j].sound !== 'Drums' && map[rows[j].seq[i]] >= 0) of++;
     return { heard, of: Math.max(of, heard), exact, sameName }
 }
 function showFollow() {
     const s = mappingShare();
     $('mapFollow').textContent = !s ? 'This listening mode does not play the note map letter by letter, so there is nothing to compare.' :
-        !s.heard ? 'No letter sounds with these settings, so there is nothing to compare with the note map.' :
+        !s.heard ? 'No letter sounds as a note with these settings, so there is nothing to compare with the note map.' :
         s.heard + ' of ' + s.of + ' letters sound. ' + share100(s.exact / s.heard) + ' of them keep the exact note from the map, ' + share100(s.sameName / s.heard) + ' its note name in some octave.' +
         (val('mode') === 'Arranged' ? ' Arranged fits every note to the chord of the bar, so what you hear is mostly not the mapped note. Direct keeps the map.' : '')
 }

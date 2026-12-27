@@ -40,7 +40,7 @@ function colorOf(letter, i, printed = false) {
 function viewOrder() {
     const key = look('rowOrder') + val('ref');
     if (orderFor?.rows !== rows || orderFor.key !== key) {
-        order = treeShown() ? SS.treeLeaves(rowTree()) : SS.orderRows(rows, look('rowOrder'), num('ref'));
+        order = treeShown() ? SS.treeLeaves(rowTree()) : SS.orderRows(rows, look('rowOrder'), num('ref'), kind);
         orderFor = { rows, key }
     }
     return order
@@ -120,7 +120,7 @@ function drawGrid(o, w) {
     if (logo) text(head, rows.length < 2 && $('logoFix').checked ? 'Logo needs 2 rows' : 'Logo, ' + SS.logoTop(kind).toFixed(1) + ' bits', 0, base - 4, P.label);
     names.forEach((j, line) => {
         const color = j === reference ? teal : P.label;
-        text(g, (j === reference ? '◆ ' : '') + rows[j].name.slice(0, Math.floor((left - treeRoom) / 7) - 3), treeRoom, step * line + (small ? 11 : 15), legible(audible[j] ? color : SS.mix(color, .45, P.bg), P.bg, READ))
+        text(g, shorten(g, (j === reference ? '◆ ' : '') + rows[j].name, left - treeRoom - 6), treeRoom, step * line + (small ? 11 : 15), legible(audible[j] ? color : SS.mix(color, .45, P.bg), P.bg, READ))
     });
     for (let i = first; i < end; i++) {
         const c = cols[i],
@@ -148,14 +148,14 @@ function drawGrid(o, w) {
             if (color) rect(g, color, small ? x : x + 1, y, small ? z : z - 2, tall);
             if (!small) text(g, same ? '·' : a, x + z / 2 - 4, y + 15, ink);
             if (science && !small && !same && !gap(a) && !gap(c.ref) && a !== c.ref) rect(g, dim ? ink : plain || !color ? P.mark : SS.inkOn(color), x + 2, y + 18, z - 4, 2);
-            if (science && c.v.some(v => v.a.replace('U', 'T') === a.replace('U', 'T'))) rect(g, dim ? SS.mix(pink, FADED, paper) : pink, x + (small ? 0 : 1), y, small ? z : z - 2, 4)
+            if (science && c.v.some(v => SS.asDna(v.a, kind) === SS.asDna(a, kind))) rect(g, dim ? SS.mix(pink, FADED, paper) : pink, x + (small ? 0 : 1), y, small ? z : z - 2, 4)
         })
     }
     drawKnown();
     drawSummary(end);
     const here = cols[pos],
         name = rows[reference].name.slice(0, 40);
-    $('place').textContent = 'Column ' + (pos + 1) + ' of ' + L + ', ' + Math.round((pos + 1) / L * 100) + '% of the way.' + (science ? ' ' + name + ': ' + (here.coord === null ? 'gap.' : here.ref + ', position ' + here.coord + '.') : '')
+    $('place').textContent = 'Column ' + (pos + 1) + ' of ' + L + ', ' + Math.round((pos + 1) / L * 100) + '% of the way.' + (science ? ' ' + name + ': ' + (here.ref === '*' ? 'stop.' : here.coord === null ? 'gap.' : here.ref + ', position ' + here.coord + '.') : '')
 }
 
 function showKey() {
@@ -248,31 +248,44 @@ $('grid').addEventListener('pointermove', e => {
         r = rows[viewOrder()[Math.floor((e.clientY - box.top) / (cell < 12 ? 15 : 25))]];
     if (!r || e.clientX - box.left < left || i >= L) return $('cellInfo').textContent = '';
     const at = Array.from(r.seq.slice(0, i + 1)).filter(x => !gap(x)).length;
-    $('cellInfo').textContent = 'Pointer: ' + r.name + ', column ' + (i + 1) + ', ' + (gap(r.seq[i]) ? 'gap' : r.seq[i] + ', letter ' + at)
+    $('cellInfo').textContent = 'Pointer: ' + r.name + ', column ' + (i + 1) + ', ' + (r.seq[i] === '*' ? 'stop' : gap(r.seq[i]) ? 'gap' : r.seq[i] + ', letter ' + at)
 });
 $('grid').addEventListener('pointerleave', () => $('cellInfo').textContent = '');
 
 // The view in sight on the whole window: the panel goes, and the view grows to the bar with Play, which stays.
 // The height it had comes back with Back to normal, and the one kept with its handle is not changed.
 let beforeBig = null;
+function fitBig() {
+    const { box } = beforeBig;
+    box.classList.remove('sized');
+    box.style.removeProperty('--sized-h');
+    const bottom = Math.min(globalThis.innerHeight || 900, $('bar').getBoundingClientRect().top || Infinity),
+        room = bottom - box.getBoundingClientRect().top - 30;
+    if (room <= box.getBoundingClientRect().height) return;
+    box.classList.add('sized');
+    box.style.setProperty('--sized-h', Math.round(room) + 'px')
+}
+// Only the window itself counts: a handle that is dragged sends the same event.
+window.addEventListener('resize', e => {
+    if (!e.isTrusted || !beforeBig) return;
+    fitBig();
+    draw()
+});
 function enlarge(on) {
     if (on === document.body.classList.contains('bigView')) return;
     document.body.classList.toggle('bigView', on);
     if (beforeBig) {
-        const { box, sized, h } = beforeBig;
+        const { box, show, sized, h } = beforeBig;
         box.classList.toggle('sized', sized);
         h ? box.style.setProperty('--sized-h', h) : box.style.removeProperty('--sized-h');
-        beforeBig = null
+        beforeBig = null;
+        gripRange(show)
     }
-    const box = on && $(GRIPS[document.body.dataset.show] ?? '');
+    const show = document.body.dataset.show,
+        box = on && $(GRIPS[show] ?? '');
     if (box) {
-        beforeBig = { box, sized: box.classList.contains('sized'), h: box.style.getPropertyValue('--sized-h') };
-        const bottom = Math.min(globalThis.innerHeight || 900, $('bar').getBoundingClientRect().top || Infinity),
-            room = bottom - box.getBoundingClientRect().top - 30;
-        if (room > box.getBoundingClientRect().height) {
-            box.classList.add('sized');
-            box.style.setProperty('--sized-h', Math.round(room) + 'px')
-        }
+        beforeBig = { box, show, sized: box.classList.contains('sized'), h: box.style.getPropertyValue('--sized-h') };
+        fitBig()
     }
     for (const [id, word] of [['enlarge', 'Enlarge'], ['sheetWhole', 'Expand'], ['shapeWhole', 'Enlarge']]) {
         $(id).setAttribute('aria-pressed', String(on));

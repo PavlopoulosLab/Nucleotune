@@ -60,3 +60,84 @@ test('orthologs from Ensembl come in a window to choose from, and several are im
     assert.deepEqual(run('rows.map(r => r.seq)'), ['MVLSP', 'MVLTP', 'MVLTP']);
     assert.match(run('label'), /HBB orthologs/)
 });
+
+const settle = async () => { for (let i = 0; i < 20; i++) await new Promise(r => setTimeout(r, 1)) },
+    record = (text, status = 200) => ({ ok: status === 200, status, body: { getReader: () => { let sent = false; return { read: async () => sent ? { done: true } : (sent = true, { value: new TextEncoder().encode(text), done: false }), cancel() {} } } } });
+
+test('a record keeps the name of the database it came from, and Enter asks for it', async () => {
+    const { run, give, $ } = openStudio();
+    let answer;
+    give('fetch', () => new Promise(done => answer = done));
+    run("($('accession').value = 'P69905', $('accession').onkeydown({ key: 'Enter' }), 1)");
+    run("($('db').value = 'NCBI · DNA', 1)");
+    answer(record('>P69905\nMVLSPADKTN'));
+    await settle();
+    assert.match($('pickIntro').textContent, /^UniProt · protein sent/);
+    run("($('pickActions').querySelectorAll('button')[1].click(), 1)");
+    await settle();
+    assert.equal(run('label'), 'UniProt · protein · P69905')
+});
+
+test('a record that is too long is refused before it is offered, and only a failed request blames the network', async () => {
+    const { run, give, $ } = openStudio(),
+        ask = async fetch => {
+            give('fetch', fetch);
+            run("($('db').value = 'ENA · nucleotide', $('accession').value = 'X1234', void $('fetchBtn').click(), 1)");
+            await settle();
+            assert.equal(run("!!$('pickBox').open"), false);
+            return $('remote').textContent
+        };
+    assert.equal(await ask(async () => record('>x\n' + 'ACGTA'.repeat(5000))), 'Choose a record of up to 20,000 letters. Open source');
+    assert.equal(await ask(async () => record('', 404)), 'HTTP 404. Open source');
+    assert.match(await ask(async () => { throw TypeError('Failed to fetch') }), /^Failed to fetch\. Browser or network restrictions.*Upload data\.$/)
+});
+
+test('only a PDB code is looked up in the Protein Data Bank', async () => {
+    const { run, give, $ } = openStudio(), asked = [];
+    give('fetch', async url => (asked.push(url), record('', 404)));
+    run("($('db').value = 'PDB · structure', $('accession').value = 'HELLO', void $('fetchBtn').click(), 1)");
+    await settle();
+    assert.deepEqual([asked, run('view'), $('notice').textContent], [[], 'music', 'Enter a PDB code, such as 1A3N.'])
+});
+
+test('two answers at once are shown one after the other, and more than the most cannot be taken', async () => {
+    const { run, $ } = openStudio();
+    run("(globalThis.done = [], ['one', 'two'].forEach(title => pickFrom({ title, columns: ['a'], items: [[1], [2], [3]], checked: [0, 1, 2], most: 2, actions: [{ label: 'Import', value: title }] }).then(x => done.push(x && [x.action, x.picked]))), 1)");
+    await settle();
+    assert.equal($('pickTitle').textContent, 'one');
+    const button = () => $('pickActions').querySelector('button');
+    assert.equal(button().disabled, true);
+    assert.match($('pickCount').textContent, /Choose 2 or fewer/);
+    run("($('pickTable').querySelectorAll('input')[0].checked = false, $('pickTable').onchange(), 1)");
+    assert.equal(button().disabled, false);
+    button().click();
+    await settle();
+    assert.equal($('pickTitle').textContent, 'two');
+    run("($('pickBox').close(), 1)");
+    await settle();
+    assert.deepEqual(run('done'), [['one', [1, 2]], null])
+});
+
+test('a record chosen in a window that had to wait is imported', async () => {
+    const { run, give, $ } = openStudio();
+    give('fetch', async () => record('>P69905\nMVLSPADKTN'));
+    run("(pickFrom({ title: 'first', columns: ['a'], items: [[1]], checked: [0], actions: [{ label: 'Import', value: 'load' }] }).then(() => load('>other\\nACGT', 'other')), 1)");
+    run("($('accession').value = 'P69905', void $('fetchBtn').click(), 1)");
+    await settle();
+    $('pickActions').querySelector('button').click();
+    await settle();
+    assert.equal($('pickTitle').textContent, 'Import P69905?');
+    $('pickActions').querySelectorAll('button')[1].click();
+    await settle();
+    assert.equal(run('label'), 'UniProt · protein · P69905')
+});
+
+test('structures of an example are not fetched for other sequences', () => {
+    const { run } = openStudio();
+    run("(globalThis.asked = [], getStructures = codes => (asked.push(codes), Promise.resolve()), 1)");
+    const i = run('shelf.findIndex(x => shelfStructures[x[2]])');
+    run(`(ACTIONS.pick(${i}), load('>mine\\nACGTACGT', 'mine'), setView('science'), 1)`);
+    assert.deepEqual(run('asked'), []);
+    run(`(setView('music'), ACTIONS.pick(${i}), setView('science'), 1)`);
+    assert.equal(run('asked.length'), 1)
+});

@@ -4,11 +4,19 @@ const STEPS = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
 const stillness = matchMedia('(prefers-reduced-motion: reduce)');
 const diatonic = p => Math.floor(p / 12) * 7 + STEPS[p % 12];
 let scoreFrame = 0,
-    sheetShown = false;
+    sheetShown = false,
+    // The longest note of the plan, in seconds, and the plan it was looked up in.
+    longestNote = 0,
+    longestOf = null;
 
 function drawScore() {
-    if (!plan.length || $('notes').hidden) return;
+    if ($('notes').hidden) return;
     if (sheetShown) return followSheet();
+    if (!plan.length) return;
+    if (longestOf !== plan) {
+        longestOf = plan;
+        longestNote = events().reduce((most, e) => Math.max(most, e.l), 2)
+    }
     // Two fifths of what is in sight, so that the letters below it stay in sight too.
     // A height set with the handle under the score is used whole, less the line of text under the picture.
     const sized = document.body.dataset.show === 'score' && $('notes').classList.contains('sized') && parseFloat($('notes').style.getPropertyValue('--sized-h')),
@@ -33,7 +41,7 @@ function drawScore() {
     g.globalAlpha = 1;
     rect(g, P.cursor, head - 1, H * .08, 2, H * .84);
     const colours = [teal, P.c, purple, amber],
-        first = now - head / speed - 2,
+        first = now - head / speed - longestNote,
         lastTime = now + (w - head) / speed;
     let lo = 0,
         hi = plan.length;
@@ -44,7 +52,7 @@ function drawScore() {
     for (let k = lo; k < plan.length && plan[k].t < lastTime; k++)
         for (const e of plan[k].a) {
             const x = head + (e.at - now) * speed;
-            if (x < -20 || x > w + 20) continue;
+            if (x + e.l * speed < -20 || x > w + 20) continue;
             const sounding = playing && e.at <= now && now < e.at + e.l;
             if (e.sound === 'Drums') {
                 rect(g, P.text, x - 2, H - 14 + (e.p % 3) * 3, 4, 4);

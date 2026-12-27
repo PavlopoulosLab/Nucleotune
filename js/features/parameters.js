@@ -69,6 +69,7 @@ const PARAMETERS = [
     ['Notes', 'gapRule', 'Gap rule', null, m => m.bio === 3],
     ['Band', 'beat', 'Rhythm', null, m => m.arranged],
     ['Band', 'prog', 'Chord journey', null, m => m.arranged],
+    ['Band', 'motifChords', 'Motifs choose the chords', () => $('motifChords').checked ? 'On' : 'Off', m => m.arranged],
     ['Band', 'form', 'Band entrance', null, m => m.arranged],
     ['Band', 'density', 'Row activity', percent, m => m.arranged],
     ['Band', 'back0', 'Chord level', null, m => m.arranged],
@@ -111,16 +112,14 @@ function otherSound() {
     const s = sounds[soundOf(view) === 'music' ? 'science' : 'music'];
     if (!s) return;
     const style = styles[styleNumber(s.style)][0],
-        mode = s.mode ?? 'Arranged',
+        mode = s.mode ?? (soundOf(view) === 'music' ? 'Direct' : 'Arranged'),
         usual = usualSound(mode, styleNumber(style)),
         own = Object.fromEntries(Object.entries(only(OWN_IDS, s)).map(([id, x]) => [id, TRAVEL[id]?.(String(x)) ?? x]).filter(([id, x]) => String(x) !== String(usual[id])));
     return soundOf(view) !== 'music' && mode === 'Arranged' && style === val('style') && !Object.keys(own).length ? undefined : { ...own, style, mode }
 }
 // Only what the page knows. Values that do not fit are left out when the view is opened.
 function safeOther(o) {
-    const own = Object.entries(only(OWN_IDS, o)).filter(([id, x]) => ['string', 'number', 'boolean'].includes(typeof x) && (!PATTERNS[id] || PATTERNS[id].test(x)));
-    // The research mappings belong to the scientist view.
-    return Object.fromEntries(own.filter(([id, x]) => id !== 'mode' || soundOf(view) === 'music' || !bioModes.includes(x)))
+    return Object.fromEntries(Object.entries(only(OWN_IDS, o)).filter(([id, x]) => ['string', 'number', 'boolean'].includes(typeof x) && (!PATTERNS[id] || PATTERNS[id].test(x))))
 }
 const collectView = collectState;
 collectState = function() {
@@ -130,8 +129,9 @@ collectState = function() {
 const applyView = applyState;
 applyState = function(state) {
     if (!applyView(state)) return false;
+    arrangedSound = {};
     // Older links from the musician view may name settings that only the scientist view shows, so they go there.
-    if (soundOf(view) === 'music') sounds.science = safeOther({ ...only(Object.keys(SCIENCE_REST), state.c), ...state.o });
+    if (soundOf(view) === 'music') sounds.science = safeOther({ ...only(SCIENCE_ONLY, state.c), ...state.o });
     else sounds.music = safeOther(state.o);
     clearHidden();
     return true

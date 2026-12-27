@@ -124,7 +124,7 @@ $('play').onclick = () => {
     if (recording && !playing) return;
     if (playing || !plan.length || !$('askFirst').checked) return playOrPause();
     const seconds = Math.round(plan.length * timing().dt);
-    $('playWhat').textContent = label + '. ' + (val('mode') === 'Arranged' ? val('style') + ', arranged' : val('mode') + ' listening mode') + ', ' + (seconds < 60 ? seconds + ' seconds' : Math.floor(seconds / 60) + ' min ' + seconds % 60 + ' s') + (pos > A ? ', from column ' + (pos + 1) : '') + '.';
+    $('playWhat').textContent = label + '. ' + (val('mode') === 'Arranged' ? val('style') + ', arranged' : val('mode') + ' listening mode') + ', ' + (seconds < 60 ? seconds + (seconds === 1 ? ' second' : ' seconds') : Math.floor(seconds / 60) + ' min ' + seconds % 60 + ' s') + (pos > A ? ', from column ' + (pos + 1) : '') + '.';
     $('playBox').showModal();
     $('playNow').focus()
 };

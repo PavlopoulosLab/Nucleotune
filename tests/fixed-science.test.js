@@ -289,3 +289,26 @@ test('the listening experiment has a name for screen readers', () => {
     assert.equal(by, 'trialTitle');
     assert.equal($(by).tagName?.toLowerCase() ?? 'h2', 'h2')
 });
+
+test('the list of Find regions stays until the reference or the low complexity changes', () => {
+    const { run, $ } = openStudio({ url: '?lib=12' });
+    run("$('regionType').selectedIndex = 1; findRuns(); refresh(); 1");
+    const listed = () => $('regionResults').innerHTML.length;
+    assert.ok(run('regionsList.length') && listed() > 0);
+    run("$('tempo').value = 77; refresh(); 1");
+    assert.ok(listed() > 0);
+    run("$('ref').value = '1'; $('ref').onchange(); 1");
+    assert.equal(listed(), 0)
+});
+
+test('two quick presses on Begin start one trial', async () => {
+    const { run, $ } = openStudio();
+    run("$('volume').value = 50; let paths = 0; audio = () => Promise.resolve(); const path = routing; routing = () => (paths++, { hp: { frequency: {} }, lp: { frequency: {} } }); sound = () => {}; drop = () => {}; ctx = { currentTime: 0, sampleRate: 44100 }; $('beginStudy').onclick(); trialIndex = set.findIndex(x => x.mode === 'Audio'); trialIntro(); 1");
+    run('(showTrial(), showTrial(), 1)');
+    for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 1));
+    assert.equal(run('paths'), 1);
+    // A press followed by the end of the session starts none.
+    run("(showTrial(), $('studyBox').close(), $('studyBox').onclose(), 1)");
+    for (let i = 0; i < 5; i++) await new Promise(r => setTimeout(r, 1));
+    assert.equal(run('paths'), 1)
+});

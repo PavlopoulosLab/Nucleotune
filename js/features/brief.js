@@ -3,7 +3,7 @@
 (() => {
     const LONG = 110;
     function shorten(p) {
-        if (!p.dataset || p.dataset.brief || !p.childNodes || p.querySelector('input, select, button, textarea')) return;
+        if (!p.dataset || p.dataset.brief || !p.childNodes || p.closest('#duoOut') || p.querySelector('input, select, button, textarea')) return;
         p.dataset.brief = '1';
         if (p.textContent.trim().length <= LONG) return;
         // Find the end of the first sentence that is not too short.
@@ -11,7 +11,8 @@
         for (const node of Array.from(p.childNodes ?? [])) {
             const text = node.textContent ?? '';
             if (node.nodeType === 3) {
-                const re = /[.?!:](?=\s)/g;
+                // Not a mark that stands on its own, as in the custom pattern, nor "et al."
+                const re = /(?<!\s|\bal)[.?](?=\s)/g;
                 let m;
                 while ((m = re.exec(text))) if (seen + m.index >= 30) { cut = [node, m.index + 1]; break }
             }

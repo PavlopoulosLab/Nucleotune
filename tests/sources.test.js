@@ -35,3 +35,8 @@ test('the Explorer links the records of the open alignment', () => {
     page.$('openExample').click();
     assert.deepEqual(page.$('title').querySelectorAll('a').map(a => a.textContent), ['P69905', 'P01942', 'P01994'])
 });
+
+test('an RNAcentral identifier keeps its species number', () => {
+    const [link] = SS.sourceLinks('URS0000D5654C_9606');
+    assert.deepEqual([link.text, link.url], ['URS0000D5654C_9606', 'https://rnacentral.org/rna/URS0000D5654C/9606'])
+});

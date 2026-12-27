@@ -9,12 +9,6 @@ $('video').onclick = () => {
 };
 $('videoClose').onclick = () => $('videoBox').close();
 
-const shorten = (g, s, width) => {
-    if (g.measureText(s).width <= width) return s;
-    while (s.length > 1 && g.measureText(s + '…').width > width) s = s.slice(0, -1);
-    return s + '…'
-};
-
 // One picture: the title, the notes on a staff, the letters, and how far along the music is.
 function drawFrame(g, w, h) {
     const now = playing ? ctx.currentTime - start : 0,
@@ -74,7 +68,7 @@ function drawFrame(g, w, h) {
         listTop = top + staff + 30 * unit,
         order = viewOrder(),
         shown = order.slice(0, Math.max(1, Math.floor((h * .9 - listTop) / (44 * unit)))),
-        step = Math.min(44 * unit, 44 * unit),
+        step = 44 * unit,
         spot = A + (playing ? soundingColumn() : 0);
     shown.forEach((j, k) => {
         const y = listTop + k * step;
@@ -115,6 +109,7 @@ async function recordVideo(from) {
         canvas = document.createElement('canvas');
     if (from && !kindOf) return tell('This browser could not make the video. Save a WAV instead.');
     if (!kindOf || !canvas.captureStream) return say('This browser cannot record video. Use a recent Chrome, Edge, Firefox or Safari, or save a WAV instead.');
+    if (video) return say('A video is being recorded already. Press Stop and save first.');
     const seconds = plan.length * timing().dt;
     if (!events().length) return say('Nothing sounds in this range.');
     if (seconds > 600) return say('Choose a range under 10 minutes.');

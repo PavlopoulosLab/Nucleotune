@@ -10,7 +10,7 @@ function scoreData() {
         parts = new Map(),
         rhythm = val('mode') === 'Arranged' && RHYTHMS[val('beat')],
         grouped = rhythm?.groups && rhythm.groups.reduce((a, x) => a + x) === n * 4 / d * rhythm.steps,
-        minor = scales[val('scale')].includes(3) && !scales[val('scale')].includes(4);
+        palette = scales[val('scale')];
     for (const e of events()) {
         const row = /^Row (\d+)/.exec(scorePart(e))?.[1],
             // A row may play several instruments, as its reading frames and stop codons do. Each has a staff.
@@ -32,8 +32,8 @@ function scoreData() {
         perBar: ticks,
         columns: plan.length,
         kit: KIT_NOTES[val('sound2')],
-        ...grouped ? { groups: rhythm.groups.map(x => x / rhythm.steps) } : {},
-        flats: (minor ? ['D', 'G', 'C', 'F', 'A#', 'D#'] : ['F', 'A#', 'D#', 'G#']).includes(val('key')),
+        ...grouped ? { groups: rhythm.groups.map(x => x / rhythm.steps) } : n === 7 && d === 8 ? { groups: [1, 1, 1.5] } : {},
+        names: SS.spellKey(names.indexOf(val('key')), palette.length === 7 ? palette : chordSteps(val('scale')), chordSteps(val('scale'))),
         parts: [...parts.values()].sort((a, b) => a.row - b.row)
     }
 }
@@ -62,7 +62,9 @@ const refreshBeforeSheet = refresh;
 refresh = function() {
     engraved = null;
     shownPage = lastColumn = -1;
-    refreshBeforeSheet()
+    refreshBeforeSheet();
+    // A plan that failed is not drawn, so the page is told here that there is no score.
+    if (!plan.length) drawScore()
 };
 
 // Ink, soft ink and paper of a dark page. The score itself stays as it is, so the PDF prints in black on white.
@@ -142,7 +144,11 @@ function soundingColumn() {
 function followSheet() {
     const problem = noScore();
     $('sheetScroll').hidden = !!problem;
-    if (problem) return $('pageNow').textContent = problem;
+    if (problem) {
+        // With the cursor hidden, a new size does not engrave the score either.
+        $('pageBack').disabled = $('pageOn').disabled = $('sheetCursor').hidden = true;
+        return $('pageNow').textContent = problem
+    }
     const column = soundingColumn(),
         spot = engravedScore().place(column),
         moved = column !== lastColumn;

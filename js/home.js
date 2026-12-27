@@ -12,6 +12,7 @@
         out = null,
         noise = null,
         timer = 0,
+        turn = 0, // goes up with every start and stop, so that an older one can tell it is over
         playing = false,
         times = [],
         sound = 'glass',
@@ -52,6 +53,7 @@
     }
 
     function idle() {
+        $('hear').style.minWidth = '';
         $('hear').textContent = song.name ? 'Play my name' : { 7: 'Play insulin', 1: 'Play hemoglobin', 2: 'Play mitochondrial DNA', 10: 'Play the glow', 12: 'Play silk', 17: 'Play a telomere', 23: 'Play a microRNA' }[song.lib];
         $('reading').textContent = '';
         draw()
@@ -228,6 +230,7 @@
     const sing = i => BANDS[sound](i, times[i], notes[i].pitch, CHORDS[(i >> 3) % 4]);
 
     function stop() {
+        turn++;
         if (!playing) return;
         playing = false;
         clearInterval(timer);
@@ -239,8 +242,11 @@
 
     async function start() {
         stop();
+        const mine = turn;
         ctx ??= new AudioContext();
         await ctx.resume();
+        // Another click, or a hidden page, came while the sound was waking up.
+        if (mine !== turn) return;
         if (!noise) {
             noise = ctx.createBuffer(1, ctx.sampleRate / 2, ctx.sampleRate);
             noise.getChannelData(0).forEach((x, i, all) => all[i] = Math.random() * 2 - 1)
@@ -252,16 +258,18 @@
         playing = true;
         sing(0);
         timer = setInterval(schedule, 60);
+        // The shorter word leaves the width as it is, so that the buttons beside it stay in place.
+        $('hear').style.minWidth = $('hear').offsetWidth + 'px';
         $('hear').textContent = 'Stop';
         $('hearStatus').textContent = describe();
-        frame()
+        frame(mine)
     }
 
-    function frame() {
-        if (!playing) return;
+    function frame(mine) {
+        if (mine !== turn) return;
         const n = notes[draw()];
         if (n) $('reading').textContent = n.name ?? (n.letter ? n.letter + ' rests' : '');
-        requestAnimationFrame(frame)
+        requestAnimationFrame(() => frame(mine))
     }
 
     $('hear').onclick = () => playing ? stop() : start();

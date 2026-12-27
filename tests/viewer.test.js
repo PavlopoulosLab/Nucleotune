@@ -293,3 +293,27 @@ test('the rows under the alignment are also there in words', () => {
     // Two letters share the lead in the second column.
     assert.equal(page.run('columnFacts(1)'), 'C and G in 1 of 2 rows each. No gaps.')
 });
+
+test('a stop is called a stop and not a gap', () => {
+    const page = openStudio({ url: '?view=science' }), { run, $ } = page;
+    run("$('type').value = 'Protein'; load('>a\\nMKV*A-\\n>b\\nMKV*AL', 'Stops'); seek(3); 1");
+    assert.match($('info').textContent, /^Ref stop/);
+    assert.match($('place').textContent, /a: stop\.$/);
+    assert.match(run('columnFacts(3)'), /2 stops\. No gaps\.$/);
+    const over = i => {
+        const e = { type: 'pointermove', pointerType: 'mouse', clientX: run(`left + (${i} - first + .5) * cell`), clientY: 5 };
+        $('grid').dispatchEvent(e);
+        return $('cellInfo').textContent
+    };
+    assert.match(over(3), /column 4, stop$/);
+    assert.match(over(5), /column 6, gap$/);
+    run('seek(5); 1');
+    assert.match($('info').textContent, /^Ref gap/)
+});
+
+test('a long list of low complexity runs says that it is cut short', () => {
+    const { run, $ } = openStudio({ url: '?view=science' });
+    run("load('>a\\n' + 'ACGT'.repeat(50), 'Long'); cols.forEach((c, i) => c.low = i % 2 === 0 && i < 140); analysis(); 1");
+    assert.match($('regions').textContent, /^70 highlighted runs, the first 50 shown · /);
+    assert.equal($('regions').querySelectorAll('button').length, 50)
+});

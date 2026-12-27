@@ -6,7 +6,7 @@ const ALIGN_H = 'ss-plot-align-h';
 $('plots').querySelector('.plotFrame').after(Object.assign(document.createElement('div'), {
     id: 'plotAlign',
     innerHTML: '<div class="row compact"><b>Alignment of these rows</b><p id="plotAlignNote" class="hint"></p><label class="check"><input type="checkbox" id="plotAlignDiff"> Only differences</label></div><div class="plotAlignBox"><div id="plotAlignNames" aria-hidden="true"></div>' +
-        '<div class="plotAlignScroll"><canvas id="plotAlignCanvas" role="img"></canvas></div></div>'
+        '<div class="plotAlignScroll"><canvas id="plotAlignCanvas" role="img"></canvas><div id="plotAlignNow" hidden></div></div></div>'
 }));
 $('plots').querySelector('.plotFrame').after(Object.assign(document.createElement('div'), { id: 'plotAlignGrip', className: 'viewGrip splitGrip', tabIndex: 0 }));
 // The same choice as Letters in the Bioscientist view: a dot where a letter equals the first row's.
@@ -31,7 +31,10 @@ function plotAlignHeight(px, keep = true) {
     box.classList.toggle('sized', alignH !== null);
     box.style.setProperty('--align-h', (alignH ?? 0) + 'px');
     $('plotAlign').classList.toggle('shut', alignShut());
-    grip.setAttribute('aria-valuenow', String(alignH ?? Math.round(box.getBoundingClientRect?.().height || 0)));
+    const tall = alignH ?? Math.round(box.getBoundingClientRect?.().height || 0);
+    grip.setAttribute('aria-valuemin', '0');
+    grip.setAttribute('aria-valuemax', String(Math.round(Math.max(most, 120, tall))));
+    grip.setAttribute('aria-valuenow', String(tall));
     if (keep) storage('localStorage', s => alignH === null ? s.removeItem(ALIGN_H) : s.setItem(ALIGN_H, String(alignH)));
     drawPlots()
 }
@@ -73,27 +76,21 @@ function plotAlignRows() {
     return rows.map((_, j) => j)
 }
 
-function drawPlotAlign() {
-    if (!plotsShown() || !rows.length || alignShut()) return;
-    const all = [...new Set(plotAlignRows())].filter(j => j < rows.length),
-        picked = all.slice(0, ALIGN_ROWS),
-        from = A, to = Math.min(B, A + ALIGN_COLS - 1),
-        n = to - from + 1,
-        h = picked.length * ALIGN_ROW + 6,
-        c = $('plotAlignCanvas'),
-        d = Math.min(globalThis.devicePixelRatio || 1, 2),
-        w = n * ALIGN_CELL;
+// The letters, with the columns that differ marked. Returns how many differ.
+function drawAlignLetters(picked, from, n, w, h, dots) {
+    const c = $('plotAlignCanvas'),
+        // Firefox draws up to 32,767 pixels a side, and Safari on a phone 16.7 million in all.
+        d = Math.min(globalThis.devicePixelRatio || 1, 2, 32000 / w, Math.sqrt(16e6 / (w * h)));
     c.style.width = w + 'px';
     c.style.height = h + 'px';
-    c.width = w * d;
-    c.height = h * d;
+    c.width = Math.floor(w * d);
+    c.height = Math.floor(h * d);
     const g = c.getContext('2d');
     g.scale(d, d);
     rect(g, P.bg, 0, 0, w, h);
     g.font = '12px Menlo, Consolas, monospace';
     g.textAlign = 'center';
     let differ = 0;
-    const dots = $('plotAlignDiff').checked;
     for (let k = 0; k < n; k++) {
         const i = from + k,
             letters = picked.map(j => rows[j].seq[i] ?? '-'),
@@ -110,19 +107,36 @@ function drawPlotAlign() {
             g.fillText(dot ? '·' : x, k * ALIGN_CELL + ALIGN_CELL / 2, r * ALIGN_ROW + 15)
         })
     }
+    return differ
+}
+
+let alignDrawn = null; // what the canvas shows, so that a step of the music moves the mark and draws no letters
+function drawPlotAlign() {
+    if (!plotsShown() || !rows.length || alignShut()) return;
+    const all = [...new Set(plotAlignRows())].filter(j => j < rows.length),
+        picked = all.slice(0, ALIGN_ROWS),
+        from = A, to = Math.min(B, A + ALIGN_COLS - 1),
+        n = to - from + 1,
+        h = picked.length * ALIGN_ROW + 6,
+        c = $('plotAlignCanvas'),
+        w = n * ALIGN_CELL,
+        dots = $('plotAlignDiff').checked,
+        key = [picked, from, to, dots, P.bg, P.text, P.label, P.amber ?? amber, globalThis.devicePixelRatio].join('|');
+    if (alignDrawn?.cols !== cols || alignDrawn.key !== key) alignDrawn = { cols, key, differ: drawAlignLetters(picked, from, n, w, h, dots) };
+    const { differ } = alignDrawn;
     // What is heard now: the column under the play mark, and the rows that sound, so the ear can follow the letters.
     const sounding = new Set(heardRows()),
-        at = pos - from;
-    if (at >= 0 && at < n) {
-        g.globalAlpha = .28;
-        rect(g, P.cursor ?? P.text, at * ALIGN_CELL, 0, ALIGN_CELL, h);
-        g.globalAlpha = 1;
-        rect(g, P.cursor ?? P.text, at * ALIGN_CELL, 0, 1.5, h);
-        // The column being heard stays in sight.
+        at = pos - from,
+        mark = $('plotAlignNow');
+    mark.hidden = !(at >= 0 && at < n);
+    if (!mark.hidden) {
         const box = c.parentElement, x = at * ALIGN_CELL;
+        mark.style.left = x + 'px';
+        mark.style.width = ALIGN_CELL + 'px';
+        mark.style.height = h + 'px';
+        // The column being heard stays in sight.
         if (playing && (x < box.scrollLeft + 40 || x > box.scrollLeft + box.clientWidth - 60)) box.scrollLeft = Math.max(0, x - box.clientWidth / 3)
     }
-    g.textAlign = 'left';
     $('plotAlignNames').replaceChildren(...picked.map(j => Object.assign(document.createElement('div'), {
         textContent: (sounding.has(j) ? '♪ ' : '') + (j + 1) + ' · ' + rows[j].name,
         className: sounding.has(j) ? 'sounding' : 'silent'
@@ -136,5 +150,8 @@ function drawPlotAlign() {
 const drawPlotsBeforeAlign = drawPlots;
 drawPlots = function() {
     drawPlotsBeforeAlign();
-    drawPlotAlign()
+    drawPlotAlign();
+    // The text and the rows below may have left the plot more or less room than it was drawn for.
+    const box = $('plotCanvas').parentElement.clientHeight;
+    if (plotsShown() && box && box !== $('plotCanvas').clientHeight) drawPlotsBeforeAlign()
 };

@@ -12,6 +12,8 @@ function highlight(){
  const re=new RegExp('('+tokens.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','gi');
  for(let n of nodes){let a=n.nodeValue.split(re);if(a.length>1)n.replaceWith(...a.map((s,i)=>{if(!(i%2))return document.createTextNode(s);let m=document.createElement('mark');m.textContent=s;return m}))}
 }
+// Some topics belong to a section of each view, such as the two for exports. The one that this view has goes first.
+function placeOf(i){let t=docs[i].tab;return t<0||VIEW_TABS[view].includes(t)?t:heads.find(([at,topic])=>topic===i&&VIEW_TABS[view].includes(at))?.[0]??t}
 function select(i,show=true){
  current=i;
  if(show)dialog.classList.remove('showList');
@@ -22,7 +24,7 @@ function select(i,show=true){
  if(i<0){article.innerHTML='<h2>No matches</h2><p>Try a shorter phrase such as “gaps”, “reggae” or “FFT”.</p>';$('manualPlace').textContent='';return}
  let t=docs[i];$('manualPlace').textContent=(k+1)+' of '+filtered.length;
  article.innerHTML='<div class="sub">'+t.group+' &nbsp; / &nbsp; '+pad(i)+'</div><h2>'+t.title+'</h2>'+t.html;
- $('manualGo').textContent='Open '+t.destination;
+ let at=placeOf(i);$('manualGo').textContent='Open '+(at>=0&&at!==t.tab?pages[at]:t.destination);
  article.querySelectorAll('pre').forEach(el=>{
  let btn=document.createElement('button');btn.textContent='Copy example';el.after(btn);
  btn.onclick=async()=>{try{await navigator.clipboard.writeText(el.textContent);btn.textContent='Copied'}catch{let r=document.createRange();r.selectNodeContents(el);let s=window.getSelection();s.removeAllRanges();s.addRange(r);btn.textContent='Selected · use Copy'}}
@@ -52,15 +54,18 @@ $('manualPrev').onclick=()=>select(filtered[filtered.indexOf(current)-1]);
 $('manualNext').onclick=()=>select(filtered[filtered.indexOf(current)+1]);
 $('manualMenu').onclick=()=>dialog.classList.toggle('showList');
 $('manualGo').onclick=()=>{
- let d=docs[current],
-  // Some topics belong to a section of each view, such as the two for exports. The one that this view has goes first.
-  at=d.tab<0||VIEW_TABS[view].includes(d.tab)?d.tab:heads.find(([i,topic])=>topic===current&&VIEW_TABS[view].includes(i))?.[0]??d.tab;
+ let d=docs[current],at=placeOf(current);
  dialog.close();
  if(at>=0)tab(at,true);
  if(['library','importer','lookup'].includes(d.target))openSource(d.target);
  if(['notes','piano'].includes(d.target)&&view!=='music')setView('music');
  if(d.target==='notes')showStage('score');
  if(d.target==='piano')showPiano(true);
+ // The palettes and the maps are in Bioscientist, and Statistician has no letters.
+ if(d.destination==='alignment'){
+  if(d.target==='lookBox'||view==='stats')setView('science');
+  if(view==='science')showStage(d.selector==='#showMaps'?'maps':'rows')
+ }
  let el=at===d.tab?document.querySelector(d.selector):partOf(at);
  for(let up=el;up;up=up.parentElement)if(up.tagName==='DETAILS')up.open=true;
  if(el)el.scrollIntoView({block:at<0?'nearest':'start'})

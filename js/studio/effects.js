@@ -144,7 +144,12 @@ function effects(c, from, waving = []) {
 // How long the sound rings on after the last note, in seconds.
 function soundTail() {
     const repeats = num('fxRepeats') / 100;
-    return 2 + (num('fxReverb') || sends('reverb') ? ROOMS[val('fxRoom')] : 0) + (num('fxEcho') || sends('echo') ? echoSeconds() * Math.min(12, 1 + (repeats ? Math.log(.01) / Math.log(repeats) : 0)) : 0)
+    // The last notes may be longer than what is left of the range.
+    let end = plan.length * timing().dt,
+        over = 0;
+    for (const { a } of plan)
+        for (const e of a) over = Math.max(over, e.at + e.l - end);
+    return 2 + over + (num('fxReverb') || sends('reverb') ? ROOMS[val('fxRoom')] : 0) + (num('fxEcho') || sends('echo') ? echoSeconds() * Math.min(12, 1 + (repeats ? Math.log(.01) / Math.log(repeats) : 0)) : 0)
 }
 
 // Fades a performance that lasts `duration` seconds. At second `from` the clock says `at`. `begins` is false in a later

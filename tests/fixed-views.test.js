@@ -183,24 +183,27 @@ test('an older session gives each view the settings it can show, and none it can
         both(first);
         first.run(`setView('${front}')`);
         const x = older(first.run('projectState()'));
-        Object.assign(x.settings, { consLoud: 'Conservation', bright: 'Residue size', step: 'Quarter note', seed: '77', sustain: '20' });
+        // The musician has these two in Which notes sound and in the Note map now, and only the scientist has the third.
+        Object.assign(x.settings, { consLoud: 'Conservation', bright: 'Residue size', markAt: 'Both', step: 'Quarter note', seed: '77', sustain: '20' });
         const page = studio();
         assert.equal(page.run(`openSession(${JSON.stringify(JSON.stringify(x))})`), true);
         page.run("setView('music')");
-        assert.deepEqual(page.run("[val('consLoud'), val('bright'), val('step'), num('seed'), num('sustain'), num('swing'), val('mode')]"), ['Nothing', 'Nothing', 'Quarter note', 77, 20, 40, 'Arranged'], front);
+        assert.deepEqual(page.run("[val('consLoud'), val('bright'), val('step'), num('seed'), num('sustain'), num('swing'), val('mode')]"), ['Conservation', 'Residue size', 'Quarter note', 77, 20, 40, 'Arranged'], front);
         page.run("setView('science')");
-        assert.deepEqual(page.run("[val('consLoud'), val('bright'), num('swing'), val('mode')]"), ['Conservation', 'Residue size', 0, 'Direct'], front)
+        assert.deepEqual(page.run("[val('markAt'), num('swing'), val('mode')]"), ['Both', 0, 'Direct'], front);
+        page.run("setView('music')");
+        assert.equal(page.$('markAt').value, 'Nothing', front)
     }
 });
 
 test('an older link does the same', () => {
     const page = studio('?lib=0'),
         state = page.run('shrink(collectState())');
-    Object.assign(state.c, { consLoud: 'Conservation', site: 'Variable', swing: 30 });
+    Object.assign(state.c, { consLoud: 'Conservation', site: 'Variable', markAt: 'Both', swing: 30 });
     page.run(`applyState(${JSON.stringify(state)})`);
-    assert.deepEqual(page.run("[view, val('consLoud'), val('site'), num('swing')]"), ['music', 'Nothing', 'All', 30]);
+    assert.deepEqual(page.run("[view, val('consLoud'), val('site'), val('markAt'), num('swing')]"), ['music', 'Conservation', 'Variable', 'Nothing', 30]);
     page.run("setView('science')");
-    assert.deepEqual(page.run("[val('consLoud'), val('site'), num('swing')]"), ['Conservation', 'Variable', 0])
+    assert.deepEqual(page.run("[val('consLoud'), val('site'), val('markAt'), num('swing')]"), ['Nothing', 'All', 'Both', 0])
 });
 
 test('Open Export in Help shows the exports of the view you are in', () => {
@@ -322,4 +325,140 @@ test('no field of the Note map leaves an empty place where its menu belongs to t
         run("setView('" + view + "'); 1");
         assert.deepEqual(empty(view), [], view)
     }
+});
+
+test('work saved, undone or refreshed in Data keeps the tab and the sound of the musician', () => {
+    const first = studio('?lib=0');
+    choose(first, 'I · Hydrophobicity');
+    first.run("$('site').value = 'Conserved'; $('rare').value = 5; $('bright').value = 'Residue size'; refresh(); setView('data'); remember(); 1");
+    const seen = page => page.run("[view, val('mode'), val('site'), num('rare'), val('bright'), sounds.science?.mode ?? 'Direct', (setView('science'), val('mode'))]"),
+        right = ['data', 'I · Hydrophobicity', 'Conserved', 5, 'Residue size', 'Direct', 'Direct'],
+        session = first.run('projectState()'),
+        file = studio();
+    file.run(`setView('science'); openProject(${JSON.stringify(session)}); 1`);
+    assert.deepEqual(seen(file), right, 'session');
+    // A file from when the sound in front was named by its tab.
+    const older = studio();
+    older.run(`openProject(${JSON.stringify({ ...session, sounds: { music: null, science: null, data: session.sounds.music } })}); 1`);
+    assert.deepEqual(seen(older), right, 'older session');
+    first.fire('pagehide');
+    assert.deepEqual(seen(openStudio({ sessionStorage: first.sessionStorage, navigation: 'reload' })), right, 'refresh');
+    first.run("$('tempo').value = 150; refresh(); $('undo').click(); 1");
+    assert.deepEqual(seen(first), right, 'Undo')
+});
+
+test('a link from Musician keeps what is set in Which notes sound and in the Note map', () => {
+    const page = studio('?lib=0');
+    choose(page, 'Direct');
+    page.run("$('site').value = 'Variable'; $('consLoud').value = 'Conservation'; $('bright').value = 'Residue size'; $('charge').value = 'Louder'; $('rare').value = 1; refresh(); 1");
+    const other = studio();
+    other.run(`applyState(SS.decodeSettings(${JSON.stringify(page.run('shareLink()').split('#s=')[1])}))`);
+    assert.deepEqual(other.run('heard()'), page.run('heard()'));
+    assert.deepEqual(other.run("(setView('science'), ['site', 'consLoud', 'bright', 'charge', 'rare'].map(val))"), ['All', 'Nothing', 'Nothing', 'Same as others', '0'])
+});
+
+test('the arrangement comes back after a property mapping, whichever way the mapping ends', () => {
+    const kept = page => page.run("[val('mode'), num('swing'), num('human'), num('breath'), num('fxEcho')]"),
+        start = () => {
+            const page = studio('?lib=0');
+            page.run("$('swing').value = 30; $('human').value = 11; refresh(); 1");
+            return page
+        };
+    for (const mode of ['Arranged', 'Direct']) {
+        const page = start();
+        choose(page, mode);
+        const before = kept(page);
+        for (const x of ['I · Hydrophobicity', 'II · Four groups', mode]) choose(page, x);
+        assert.deepEqual(kept(page), before, mode)
+    }
+    const loaded = start();
+    choose(loaded, 'I · Hydrophobicity');
+    loaded.run("$('type').value = 'DNA'; load('>a\\nACGTACGT\\n>b\\nACGAACGT', 'DNA'); 1");
+    assert.deepEqual(kept(loaded), ['Direct', 30, 11, 1, 16]);
+    // A mapping that DNA cannot play leaves Direct as it was too.
+    choose(loaded, 'IV · Alignment entropy');
+    choose(loaded, 'I · Hydrophobicity');
+    assert.deepEqual(kept(loaded), ['Direct', 30, 11, 1, 16])
+});
+
+test('stops of the old alignment do not come back when a mapping ends', () => {
+    const page = studio('?lib=0');
+    page.run("$('stops').value = '2-9'; refresh(); 1");
+    choose(page, 'I · Hydrophobicity');
+    page.run("setView('science'); $('type').value = 'Protein'; load('>a\\nMKVLAGWW\\n>b\\nMKVLAGWY', 'New'); setView('music'); 1");
+    choose(page, 'Arranged');
+    assert.equal(page.$('stops').value, '')
+});
+
+test('a mapping that DNA cannot play is not remembered as the mode of the musician', () => {
+    const shared = studio();
+    shared.run("$('type').value = 'Protein'; load('>a\\nMKVLAGWW', 'Mine'); 1");
+    choose(shared, 'I · Hydrophobicity');
+    const page = studio();
+    page.run("$('type').value = 'DNA'; load('>a\\nACGTACGT', 'DNA'); 1");
+    page.run(`applyState(SS.decodeSettings(${JSON.stringify(shared.run('shareLink()').split('#s=')[1])}))`);
+    assert.deepEqual(page.run("[val('mode'), musicMode]"), ['Direct', 'Direct'])
+});
+
+test('a link carries the mode of the tab that is not in front, and sharing it again changes nothing', () => {
+    const page = studio('?lib=0'),
+        opened = from => {
+            const next = studio();
+            next.run(`applyState(SS.decodeSettings(${JSON.stringify(from.run('shareLink()').split('#s=')[1])}))`);
+            return next
+        };
+    // The scientist was never there, and is still in Direct after two links.
+    assert.equal(opened(opened(page)).run("(setView('science'), val('mode'))"), 'Direct');
+    choose(page, 'I · Hydrophobicity');
+    page.run("setView('science')");
+    assert.equal(opened(page).run("(setView('music'), val('mode'))"), 'I · Hydrophobicity')
+});
+
+test('the button in Help names the section it opens, and Open alignment leads to letters or maps', () => {
+    const go = (view, topic) => {
+        const { run } = studio('?lib=0');
+        run(`(setView('${view}'), $('helpLaunch').onclick(), $('manualNav').onclick({ target: [...$('manualNav').querySelectorAll('button')].find(b => +b.dataset.id === ${topic}) }), 1)`);
+        return [run("$('manualGo').textContent"), run("($('manualGo').onclick(), [view, page, document.body.dataset.show])")]
+    };
+    const [says, [, page]] = go('science', 33);
+    assert.equal(says, 'Open ' + studio().run(`pages[${page}]`));
+    const shows = (view, topic) => go(view, topic)[1].filter((_, i) => i !== 1);
+    assert.deepEqual(shows('music', 25), ['science', 'rows']);
+    assert.deepEqual(shows('stats', 39), ['science', 'maps']);
+    assert.deepEqual(shows('music', 26), ['music', 'score'])
+});
+
+test('what a mapping put aside goes along with Undo, a refresh, a session and a comparison in another tab', () => {
+    const kept = page => page.run("[view, val('mode'), num('swing'), num('human'), num('breath'), num('fxEcho')]"),
+        right = ['music', 'Arranged', 30, 11, 1, 16],
+        start = () => {
+            const page = studio('?lib=0');
+            page.run("$('swing').value = 30; $('human').value = 11; refresh(); 1");
+            assert.deepEqual(kept(page), right);
+            choose(page, 'I · Hydrophobicity');
+            page.run('remember(); 1');
+            return page
+        },
+        back = page => (page.run("setView('music'); 1"), choose(page, 'Arranged'), kept(page));
+    const undone = start();
+    undone.run("$('tempo').value = 150; refresh(); $('undo').click(); 1");
+    assert.deepEqual(back(undone), right, 'Undo');
+    const first = start(),
+        session = first.run('projectState()');
+    first.fire('pagehide');
+    assert.deepEqual(back(openStudio({ sessionStorage: first.sessionStorage, navigation: 'reload' })), right, 'refresh');
+    const file = studio();
+    file.run(`openProject(${JSON.stringify(session)}); 1`);
+    assert.deepEqual(back(file), right, 'session');
+    const other = start();
+    other.run("setView('science'); ACTIONS.compareRows(); 1");
+    assert.deepEqual(back(other), right, 'comparison');
+    // DNA that is loaded in another tab ends the mapping as soon as Musician is back in front.
+    const dna = start();
+    dna.run("setView('science'); $('type').value = 'DNA'; load('>a\\nACGTACGT\\n>b\\nACGAACGT', 'DNA'); setView('music'); 1");
+    assert.deepEqual(kept(dna), ['music', 'Direct', 30, 11, 1, 16]);
+    // The settings of a link are a new start.
+    const linked = start();
+    linked.run(`applyState(SS.decodeSettings(${JSON.stringify(studio('?lib=1').run('shareLink()').split('#s=')[1])})); setView('science'); setView('music'); 1`);
+    assert.equal(linked.run('JSON.stringify(arrangedSound)'), '{}')
 });

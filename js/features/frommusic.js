@@ -10,7 +10,7 @@ function tuneFasta() {
 }
 function showTune() {
     $('tuneTake').disabled = !take.length;
-    $('tuneLoad').disabled = !tuneLetters
+    $('tuneLoad').disabled = $('tuneCopy').disabled = !tuneLetters
 }
 function writeTune() {
     tuneLetters = SS.lettersFromNotes(tuneRead, map).slice(0, 20000);
@@ -23,14 +23,23 @@ $('tuneMake').onclick = () => {
     writeTune()
 };
 $('tuneTake').onclick = () => {
-    $('tuneNotes').value = take.map(n => pitch(n.p)).join(' ');
+    $('tuneNotes').value = [...take].sort((a, b) => a.at - b.at).map(n => pitch(n.p)).join(' ');
     $('tuneMake').click()
 };
 $('tuneLoad').onclick = () => {
     if (!tuneLetters) return;
     // Leaving the tour first writes the tune with the visitor's own note map.
     if (touring) leaveHere();
-    if (tuneLetters) load(tuneFasta(), tuneName);
+    // The alignment, or its note map, may have changed since the tune was written.
+    writeTune();
+    if (tuneLetters) {
+        const notes = map;
+        $('type').value = kind;
+        load(tuneFasta(), tuneName);
+        // The tune is read from these notes, so they stay.
+        map = { ...map, ...notes };
+        renderMap()
+    }
     refresh()
 };
 $('tuneCopy').onclick = () => tuneLetters && SS.download('melody-sequence.fasta', tuneFasta());

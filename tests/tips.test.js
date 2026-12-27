@@ -224,3 +224,14 @@ test('a pointer resting on a picture raises nothing, so the notes and letters st
     }
 });
 
+test('an icon of the closed panel says which section it opens', () => {
+    const page = openStudio({ url: '?view=stats' }), { tell, later } = hovering(page);
+    page.$('foldPanel').click();
+    const names = page.run("[...document.querySelectorAll('.railIcon')].map(b => b.getAttribute('aria-label'))");
+    assert.ok(names.length > 2);
+    names.forEach((name, i) => {
+        tell('pointerover', `document.querySelectorAll('.railIcon')[${i}]`);
+        later();
+        assert.ok(page.$('tip').textContent.startsWith(name + '.'), page.$('tip').textContent)
+    })
+});

@@ -586,6 +586,38 @@ test('after a jump, a pause or a change every new note sounds for its length on 
         }
 });
 
+test('a note that is struck again while it sounds is not cut by the end of the one before', async () => {
+    const page = open(), { run } = page, synth = instrument(page);
+    run("$('type').value = 'DNA'; load('>a\\nAACCGGTTAAACAAAA', 'x'); $('mode').value = 'Direct'; $('tempo').value = 120; $('sustain').value = 155; refresh(); play(); 1");
+    await page.settle();
+    await synth.until(6000);
+    const voices = synth.voices(), wanted = run('wanted').filter(({ e }) => e.src === 'Row 1');
+    assert.ok(wanted.length >= 16);
+    for (const [k, { e, when }] of wanted.entries()) {
+        const again = wanted[k + 1]?.e.p === e.p ? wanted[k + 1].when : Infinity,
+            voice = voices.find(v => v.key.endsWith(' ' + e.p) && Math.abs(v.start - when) < 1);
+        assert.ok(voice && voice.end > Math.min(when + e.l * 1000, again) - 6, 'note ' + (k + 1) + ' lasts')
+    }
+    assert.equal(run('sent').filter(m => m.b[0] >> 4 === 8).length, wanted.length, 'one end for each note')
+});
+
+test('notes of one pitch that are sent in another order than they sound keep their own lengths', async () => {
+    // [begins, lasts] in ms, as they are sent, and what sounds.
+    for (const [notes, heard] of [
+        [[[300, 200], [100, 50]], [[100, 150], [300, 500]]],
+        [[[300, 200], [100, 250]], [[100, 299], [300, 500]]],
+        [[[300, 200], [100, 700]], [[100, 299], [300, 800]]],
+        [[[100, 50], [300, 200]], [[100, 150], [300, 500]]]
+    ]) {
+        const page = open(), { run } = page, synth = instrument(page);
+        run('ctx = new AudioContext(); 1');
+        for (const [at, l] of notes) run(`sendMidi({ sound: 'Piano', p: 60, v: .5, l: ${l / 1000} }, ctx.currentTime + ${at / 1000}); 1`);
+        await synth.until(1200);
+        assert.deepEqual(synth.voices().map(v => [Math.round(v.start), Math.round(v.end)]), heard);
+        assert.equal(run('sent').filter(m => m.b[0] >> 4 === 8).length, 2)
+    }
+});
+
 test('a key that is held or pressed at Stop sounds until it is up, also when its note was on its way', async () => {
     for (const pressed of ['before', 'after']) {
         const page = open(), { run } = page, synth = instrument(page);

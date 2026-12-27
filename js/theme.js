@@ -28,7 +28,7 @@
         apply(choice)
     }
     apply(choice ?? 'light');
-    // A menu of themes where a page has one, and the old button, which goes between light and dark.
+    // A menu of themes where a page has one.
     const fill = () => {
         for (const pick of document.querySelectorAll?.('[data-theme-pick]') ?? []) {
             if (!pick.options.length) for (const [id, [name]] of Object.entries(THEMES)) pick.append(new Option(name, id));
@@ -36,10 +36,15 @@
             pick.onchange = () => keep(pick.value)
         }
     };
+    // Another tab, or a page visited since, may have changed the pick.
+    const again = () => {
+        try {
+            choice = localStorage.getItem(KEY)
+        } catch {}
+        if ((choice ?? 'light') !== root.dataset.theme) apply(choice ?? 'light')
+    };
+    globalThis.addEventListener?.('pageshow', e => e.persisted && again());
+    globalThis.addEventListener?.('storage', e => e.key === KEY && again());
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fill);
-    else fill();
-    document.addEventListener('click', e => {
-        if (!e.target.closest('[data-theme-toggle]')) return;
-        keep(root.dataset.tone === 'dark' ? 'light' : 'dark')
-    })
+    else fill()
 })();

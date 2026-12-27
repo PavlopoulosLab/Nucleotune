@@ -159,6 +159,39 @@ test('a share just below all is not called 100%, nor one just above none 0%', ()
 
 test('sequences that agree only where both have a letter are not called identical', () => {
     const text = seqs => SS.summary(make(seqs), { share: 1, min: 3 }).join(' ');
-    assert.match(text('>ref\nACDEFGHIKL\n>other\nACD-------'), /Where both have a letter, every sequence is identical to the reference, ref\./);
+    assert.match(text('>ref\nACDEFGHIKL\n>other\nACD-------'), /Where both have a known letter, every sequence is identical to the reference, ref\./);
     assert.match(text('>ref\nACDEF-GHIK\n>other\nACDEF-GHIK'), /\. Every sequence is identical to the reference, ref\./)
+});
+
+test('uncertain letters are neither agreement nor difference', () => {
+    const al = make('>a\nBBMK\n>b\nBBMK');
+    assert.match(SS.describe(al, 0, true), /No known residue, so no conservation/);
+    assert.equal(al.columns.filter(c => c.conserved).length, 2);
+    const dna = SS.setReference(Object.assign(SS.readAlignment('>a\nNRAC\n>b\nRNAC', 'DNA'), { title: 'Test' }), 0, 1);
+    assert.deepEqual(SS.places(dna, 'difference'), []);
+    // Two unfinished sequences are not alike because both hold N.
+    const [a, b] = ['ACGT', 'CATG'].map(s => s + 'N'.repeat(12));
+    assert.deepEqual(SS.comparePair(a, b, 'DNA'), { compared: 4, identical: 0, identity: 0, diff: [0, 1, 2, 3] });
+    assert.equal(SS.comparePair(a, b).identity, .75);
+    assert.deepEqual(['A', 'N', 'R', '-', '*'].map(x => SS.isKnown(x, 'DNA')), [true, false, false, false, false]);
+    assert.deepEqual(['A', 'N', 'X', 'B', '*'].map(x => SS.isKnown(x, 'Protein')), [true, true, false, false, false])
+});
+
+test('a stop is called a stop, and is not counted among the gaps', () => {
+    const al = make('>a\nM-V*\n>b\nMKV*');
+    assert.equal(SS.describe(al, 3, true), 'Column 4. stop, stop. Stop in the reference. Conservation 0%.');
+    assert.equal(SS.spell('M-*'), 'M gap stop');
+    assert.deepEqual(SS.places(al, 'gap'), [{ from: 1, to: 1 }]);
+    assert.ok(SS.summary(al, { share: 1, min: 2 }).includes('Gaps in 1 column.'));
+    assert.match(SS.finding(al, { from: 0, to: 3, what: 'Range' }).evidence, /Gaps in 1 column\./);
+    assert.match(SS.finding(al, { from: 3, to: 3, what: 'Column' }).evidence, /stop, stop.*No gaps/);
+    const many = make(Array.from('AAAAA*-', (x, i) => '>s' + i + '\nM' + x).join('\n'));
+    assert.equal(SS.describe(many, 1), 'Column 2. A in 5 of 7, 1 stop, 1 gap.')
+});
+
+test('one sequence alone is not called conserved', () => {
+    const al = make('>only\nMKVLA');
+    assert.equal(SS.describe(al, 0, true), 'Column 1. M, methionine. Reference position 1.');
+    assert.equal(SS.finding(al, { from: 0, to: 4, what: 'Range' }).evidence, 'No gaps.');
+    assert.equal(SS.finding(al, { from: 0, to: 0, what: 'Column' }).evidence, 'M. No gaps.')
 });

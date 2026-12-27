@@ -19,7 +19,7 @@ const changeKey = () => [num('changeRow'), val('changeBy'), kind, A, B, rows[num
 function changeValues() {
     const seq = rows[num('changeRow')].seq,
         by = val('changeBy'),
-        measure = by === CHANGE_BY.water ? SS.hydropathy : by === CHANGE_BY.gc ? x => 'GC'.includes(x) ? 1 : 'ATU'.includes(x) ? 0 : undefined : by === CHANGE_BY.share ? (x, i) => cols[i].share : x => x,
+        measure = by === CHANGE_BY.water ? SS.hydropathy : by === CHANGE_BY.gc ? x => 'GC'.includes(x) ? 1 : 'ATU'.includes(x) ? 0 : undefined : by === CHANGE_BY.share ? (x, i) => SS.agreeing(cols[i], rows.length, kind) : x => x,
         columns = [],
         values = [];
     for (let i = A; i <= B; i++) {
@@ -86,7 +86,7 @@ async function findBorders() {
     borders.sort((a, b) => a.at - b.at);
     const cuts = [0, ...borders.map(b => b.at), values.length];
     showTracts(cuts.slice(1).map((to, k) => ({ from: columns[cuts[k]], to: columns[to - 1], row: num('changeRow'), size: to - cuts[k], p: borders[k]?.p, ...tractOf(values, cuts[k], to) })));
-    $('changeNote').textContent = borders.length ? borders.length + (borders.length === 1 ? ' border' : ' borders') + ' in ' + values.length.toLocaleString('en') + ' letters. Lines in the overview above the alignment show where.' : 'No border found. The ' + values.length.toLocaleString('en') + ' letters look like one part.'
+    $('changeNote').textContent = borders.length ? borders.length + (borders.length === 1 ? ' border' : ' borders') + ' in ' + values.length.toLocaleString('en') + ' letters. Lines in the overview, over the alignment in the Bioscientist tab, show where.' : 'No border found. The ' + values.length.toLocaleString('en') + ' letters look like one part.'
 }
 function showTracts(list) {
     parts = list.length > 1 ? list : [];
@@ -134,7 +134,7 @@ $('changeCsv').onclick = () => {
 const drawBeforeParts = draw;
 draw = function() {
     drawBeforeParts();
-    if (!parts.length || !bioView()) return;
+    if (!parts.length || !bioView() || partsFor !== changeKey()) return;
     const g = $('overview').getContext('2d'),
         w = $('overview').clientWidth || 800;
     for (const p of parts.slice(1)) {
@@ -151,11 +151,11 @@ const LEAST_ROWS = 4,
     SPLIT_SHOWN = 60,
     SPLIT_HEARD = 24,
     splitKey = () => [kind, A, B, rows.length, [...firstGroup].sort((a, b) => a - b), rows.map(r => r.seq).join()].join('|'),
-    groupsReady = () => rows.length >= LEAST_ROWS && firstGroup.size > 0 && firstGroup.size < rows.length;
+    groupsReady = () => contrastRows === rows && rows.length >= LEAST_ROWS && firstGroup.size > 0 && firstGroup.size < rows.length;
 
 function fillSplit() {
     const enough = rows.length >= LEAST_ROWS;
-    $('splitFew').textContent = enough ? '' : 'This needs four rows or more. Try Sixteen globins, under Sequences in Examples.';
+    $('splitFew').textContent = enough ? '' : 'This needs four rows or more. Try Sixteen globins, in the Data tab, under Import, Examples.';
     $('splitWorks').hidden = !enough;
     if (!enough) return firstGroup = new Set;
     rowTree();
@@ -205,7 +205,7 @@ async function compareGroups() {
     $('splitGo').disabled = true;
     try {
         if (!await inPieces(to - from + 1, k => {
-                const c = SS.splitColumn(seqs, inFirst, from + k);
+                const c = SS.splitColumn(seqs, inFirst, from + k, kind);
                 if (c) tested.push({ i: from + k, ...c, p: SS.exactSplit(c.a, c.b) })
             }, share => $('splitNote').textContent = 'Comparing the columns, ' + Math.round(100 * share) + '%', () => run === splitRuns && splitKey() === key)) return
     } finally {

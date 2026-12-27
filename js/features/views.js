@@ -36,8 +36,7 @@ const PLAIN = {
     fadeOut: 0,
     ...PLAIN_PULSE
 };
-// Settings that shape the sound and that only one of the two views shows, with the values that change nothing.
-// The other view always has these values, because nothing there could take a change back.
+// Settings of what each letter plays, with the values that change nothing.
 const SCIENCE_REST = {
         rare: 0,
         common: 100,
@@ -55,15 +54,17 @@ const SCIENCE_REST = {
         effectRough: 'Nothing',
         foldRhythm: 'Nothing'
     },
+    // Those that no section of the musician shows, so there they always rest: nothing could take a change back.
+    SCIENCE_ONLY = ['shapeLoud', 'shapeRough', 'shapePitch', 'markAt', 'domainLoud', 'effectRough', 'foldRhythm'],
     // The band of the musician. A style sets the first five.
     BAND_IDS = ['beat', 'prog', 'form', 'density', 'phrase', 'seed', 'custom', 'lo', 'hi'],
     BAND_START = Object.fromEntries(BAND_IDS.map(id => [id, val(id)])),
     // All that each view has for itself. The sequences, the rows heard, the range, the tempo, the note map with its key,
-    // the instruments and the mixer are the same in both.
+    // the instruments and the mixer are the same in all.
     OWN_IDS = ['mode', 'style', ...new Set([...Object.keys(PLAIN), ...Object.keys(SCIENCE_REST), ...BAND_IDS])],
-    MUSIC_IDS = OWN_IDS.filter(id => !(id in SCIENCE_REST)),
+    MUSIC_IDS = OWN_IDS.filter(id => !SCIENCE_ONLY.includes(id)),
     only = (ids, values) => Object.fromEntries(ids.filter(id => values?.[id] != null).map(id => [id, values[id]]));
-// Each view keeps its own style, listening mode, timing and effects. Both start arranged.
+// Each view keeps its own style, listening mode, timing and effects. Bioscientist and Statistician start in Direct.
 // null, or a value left out, means what `usualSound` says.
 let sounds = { music: null, science: null },
     musicMode = 'Arranged';
@@ -103,8 +104,8 @@ function enterSound(name) {
 }
 // Files and links from before the musician view had values of its own may bring some that it cannot show.
 function clearHidden() {
-    if (soundOf(view) !== 'music' || !Object.entries(SCIENCE_REST).some(([id, rest]) => val(id) !== String(rest))) return;
-    putSound(SCIENCE_REST);
+    if (soundOf(view) !== 'music' || !SCIENCE_ONLY.some(id => val(id) !== String(SCIENCE_REST[id]))) return;
+    putSound(only(SCIENCE_ONLY, SCIENCE_REST));
     refresh()
 }
 
@@ -119,7 +120,10 @@ function setView(name, showPanel = true) {
     for (const b of document.querySelectorAll('[data-view-button]')) b.setAttribute('aria-pressed', String(b.dataset.viewButton === name));
     if (!showPanel) showParts();
     if (showPanel) tab(VIEW_TABS[name].includes(page) ? page : lastPanel[name] ?? VIEW_TABS[name][0]);
-    if (cols.length) changed ? refresh() : draw()
+    if (!cols.length) return;
+    if (!changed) return draw();
+    refresh();
+    endMapping()
 }
 
 // Opening a section of another tab brings that tab to the front first.
@@ -152,11 +156,14 @@ document.addEventListener('themechange', () => {
 const arrange = preset;
 preset = function(i) {
     arrange(i);
-    arrangedSound = null;
+    delete arrangedSound[soundOf(view)];
     if (soundOf(view) === 'music') return void (musicMode = val('mode'));
     // The band of a new example waits in Musician. A comparison is no band, and leaves the music alone.
     // The scientist and the statistician go on hearing the data itself.
-    if (picking) sounds.music = { ...sounds.music, ...only(MUSIC_IDS, presetValues(i)), style: styles[i][0], mode: 'Arranged' };
+    if (picking) {
+        sounds.music = { ...sounds.music, ...only(MUSIC_IDS, presetValues(i)), style: styles[i][0], mode: 'Arranged' };
+        delete arrangedSound.music
+    }
     putSound(usualSound('Direct', i));
     refresh()
 };
@@ -172,35 +179,68 @@ pick = function(i) {
 };
 
 // In Science, leaving Arranged also drops its rests, swing and timing variation, so that the data is heard as it is.
-// Coming back to Arranged brings them back.
-let arrangedSound = null,
+// Coming back to Arranged brings them back. What each sound had is kept under its name, and goes along with the work, so
+// that Undo, a refresh and a session file keep it too.
+let arrangedSound = {},
     modeBefore = 'Arranged';
+const keepSound = () => arrangedSound[soundOf(view)] ??= takeSound(Object.keys(PLAIN)),
+    bringBackSound = mode => {
+        const name = soundOf(view),
+            sound = arrangedSound[name] ?? (mode === 'Arranged' ? { ...only(Object.keys(PLAIN), presetValues($('style').selectedIndex)), bypass: true } : {});
+        delete arrangedSound[name];
+        putSound({ ...sound, mode })
+    };
+// A property mapping drops them in either tab, and in Musician the other modes have them too.
+const chooseMapping = chooseBio;
+chooseBio = function(id) {
+    if ((kind === 'Protein' || id === 3) && (modeBefore === 'Arranged' || soundOf(view) === 'music' && !bioModes.includes(modeBefore))) keepSound();
+    chooseMapping(id)
+};
+// New sequences, or a mapping they cannot play, end the one that was on.
+function endMapping() {
+    if (soundOf(view) !== 'music' || bioID() >= 0 || !arrangedSound.music) return;
+    bringBackSound(val('mode'));
+    refresh()
+}
 const chooseMode = $('mode').onchange;
 $('mode').onchange = () => {
     const mode = val('mode');
-    if (soundOf(view) !== 'music' && bioID() < 0 && mode !== modeBefore) {
-        if (modeBefore === 'Arranged') {
-            arrangedSound = { ...takeSound(Object.keys(PLAIN)), mode: 'Arranged' };
+    if (bioID() < 0 && mode !== modeBefore) {
+        if (soundOf(view) === 'music') {
+            if (bioModes.includes(modeBefore) || arrangedSound.music) bringBackSound(mode)
+        } else if (modeBefore === 'Arranged') {
+            keepSound();
             putSound(PLAIN)
-        } else if (mode === 'Arranged') putSound(arrangedSound ?? { ...presetValues($('style').selectedIndex), bypass: true, mode })
+        } else if (mode === 'Arranged') bringBackSound(mode)
     }
-    chooseMode()
+    chooseMode();
+    endMapping()
 };
 const loadRowsIntoView = load;
 load = function(src, title) {
     loadRowsIntoView(src, title);
-    if (soundOf(view) === 'music') sounds.science = arrangedSound = null;
+    if (soundOf(view) === 'music') {
+        sounds.science = null;
+        delete arrangedSound.science
+    }
     // Stops are columns of the alignment that was there before.
-    else if (sounds.music) sounds.music = { ...sounds.music, stops: '' }
+    else if (sounds.music) sounds.music = { ...sounds.music, stops: '' };
+    for (const sound of Object.values(arrangedSound)) sound.stops = '';
+    endMapping()
 };
 const openSharedSound = openProject;
 openProject = function(x) {
+    // Files saved in Data or Statistician once named the sound in front by its tab.
+    const named = ['data', 'stats'].includes(x?.view) && x.sounds?.[x.view],
+        had = Object.entries(only(['music', 'science'], x?.sounds?.arranged)).map(([name, sound]) => [name, only([...Object.keys(PLAIN), 'mode'], sound)]);
+    if (named) x = { ...x, sounds: { ...x.sounds, [soundOf(x.view)]: named } };
     openSharedSound(x);
+    arrangedSound = Object.fromEntries(had);
     const other = soundOf(view) === 'music' ? 'science' : 'music';
     if (!x.sounds?.[other]) sounds[other] = null;
     if (x.sounds?.[soundOf(view)]?.consLoud != null) return;
     // In older files both views shared most settings. Each goes to the view that shows it.
-    if (soundOf(view) === 'music') sounds.science = { ...only(Object.keys(SCIENCE_REST), x.settings), ...sounds.science };
+    if (soundOf(view) === 'music') sounds.science = { ...only(SCIENCE_ONLY, x.settings), ...sounds.science };
     else if (sounds.music) sounds.music = { ...only(MUSIC_IDS, x.settings), ...sounds.music };
     clearHidden()
 };
@@ -213,14 +253,14 @@ const MODE_NOTES = {
     Entropy: 'Entropy: one note per column. The more mixed the letters, the higher the pitch. The overview and the Explorer do the opposite: there, high means that the rows agree.',
     'Imported SNVs': 'Imported SNVs: only the alternate bases you mapped sound.',
     Codons: 'Codons: each codon plays its amino acid, higher when it has more affinity for water, so silent mutations sound the same. Standard genetic code. A stop codon clicks. Choose the reading frame below the listening mode.',
-    'Helix stability': 'Helix stability: each pair of neighbouring bases plays how strongly it holds the double helix together. Higher is stronger.'
+    'Helix stability': 'Helix stability: each pair of neighboring bases plays how strongly it holds the double helix together. Higher is stronger.'
 };
 $('desc').insertAdjacentHTML('afterend', '<p id="soundNote"></p>');
 const refreshSound = refresh;
 refresh = function() {
-    // A mapping from Sound from properties is the Musician's own too.
-    if (soundOf(view) === 'music') musicMode = val('mode');
     refreshSound();
+    // A mapping from Sound from properties is the Musician's own too. Read afterward, because DNA turns a protein mapping into Direct.
+    if (soundOf(view) === 'music') musicMode = val('mode');
     modeBefore = val('mode');
     const altered = Object.keys(PLAIN).filter(id => !(id in PLAIN_PULSE)).some(id => id === 'bypass' ? !$(id).checked : val(id) !== String(PLAIN[id]));
     $('soundNote').textContent = (MODE_NOTES[val('mode')] ?? explanations[bioID()]) + (altered ? ' Rest, timing, filter or echo settings are on and change what you hear.' : '')

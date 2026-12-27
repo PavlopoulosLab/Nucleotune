@@ -396,7 +396,7 @@ test('columns that tell two groups apart are found, listed and heard on two side
     // Two of the 252 ways to deal five K and five R, corrected for two columns.
     near(run('split.clear[0].corrected'), 4 / 252);
     assert.match($('splitNote').textContent, /^1 of the 2 columns that vary differs between the groups by more than chance\. In 1 of them/);
-    assert.match($('splitList').textContent, /2K 5R 50\.02/);
+    assert.match($('splitList').textContent, /2K 5R 50\.016/);
     assert.deepEqual(run('splitNotes()').map(n => n.pan), [-.8, .8]);
     // Another choice of rows makes the result stale.
     const box = run('1') && $('splitRows').querySelectorAll('input')[0];
@@ -449,4 +449,56 @@ test('a line, not a fold, shares the room between the plot and the alignment of 
     $('plotAlignGrip').ondblclick();
     assert.equal(run("$('plotAlign').classList.contains('shut')"), false);
     assert.equal(page.localStorage.getItem('ss-plot-align-h'), null, 'the usual height is not stored')
+});
+
+test('the period of a rhythm is not rounded to the steps of the spectrum', () => {
+    near(SS.strongestRhythm('ACG'.repeat(40)).period, 3, .01);
+    near(SS.strongestRhythm('MKTAYIAKQRQWLDE'.repeat(7)).period * Math.round(15 / SS.strongestRhythm('MKTAYIAKQRQWLDE'.repeat(7)).period), 15, .1);
+    // No period is shorter than two letters, or longer than those that are tried.
+    assert.equal(SS.strongestRhythm(('A'.repeat(16) + 'C'.repeat(16)).repeat(3).slice(0, 90)).period, 30);
+    assert.ok(SS.strongestRhythm('AC'.repeat(30)).period >= 2)
+});
+
+test('unknown letters do not tell two groups apart', () => {
+    const rows = ['N', 'N', 'N', 'A', 'A', 'A'];
+    assert.equal(SS.splitColumn(rows, rows.map(x => x === 'N'), 0, 'DNA'), null);
+    assert.ok(SS.splitColumn(rows, rows.map(x => x === 'N'), 0))
+});
+
+test('p values on both sides of 0.05 are not written alike', () => {
+    const { run } = studio();
+    assert.deepEqual(run('[.046, .054, .0004, .2].map(showP)'), ['0.046', '0.054', '0.000', '0.20'])
+});
+
+test('a stretch that one row has is no agreement of the rows', () => {
+    const { run } = studio('>r0\n' + 'MKTAYI'.repeat(10) + '\n' + Array.from({ length: 9 }, (_, j) => '>r' + (j + 1) + '\n' + 'MKTAYI'.repeat(5)).join('\n'));
+    run("(tab(4), $('changeBy').value = CHANGE_BY.share, 1)");
+    const { values } = run('changeValues()');
+    assert.deepEqual([values[0], values[40]], [1, .1])
+});
+
+test('borders and groups of an alignment go with it', async () => {
+    const { run, wait } = studio('>a\n' + 'A'.repeat(60) + 'W'.repeat(60) + '\n>b\n' + 'A'.repeat(60) + 'W'.repeat(60) + '\n>c\n' + 'A'.repeat(120) + '\n>d\n' + 'A'.repeat(120));
+    run('(tab(4), 1)');
+    assert.equal(run('groupsReady()'), true);
+    await wait('findBorders()');
+    assert.ok(run('parts.length') > 1);
+    run("(tab(18), rectBefore = rect, lines = 0, rect = (...a) => (a[4] === 4 && a[5] === 53 && lines++, rectBefore(...a)), draw(), 1)");
+    const drawn = run('lines');
+    run("(load('>a\\n' + 'MKTAYIAKQR'.repeat(12) + '\\n>b\\n' + 'MKTAYIAKQR'.repeat(12) + '\\n>c\\n' + 'MKTAYIAKQW'.repeat(12) + '\\n>d\\n' + 'MKTAYIAKQW'.repeat(12)), lines = 0, draw(), 1)");
+    assert.ok(drawn > 0);
+    assert.equal(run('lines'), 0);
+    assert.equal(run('groupsReady()'), false);
+    run('(tab(4), 1)');
+    assert.equal(run('groupsReady()'), true)
+});
+
+test('the alignment under a plot stays within what browsers can draw', () => {
+    const { run, $ } = openStudio({ url: '?lib=0&view=stats' });
+    run("(devicePixelRatio = 2, load(Array.from({ length: 40 }, (_, j) => '>r' + j + '\\n' + 'ACGT'.repeat(650)).join('\\n')), drawPlotAlign(), 1)");
+    const { width, height } = $('plotAlignCanvas');
+    assert.ok(width > 0 && width <= 32767 && width * height <= 16.7e6, width + ' by ' + height);
+    $('plotAlignGrip').onkeydown({ key: 'ArrowUp', preventDefault() {} });
+    const [low, now, high] = ['valuemin', 'valuenow', 'valuemax'].map(x => Number($('plotAlignGrip').getAttribute('aria-' + x)));
+    assert.ok(low === 0 && now <= high)
 });

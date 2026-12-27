@@ -17,6 +17,8 @@
         const keys = [],
             words = e.textContent?.trim() ?? '';
         if (e.id) keys.push(e.id, e.id.replace(/\d+$/, ''));
+        // An icon of the strip says what the heading of its section says.
+        if (e.getAttribute('data-section') !== null) keys.push('do tab ' + e.getAttribute('data-section'));
         for (const name of MARKS) {
             const value = e.getAttribute('data-' + name);
             if (value === null || value === undefined) continue;
@@ -24,7 +26,7 @@
                 parts = value.split(' ');
             keys.push(kind + ' ' + value, kind + ' ' + parts[0], kind + ' ' + parts.at(-1))
         }
-        for (const [name, key] of [['data-palette', 'data palette'], ['data-split', 'data split'], ['data-theme-toggle', 'data themeToggle'], ['data-theme-pick', 'data themePick']])
+        for (const [name, key] of [['data-palette', 'data palette'], ['data-split', 'data split'], ['data-theme-pick', 'data themePick']])
             if (e.getAttribute(name) !== null) keys.push(key);
         // A piano key holds a note too, and needs no words.
         if (e.tagName === 'SELECT' && e.getAttribute('data-note') !== null) keys.push('data note');
@@ -34,7 +36,7 @@
     };
 
     // The browser would show a title a second time, so it is kept here from the moment it is needed.
-    const titles = new Map();
+    const titles = new WeakMap();
     function titleOf(e) {
         const title = e.getAttribute('title') ?? e.title;
         if (title) {
@@ -104,14 +106,14 @@
         const box = place.getBoundingClientRect(),
             own = tip.getBoundingClientRect(),
             middle = x !== undefined && box.width > 320 ? x : box.left + box.width / 2,
-            // Beside a word of the menu, so that the other words stay in sight.
-            beside = place.closest('#rail') && box.top + box.height <= innerHeight / 2 + 200 && box.left < 20 && innerWidth > 860 && innerHeight > 500,
+            // Beside an icon of the closed panel, so that the other icons stay in sight.
+            beside = place.closest('#sideRail') && box.left < 20 && innerWidth > 860,
             under = box.top + box.height + 8,
             over = box.top - own.height - 8,
             low = floor();
         if (beside) {
             tip.style.left = box.left + box.width + 8 + 'px';
-            tip.style.top = Math.min(innerHeight - own.height - 8, box.top + (box.height - own.height) / 2) + 'px';
+            tip.style.top = Math.max(8, Math.min(innerHeight - own.height - 8, box.top + (box.height - own.height) / 2)) + 'px';
             return
         }
         tip.style.left = Math.max(8, Math.min(innerWidth - own.width - 8, middle - own.width / 2)) + 'px';
@@ -132,8 +134,8 @@
             waiting = null;
             shown = control;
             home(control).append(tip);
-            // A menu of icons needs its names said.
-            tip.textContent = SS.brief((document.body.classList.contains('slim') && control.closest('#tabs') ? control.textContent.trim() + '. ' : '') + text);
+            // An icon needs its name said.
+            tip.textContent = SS.brief((control.getAttribute('data-section') !== null ? control.getAttribute('aria-label') + '. ' : '') + text);
             tip.hidden = false;
             put(place, x)
         }, tip.hidden ? WAIT : LINGER)

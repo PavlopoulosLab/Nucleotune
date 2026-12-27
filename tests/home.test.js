@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { openStudio, read } from './helpers/studio.js';
+import { FakeAudio } from './helpers/audio.js';
 
 function core() {
     const context = {};
@@ -12,24 +13,25 @@ function core() {
 
 function themeFor(stored) {
     const root = { dataset: {} },
-        clicks = [],
+        menu = { options: [], append(o) { this.options.push(o) } },
         bar = {},
         store = { ...stored };
     vm.runInNewContext(read('js/theme.js'), {
-        document: { documentElement: root, querySelector: () => ({ setAttribute: (_, v) => bar.color = v }), dispatchEvent() {}, addEventListener: (type, f) => clicks.push(f) },
+        document: { documentElement: root, readyState: 'complete', querySelectorAll: () => [menu], querySelector: () => ({ setAttribute: (_, v) => bar.color = v }), dispatchEvent() {} },
         localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => store[k] = v },
-        CustomEvent: class {}
+        CustomEvent: class {},
+        Option: class { constructor(name, value) { this.value = value } }
     });
-    return { root, store, bar, toggle: () => clicks.forEach(f => f({ target: { closest: () => ({}) } })) }
+    return { root, store, bar, choose: theme => { menu.value = theme; menu.onchange() } }
 }
 
 test('the theme is light until the visitor picks dark, and the pick is kept', () => {
-    const { root, store, toggle } = themeFor({});
+    const { root, store, choose } = themeFor({});
     assert.equal(root.dataset.theme, 'light');
-    toggle();
+    choose('dark');
     assert.equal(root.dataset.theme, 'dark');
     assert.equal(themeFor(store).root.dataset.theme, 'dark');
-    toggle();
+    choose('light');
     assert.equal(root.dataset.theme, 'light')
 });
 
@@ -40,9 +42,9 @@ test('every page is light before any script runs', () => {
 test("a phone's browser bar takes the page background of each theme", () => {
     const css = read('css/theme.css'),
         [light, dark] = [...css.matchAll(/--bg: (#\w+);/g)].map(m => m[1]),
-        { bar, toggle } = themeFor({});
+        { bar, choose } = themeFor({});
     assert.equal(bar.color, light);
-    toggle();
+    choose('dark');
     assert.equal(bar.color, dark)
 });
 
@@ -79,4 +81,56 @@ test('every studio link on the front page opens what it names', () => {
         assert.equal(run("val('style')"), run(`styles[${i}][0]`));
         assert.ok(page.includes(run(`esc(styles[${i}][0])`)), link)
     }
+});
+
+test('the links to a property mapping select it, also with the old address', () => {
+    const plays = url => openStudio({ url }).run("[view, val('mode')]"),
+        address = page => read(page).match(/href="studio\.html(\?[^"]*method=4[^"]*)"/)[1].replaceAll('&amp;', '&');
+    for (const url of [address('index.html'), address('help.html'), '?lib=0&view=science&method=4&tab=8']) assert.deepEqual(plays(url), ['music', 'V · Simultaneous rows'], url)
+});
+
+test('two quick clicks on the front page start one player, one drawing loop, and Stop ends both', async () => {
+    const { $, give, document = $('hear').top() } = openStudio({ file: 'index.html' }),
+        timers = new Set(),
+        settle = () => new Promise(r => setTimeout(r, 5));
+    let frames = [];
+    give('AudioContext', FakeAudio);
+    give('setInterval', f => (timers.add(f), f));
+    give('clearInterval', f => timers.delete(f));
+    give('requestAnimationFrame', f => frames.push(f));
+    const songs = document.querySelectorAll('[data-song]'),
+        tick = () => { const due = frames; frames = []; due.forEach(f => f()) };
+    $('hear').click();
+    $('hear').click();
+    await settle();
+    assert.equal(timers.size, 1);
+    // Every change of molecule ends the loop that was drawing.
+    for (const b of songs.slice(1, 4)) {
+        b.click();
+        await settle()
+    }
+    tick();
+    assert.equal(frames.length, 1);
+    $('hear').click();
+    assert.equal(timers.size, 0);
+    tick();
+    assert.equal(frames.length, 0)
+});
+
+test('a page that comes back, or another tab, follows the theme picked since', () => {
+    const root = { dataset: {} }, store = {}, on = {};
+    vm.runInNewContext(read('js/theme.js'), {
+        document: { documentElement: root, readyState: 'complete', querySelectorAll: () => [], querySelector: () => null, dispatchEvent() {} },
+        localStorage: { getItem: k => store[k] ?? null, setItem: (k, v) => store[k] = v },
+        CustomEvent: class {},
+        addEventListener: (type, f) => on[type] = f
+    });
+    store['ss-theme'] = 'dark';
+    on.pageshow({ persisted: false });
+    assert.equal(root.dataset.theme, 'light');
+    on.pageshow({ persisted: true });
+    assert.equal(root.dataset.theme, 'dark');
+    store['ss-theme'] = 'contrast';
+    on.storage({ key: 'ss-theme' });
+    assert.equal(root.dataset.theme, 'contrast')
 });

@@ -34,7 +34,13 @@ test('what is played during playback becomes notes of the piece', async () => {
     // Notes are kept by column, so they follow the tempo.
     run("$('tempo').value = 60; refresh(); 1");
     assert.ok(Math.abs(run("events().find(e => e.src === 'You').at") - 8 * dt) < 1e-6);
-    assert.ok(run("SS.scorePlan(scoreData()).parts.some(p => p.name === 'You')"))
+    assert.ok(run("SS.scorePlan(scoreData()).parts.some(p => p.name === 'You')"));
+    assert.match($('takeStatus').textContent, /^Your part is in the piece now/);
+    run('(rows[0].solo = true, refresh(), 1)');
+    await recordOne(page);
+    run('stop(); 1');
+    await page.settle();
+    assert.match($('takeStatus').textContent, /it rests while another part has Solo/)
 });
 
 test('my part is saved, undone and deleted', async () => {
@@ -452,4 +458,128 @@ test('a letter key that is down while the octave changes lets go of its own note
     lift('KeyK');
     assert.deepEqual(down(page), []);
     await page.settle()
+});
+
+test('a second Start leaves the video that is being recorded alone', async () => {
+    const page = open('?lib=7&style=0'), { run, $, downloads } = page;
+    let recorders = 0;
+    page.give('MediaStream', class {});
+    page.give('MediaRecorder', class {
+        static isTypeSupported() { return true }
+        constructor() { recorders++; this.state = 'inactive' }
+        start() { this.state = 'recording' }
+        stop() { this.state = 'inactive'; this.ondataavailable({ data: { size: 9 } }); this.onstop() }
+    });
+    page.give('captureTest', () => ({ getVideoTracks: () => [] }));
+    run("{ const el = document.createElement.bind(document); document.createElement = n => { const e = el(n); if (n === 'canvas') e.captureStream = captureTest; return e } } soundAwake = async () => true; 1");
+    $('videoStart').click();
+    await page.settle();
+    $('videoStart').click();
+    await page.settle();
+    assert.match($('videoStatus').textContent, /already/);
+    assert.deepEqual([recorders, run('!!video'), run('playing'), $('videoBar').hidden], [1, true, true, false]);
+    run('stop(); 1');
+    await page.settle();
+    assert.equal(downloads.length, 1)
+});
+
+// A browser gives a new access each time it is asked. All of them see the same devices.
+const midiBrowser = page => {
+    const inputs = new Map(), outputs = new Map(), all = [];
+    page.give('navigator', {
+        requestMIDIAccess: async () => {
+            const own = new Map([...inputs].map(([k, x]) => [k, { ...x }])), access = { inputs: own, outputs };
+            all.push(access);
+            return access
+        }
+    });
+    return {
+        inputs, outputs,
+        press: data => all.forEach(a => a.inputs.forEach(i => i.onmidimessage?.({ data }))),
+        changed: () => all.forEach(a => a.onstatechange?.())
+    }
+};
+
+test('the MIDI keyboard and the MIDI output share one access, in either order and also at once', async () => {
+    for (const buttons of [['midiIn', 'midiConnect'], ['midiConnect', 'midiIn']])
+        for (const atOnce of [false, true]) {
+            const page = open(), { run, $ } = page, midi = midiBrowser(page);
+            midi.inputs.set('k', { id: 'k', name: 'Keys' });
+            for (const id of buttons) {
+                $(id).click();
+                if (!atOnce) await page.settle()
+            }
+            await page.settle();
+            run('globalThis.got = 0; holdKey = () => got++; 1');
+            midi.press([0x90, 60, 100]);
+            assert.equal(run('got'), 1, buttons + ' ' + atOnce);
+            midi.outputs.set('s', { id: 's', name: 'Synth', send() {} });
+            midi.changed();
+            assert.match($('midiStatus').textContent, /Sending notes to Synth/)
+        }
+});
+
+test('a recorded note stays within the notes a session can hold', async () => {
+    const page = open(), { run, $ } = page;
+    run("$('takeFit').checked = false; for (const [p, at] of [[124, 1], [5, 2]]) keepNote(p, .8, at, 1); ended = fresh; keepTake(); openSession(sessionText()); 1");
+    assert.deepEqual(run('take.map(n => n.p)'), [112, 17])
+});
+
+test('the note chosen in the editor stays the same note after a recording', () => {
+    const { run } = open();
+    run("take = [{ at: 9, length: 1, p: 60, v: .8, sound: 'Piano' }]; refresh(); chooseNote({ kind: 'take', index: 0 }); ended = [{ at: 1, length: 1, p: 67, v: .8, sound: 'Piano' }]; keepTake(); 1");
+    assert.deepEqual([run('take[chosen.index].p'), run('chosenEvent().i')], [60, 9])
+});
+
+test('Volume and new effects reach the keys of the piano', async () => {
+    const page = open(), { run, $ } = page;
+    run('holdKey(60); 1');
+    await page.settle();
+    run('globalThis.before = liveChain; 1');
+    $('volume').value = 0;
+    $('volume').oninput();
+    assert.equal(run('liveChain.vol.gain.value'), 0);
+    run('refresh(); 1');
+    assert.equal(run('liveChain === before'), true, 'a key that is down keeps its sound');
+    run('letKey(60); holdKey(62); 1');
+    await page.settle();
+    assert.equal(run('!!liveChain && liveChain !== before'), true)
+});
+
+test('a key that was down before the recording is not recorded', async () => {
+    const page = open(), { run, $ } = page;
+    run("$('takeFit').checked = false; play(); 1");
+    await page.settle();
+    const dt = run('timing().dt');
+    page.clock(run('start') + 5 * dt);
+    run('holdKey(61); 1');
+    await page.settle();
+    $('takeRecord').click();
+    await page.settle();
+    page.clock(run('start') + 3 * dt);
+    run('letKey(61); holdKey(64); 1');
+    await page.settle();
+    page.clock(run('start') + 4 * dt);
+    run('letKey(64); stop(); 1');
+    await page.settle();
+    assert.deepEqual(run('take.map(n => [n.p, Math.round(n.at)])'), [[64, 3]])
+});
+
+test('letting go of Command lets go of the letters, which a Mac does not report', async () => {
+    const page = open(), { press } = typing(page);
+    press('KeyA');
+    press('KeyS');
+    page.fire('keyup', { key: 'Meta', code: 'MetaLeft' });
+    assert.deepEqual(down(page), []);
+    await page.settle()
+});
+
+test('Volume also counts during the preview', async () => {
+    const page = open(), { run, $ } = page;
+    $('glide').click();
+    await page.settle();
+    assert.equal(run('gliding.vol.gain.value'), run("num('volume') / 100"));
+    $('volume').value = 0;
+    $('volume').dispatchEvent({ type: 'input' });
+    assert.equal(run('gliding.vol.gain.value'), 0)
 });

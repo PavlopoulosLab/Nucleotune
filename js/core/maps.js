@@ -49,12 +49,14 @@
         return { columns, values: q.map((v, i) => v - p[i]) }
     };
     // The share of the same letters for every pair of rows, over the columns that both have. Null where none is shared.
-    SS.identities = seqs => seqs.map((a, i) => seqs.map((b, j) => {
+    // With the kind of molecule, uncertain letters such as N or X do not count.
+    SS.identities = (seqs, kind) => seqs.map((a, i) => seqs.map((b, j) => {
         if (i === j) return 1;
+        const none = kind ? x => !SS.isKnown(x, kind) : isGap;
         let same = 0,
             both = 0;
         for (let c = 0; c < a.length; c++)
-            if (!isGap(a[c]) && !isGap(b[c])) {
+            if (!none(a[c]) && !none(b[c])) {
                 both++;
                 same += a[c] === b[c]
             }

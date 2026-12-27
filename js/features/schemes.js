@@ -228,7 +228,7 @@ function showSchemes() {
         best = list[0]?.f.score,
         from = old.f?.score ?? 0;
     $('schemes').innerHTML = '<p role="status">' + trials.toLocaleString('en') + ' mappings tried in ' + Math.max(1, Math.round(seconds)) + ' s. ' +
-        (best > from ? 'The forecast went <b>from ' + from + ' to ' + best + '</b>.' : 'Your notes already score as high as any of them, so they were kept.') +
+        (!list.length ? 'No letter sounds as a note with these settings, so there was nothing to compare.' : best > from ? 'The forecast went <b>from ' + from + ' to ' + best + '</b>.' : 'Your notes already score as high as any of them, so they were kept.') +
         (schemeSetting() === setting ? '' : ' <b>Other settings have changed since, so these scores are out of date. Search again.</b>') + '</p>' +
         table(['Scheme', 'Forecast', 'In key', 'Harmony', 'Melody', ...fitCounts() ? ['Similar letters close in pitch', 'Close in harmony'] : [], ''], [...list.map(schemeRow), schemeRow(old, 'before')]) +
         '<p class="hint">The forecast measures how smooth the notes are, not how beautiful. Every letter keeps a note of its own.' + (fitCounts() ? ' Two of the schemes keep similar amino acids close. Close in pitch suits one sequence, where you follow a line. Close in harmony suits rows played together: a mild change then tends to blend, while notes next to each other in pitch clash. With the panel wide, two columns show both for every scheme: 0 is chance and 1 is perfect.' : chordsPlay() && old.prog !== 'Drone' ? ' Each scheme brings its chords. Of those that sound equally smooth, it takes the ones that move most between neighbors on the circle of fifths.' : '') + '</p>'

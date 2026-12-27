@@ -125,3 +125,44 @@ test('a link made while there was still a folded map opens as before', () => {
     assert.equal(page.run('applyState(' + JSON.stringify(old) + ')') !== false, true);
     assert.equal(page.$('tempo').value, '97')
 });
+
+test('a link cannot give a row a sound that the mixer does not have', () => {
+    const page = openStudio({ url: '?lib=0' }),
+        before = page.run('rows[0].sound');
+    page.run("const crafted = shrink(collectState()); crafted.mix = rows.map(rowMix); crafted.mix[0][0] = 'Sine'; applyState(crafted); 1");
+    assert.equal(page.run('rows[0].sound'), before)
+});
+
+test('Motifs choose the chords travels, and is off again when a link has it off', () => {
+    const first = openStudio({ url: '?lib=0' }),
+        plain = link(first);
+    first.run("$('motifChords').checked = true; $('motifChords').onchange(); 1");
+    assert.match(first.run('JSON.stringify(usedParameters().Band)'), /"Motifs choose the chords":"On"/);
+    const second = openLink(link(first));
+    assert.equal(second.$('motifChords').checked, true);
+    assert.deepEqual(second.run('events()'), first.run('events()'));
+    second.run('applyState(SS.decodeSettings(' + JSON.stringify(plain.split('#s=')[1]) + '))');
+    assert.equal(second.$('motifChords').checked, false)
+});
+
+test('settings made with a protein bring DNA no notes for amino acids', () => {
+    const protein = openStudio();
+    protein.run("$('type').value = 'Protein'; load('>a\\nMKVLACGT', 'Mine'); map.A = 77; map.K = 78; refresh(); 1");
+    const dna = openStudio();
+    dna.run("$('type').value = 'DNA'; load('>a\\nACGTACGT', 'DNA'); applyState(SS.decodeSettings(" + JSON.stringify(link(protein).split('#s=')[1]) + ')); 1');
+    assert.equal(dna.run("Object.keys(map).sort().join('')"), 'ACGT');
+    // The A of DNA is not alanine, but one DNA alignment lends its notes to another.
+    assert.notEqual(dna.run('map.A'), 77);
+    const other = openStudio();
+    other.run("$('type').value = 'DNA'; load('>a\\nACGTNNNN', 'Mine'); map.A = 77; refresh(); 1");
+    dna.run('applyState(SS.decodeSettings(' + JSON.stringify(link(other).split('#s=')[1]) + ')); 1');
+    assert.deepEqual(dna.run("[map.A, Object.keys(map).sort().join('')]"), [77, 'ACGT'])
+});
+
+test('a link to a section that became part of another opens that one, and an empty number opens nothing', () => {
+    const page = openStudio({ url: '?lib=0&view=stats' });
+    page.run('applyState({ ...shrink(collectState()), tab: 9 }); 1');
+    assert.deepEqual(page.run('[view, page]'), ['stats', 30]);
+    assert.equal(openStudio({ url: '?lib=' }).run('label'), openStudio().run('label'));
+    assert.notEqual(openStudio({ url: '?lib=0' }).run('label'), openStudio().run('label'))
+});

@@ -58,11 +58,11 @@ The bundled examples work without an internet connection. Fetching records and B
 
 ## Find your way in the Studio
 
-The Studio has four tabs at the top, and each tab holds only its own tools, so nothing appears in two places:
+The Studio has four tabs at the top, and each tab holds its own tools:
 
 - **Data** brings sequences in and takes work out: examples, your files, public databases, exports, sessions and sharing
 - **Musician** shapes the sound: style, tempo, harmony, rhythm, the mixer, effects and the notes. It shows the moving **Score**, the **Sheet music**, the **Waves** and the **Piano**
-- **Bioscientist** reads the biology: variants, conservation, annotations, structures and molecular properties. It shows the **Alignment**, the **Structure** and the **Maps**
+- **Bioscientist** reads the biology: variants, conservation, annotations, structures, regions and repeats. It shows the **Alignment**, the **Structure** and the **Maps**
 - **Statistician** tests and compares rows. It shows the **Plots**, with the alignment of the rows you compare and the part you hear under them. The line between plot and alignment is dragged to share the room
 
 - **On the left** is the panel of the chosen tab. Its sections are framed and start folded, so you see everything a tab offers. Where a tab has two groups, such as Open and Export, they sit side by side as two tabs of their own. The arrow at the top folds the panel to a strip of icons, one per section
@@ -84,14 +84,14 @@ The Studio has four tabs at the top, and each tab holds only its own tools, so n
 
 **I am a Musician**
 - Thirty-five styles, from reggae, jazz and house to salsa, tango, cumbia and chiptune, Greek zeibekiko and kalamatianos, Arab maqsum, oriental tsifteteli, Balkan brass in 9/8, and Japanese, Chinese and Indian styles on their own scales (Hirajoshi, pentatonic and the raga Bhairav), with a rhythm and pattern editor, and frequency filters
-- Live score on a wavy five-line staff, and a keyboard of three octaves that lights up. Every key shows its note and the computer key that plays it, and Octave down and up move the whole piano from C1 to C7
+- Live score on a wavy five-line staff, and a keyboard of three octaves that lights up. Every key shows its note and the computer key that plays it, and Octave down and up move the whole piano between C1 and C8
 - A Piano view beside the Waves: a large piano over the alignment to play along with what you hear. On a tablet several fingers play a chord and a finger can slide along the keys. Every note played is written under the keys, and keys pressed together show as one chord with its name
 - Chords from motifs: known motifs, words that come back and conserved blocks each get a chord progression of their own. A motif like an earlier one starts near its chord on the circle, an unlike one far from it, and the same motif always sounds with the same harmony. The rows, motifs and chords open as a network of three layers in [Arena3D](https://www.arena3d.org/) or [NORMA](https://normaviz.org/)
 - A mixer: a strip for each sequence, the chords, the bass and the drums, each with level, live meter, pan, tone, echo, reverb, mute and solo, and a master strip
 - A note editor: change, move, add or remove single notes on a piano roll. The sequence never changes, and the Bioscientist tab always plays the data without edits
 - Studio effects for the whole mix: reverb, echo in time with the music, chorus, warmth, bass, treble and fades, with ready-made sounds
 - Play along on the piano, the computer keys or a MIDI keyboard, kept in key if you like, and record it as a part of the piece. Count-in and click track
-- Tempo by number or by name, in both views, and live MIDI output
+- Tempo by number or by name, and live MIDI output
 - Stereo WAV, separate tracks in one ZIP, MIDI and video export
 - A full score on real staves that follows the music, on a dark or a light page, saved as PDF, or as MusicXML for MuseScore, Sibelius, Finale and Dorico
 - A sound forecast that scores key, harmony and melody before you press Play, and compares palettes
@@ -99,14 +99,14 @@ The Studio has four tabs at the top, and each tab holds only its own tools, so n
 - Find the best notes: tries thousands of note mappings, uses the one with the highest forecast and recommends several others. For proteins, one keeps similar amino acids close in pitch and one keeps them close on the circle of fifths, so that mild differences between rows blend. In Arranged mode each scheme brings chords that move between neighbors on the circle
 
 **I am a Statistician**
-- Opens on the alignment with the tests, the comparisons and the listening studies, and has what it takes to load and hear the rows. It hears the data as the Bioscientist tab does
+- Opens on the Plots, with the alignment under them, beside the tests, the comparisons and the listening studies. It hears the data as the Bioscientist tab does
 - Statistics: could a rhythm, repeat or motif be chance, where a sequence changes, whether two groups of rows differ, the periodicity spectrum, and whether one row is closer to the reference than another
-- Two or three rows: identity with its 95% Wilson interval, whether the differences cluster (index of dispersion test), the most common letter changes, and with a third row the relative rate test of Tajima (1993) and an odd-one-out test
+- Two or three rows: identity with its 95% Wilson interval, whether the differences cluster (chi-square test over windows), the most common letter changes, and with a third row the relative rate test of Tajima (1993) and an odd-one-out test
 - Many rows: principal components, the site-independent energy of every row with a z that marks rows that fit the family badly, columns that change together (mutual information with the correction of Dunn et al. 2008, tested against shuffled columns), and a conservation landscape in which conserved letters pull the plane into wells
 - Plots that turn in three dimensions: rows by principal components or by distance, every two rows along the alignment as a surface, three rows window by window, three rows in a triangle, and the landscape. Each saves a picture and its numbers as CSV, and shows where the music is
 
-**I am a BioMedical Scientist**
-- Opens arranged, like the musician view. In the Direct listening mode, all sequences sound together, every letter plays its own note, in its own column, with no band or effects
+**I am a Bioscientist**
+- Plays in the Direct listening mode: all sequences sound together, every letter plays its own note, in its own column, with no band or effects
 - A preview of the whole alignment in 8 seconds, as one tone for the rows you hear, then its conserved stretches one by one
 - Choice of the rows you hear, and a neighbor joining tree beside the alignment, shown with one button, to hear one branch against another
 - Domains, sites, folds and disease variants from UniProt and AlphaMissense predictions, seen and heard, with any listed variant played beside the normal protein
@@ -142,7 +142,7 @@ The Studio has four tabs at the top, and each tab holds only its own tools, so n
 - The alignment expands to the whole window. So does the musician's sheet music, which zooms from 50% to 300%
 - An explanation for every control: a short tooltip under the pointer or the Tab key, and all of it with What is this? in the Menu, also on a touch screen
 - A front page that plays insulin, hemoglobin, mitochondrial DNA or your own name
-- 32 examples to start from, 18 of them aligned families and 22 with structures from the Protein Data Bank. The first, beta globin in eight animals, comes with structures and 187 disease variants. Five are Pfam families of 23 to 44 members. Older examples that are no longer listed still open from links
+- 32 examples to start from, 18 of them aligned families and 22 with structures from the Protein Data Bank. The first, beta globin in eight animals, comes with structures and 187 disease variants. Five are Pfam families of 27 to 44 members. Older examples that are no longer listed still open from links
 - Guided tours: hear the sickle cell change, or make a song from insulin. Two listening lessons on mutations
 - The sound scores shown before anything plays, if you want them
 - A choice of 40 instruments for each sequence and eight drum kits, all made by the browser without recordings
@@ -174,7 +174,7 @@ To put it online for others, copy the four HTML pages with `assets`, `css`, `js`
 
 ### Security headers
 
-Each page already carries a content security policy that allows only its own scripts and, in the Studio, the four sequence databases and two structure databases. Two protections work only as headers, so set them on the host if it allows that:
+Each page already carries a content security policy that allows only its own scripts and, in the Studio, the four sequence databases, two structure databases, Arena3D and the NCBI BLAST form. Two protections work only as headers, so set them on the host if it allows that:
 
 ```
 Content-Security-Policy: frame-ancestors 'none'
@@ -190,7 +190,7 @@ Aligned FASTA, Clustal, Stockholm, or one sequence per line. Protein structures 
 
 ## Privacy
 
-No server code, accounts, cookies, analytics or third-party scripts. Sequences and files stay in the browser unless you send one to BLAST. Fetching a record or a structure sends only the identifier or gene symbol to the chosen database. The one exception is *BLAST at NCBI*: after a confirmation, it sends the letters of one chosen sequence, without its name. Work is held in session storage so that a refresh does not lose it, and goes when the tab closes. Only if the visitor ticks *Keep my work in this browser* does a copy stay in local storage. The theme choice is kept in local storage too.
+No server code, accounts, cookies, analytics or third-party scripts. Sequences and files stay in the browser unless you send one to BLAST or a motif network to Arena3D. Fetching a record or a structure sends only the identifier or gene symbol to the chosen database, and after a Pfam import the accessions of the chosen members go to UniProt, to look for structures. There are two exceptions. *BLAST at NCBI*, after a confirmation, sends the letters of one chosen sequence, without its name. *Arena3D* receives the names of the rows that hold a motif, the links to their records, the letters of the motifs and their chords, and keeps them for an hour. NORMA is handed the same network inside the browser. Work is held in session storage so that a refresh does not lose it, and goes when the tab closes. Only if the visitor ticks *Keep my work in this browser* does a copy stay in local storage. The theme choice is kept in local storage too.
 
 ## NAR Web Server Issue checklist
 
@@ -242,7 +242,7 @@ Annotations come from [UniProtKB](https://www.uniprot.org/), and predicted effec
 
 Ideas for sound: reading frames, cues and the mutation lessons after [Temple (2017)](https://doi.org/10.1186/s12859-017-1632-x), fold as note length and loudness after [Yu and Buehler (2020)](https://doi.org/10.1063/1.5133026), exposure as pitch after [Bywater and Middleton (2016)](https://doi.org/10.1016/j.heliyon.2016.e00175), and the word signature after [Medina Rodríguez et al. (DNA Symphony, 2013)](https://rmedinar.github.io/publications/p5-05-11-2013). None of their program code is used, and they have not endorsed this app.
 
-Letter groups: [Murphy, Wallqvist and Levy (2000)](https://doi.org/10.1093/protein/13.3.149) as listed in [Biopython](https://biopython.org/), and [Dayhoff's six classes](https://doi.org/10.1093/sysbio/syab027). Roughness near 70 Hz after [Fastl and Zwicker](https://doi.org/10.1007/978-3-540-68888-4). Workload: NASA Task Load Index ([Hart and Staveland 1988](https://doi.org/10.1016/S0166-4115%2808%2962386-9)).
+Letter groups: [Murphy, Wallqvist and Levy (2000)](https://doi.org/10.1093/protein/13.3.149) as listed in [Biopython](https://biopython.org/), and [Dayhoff's six classes](https://doi.org/10.1093/sysbio/syab027). Roughness near 70 Hz after [Fastl and Zwicker](https://doi.org/10.1007/978-3-540-68888-4).
 
 Structures: solvent exposure after [Shrake and Rupley (1973)](https://doi.org/10.1016/0022-2836%2873%2990011-9), relative to the largest areas of [Tien et al. (2013)](https://doi.org/10.1371/journal.pone.0080635). Superposition after [Horn (1987)](https://doi.org/10.1364/JOSAA.4.000629). Helices and strands from alpha carbons with the limits of P-SEA ([Labesse et al. 1997](https://doi.org/10.1093/bioinformatics/13.3.291)). The surface is a sum of Gaussians around the atoms ([Blinn 1982](https://doi.org/10.1145/357306.357310)). Each chain is measured alone. In three hemoglobin entries, exposure agreed with Biopython 1.89 (*r* = 0.999, largest difference 0.031 on a scale from 0 to 1), and so did the superposition (RMSD 0.733 Å). Structures come from the [RCSB Protein Data Bank](https://www.rcsb.org/) and the [AlphaFold Protein Structure Database](https://alphafold.ebi.ac.uk/) (CC BY 4.0) when you ask for them. None are bundled.
 

@@ -2,7 +2,7 @@
 // Undo and redo for everything that shapes the sound or the analysis.
 const UNDO_LIMIT = 100,
     // Where the visitor is looking or listening, rather than what they made.
-    NOT_UNDONE = ['volume', 'loop', 'click', 'countIn', 'takeSound', 'takeFit', 'takeGrid', 'zoom', 'jump', 'palette', 'shade', 'letters', 'rowOrder', 'logo', 'logoFix', 'summary', 'overviewAs', 'shapeColor', 'shapeCamera', 'db', 'accession', 'symbol', 'target', 'molecule', 'listPair', 'figKind', 'figFormat', 'figDpi', 'trialSeed', 'bioRef', 'editPart', 'editFit'];
+    NOT_UNDONE = ['volume', 'loop', 'click', 'countIn', 'takeSound', 'takeFit', 'takeGrid', 'zoom', 'jump', 'palette', 'shade', 'letters', 'rowOrder', 'logo', 'logoFix', 'summary', 'overviewAs', 'shapeColor', 'shapeCamera', 'db', 'accession', 'symbol', 'target', 'molecule', 'listPair', 'figKind', 'figFormat', 'figDpi', 'layoutAs', 'foldOn', 'shapeStyle', 'trialSeed', 'bioRef', 'editPart', 'editFit'];
 let past = [],
     future = [],
     present = null,
@@ -105,16 +105,33 @@ function rememberSoon() {
 function bringBack(state) {
     const wasPlaying = playing && !ringing,
         at = place(),
+        shut = $('p' + page).hidden,
+        front = view,
+        group = shownGroup[view],
         draft = val('input') === raw ? null : val('input'),
         table = val('variants') === variantText ? null : val('variants'),
         project = JSON.parse(state.text),
+        found = state.raw === raw && project.settings.type === kind && motifAsked ? [motifAsked, motifHits, $('motifInfo').textContent] : null,
+        listed = state.raw === raw && $('regionResults').innerHTML,
         menu = draft !== null || state.raw === raw && project.settings.type === kind ? val('type') : state.menu;
     openProject({ ...project, raw: state.raw, variantText: state.variantText, shapes: state.shapes, known: state.known });
+    if (shut) foldSections();
+    if (view === front) {
+        shownGroup[view] = group;
+        showParts()
+    }
     // Steps are told apart by these very lists, and opening a project makes new ones.
     ({ shapes, known, source } = state);
     $('type').value = menu;
     if (draft !== null) $('input').value = draft;
     if (table !== null) $('variants').value = table;
+    // The same letters, so what was found in them still holds.
+    if (found) {
+        showMotif(found[1]);
+        motifAsked = found[0];
+        $('motifInfo').textContent = found[2]
+    }
+    if (listed) findRuns();
     seek(clamp(at, A, B));
     if (wasPlaying) play().catch(e => tell(e.message))
 }

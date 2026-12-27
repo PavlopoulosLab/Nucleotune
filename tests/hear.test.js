@@ -42,8 +42,9 @@ test('hearing a branch plays, and does not jump back while music is on', () => {
 test('listening lessons and Hear differences play', () => {
     const page = listening({ url: '?lib=0&view=science' });
     pressed(page, () => page.run("(document.querySelectorAll('#easy button').find(b => b.textContent === 'Hear differences').click(), 1)"));
-    page.run('(ACTIONS.lesson(0), 1)');
-    assert.deepEqual(page.starts(), [0])
+    page.run("($('codonUse').value = 'Human', ACTIONS.lesson(0), 1)");
+    assert.deepEqual(page.starts(), [0]);
+    assert.equal(page.$('codonUse').value, 'Ignore', 'a lesson sets every codon setting')
 });
 
 test('a tour step that is only to be read stays silent', () => {
@@ -52,4 +53,17 @@ test('a tour step that is only to be read stays silent', () => {
     page.starts();
     page.run('(showStep(), 1)');
     assert.deepEqual(page.starts(), [])
+});
+
+test('a row turned all the way down is heard when it is asked for, and Restore mix turns it down again', async () => {
+    const { run, give } = openStudio({ url: '?view=science' }),
+        said = [];
+    run("($('type').value = 'DNA', load('>a\\nACGTACGT\\n>b\\nACGTACGA'), rows[1].level = 0, play = () => Promise.reject(Error('No sound here.')), 1)");
+    give('noteSaid', x => said.push(x));
+    run('(tellBefore = tell, tell = x => (noteSaid(x), tellBefore(x)), hearPair("b"), 1)');
+    assert.equal(run("plan.filter(x => x.a.some(e => e.src === 'Row 2')).length"), 8);
+    await new Promise(r => setTimeout(r));
+    assert.ok(said.includes('No sound here.'), 'a failed start is said');
+    run('(restoreMix(), 1)');
+    assert.equal(run('rows[1].level'), 0)
 });

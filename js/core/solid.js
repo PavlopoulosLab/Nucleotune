@@ -55,6 +55,8 @@
     const angle = (a, b, c) => {
             const u = unit(minus(a, b)),
                 v = unit(minus(c, b));
+            // Two residues at one place, as in a file with placeholders, make no angle.
+            if (!u || !v) return 0;
             return Math.acos(Math.max(-1, Math.min(1, dot(u, v)))) * 180 / Math.PI
         },
         twist = (a, b, c, d) => {
@@ -63,7 +65,7 @@
                 w = minus(d, c),
                 m = cross(u, v),
                 n = cross(v, w);
-            return Math.atan2(dot(cross(m, n), unit(v)), dot(m, n)) * 180 / Math.PI
+            return Math.atan2(dot(cross(m, n), unit(v) ?? [0, 0, 0]), dot(m, n)) * 180 / Math.PI
         },
         within = (x, middle, by) => Math.abs(x - middle) <= by;
     // One sign for each residue: H for helix, E for strand, C for the rest.

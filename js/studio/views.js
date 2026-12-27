@@ -12,7 +12,7 @@ function surface(id, h) {
     g.font = '13px Arial, Helvetica, sans-serif';
     return [g, w]
 }
-// Canvas colours follow the theme; css/theme.css defines the --cv-* variables.
+// Canvas colors follow the theme; css/theme.css defines the --cv-* variables.
 let teal, purple, amber, pink, P = {};
 
 function paint() {
@@ -35,6 +35,12 @@ function text(g, s, x, y, color = P.text) {
     g.fillStyle = color;
     g.fillText(s, x, y)
 }
+// As much of a name as fits in this width.
+const shorten = (g, s, width) => {
+    if (g.measureText(s).width <= width) return s;
+    while (s.length > 1 && g.measureText(s + '…').width > width) s = s.slice(0, -1);
+    return s + '…'
+};
 let first = 0,
     viewEnd = 0,
     left = 0,
@@ -75,7 +81,7 @@ function draw() {
     let c = cols[pos],
         cur = plan[pos - A];
     $('now').textContent = cur?.name || '';
-    $('info').textContent = 'Ref ' + (c.coord ?? 'gap') + ' · ' + (kind !== 'Protein' ? '' : SS.hasKnown(c, kind) ? 'conservation ' + SS.conservation(c, rows.length).score + ' of 11 · ' : 'no conservation score · ') + Object.entries(c.c).map(([k, v]) => k + '×' + v).join(' ') + ' · H ' + c.h.toFixed(2) + ' bits · ' + (c.low ? 'low complexity · ' : '') + c.v.map(x => x.r + '→' + x.a + ' · ').join('') + (cur?.a.filter(e => e.sound !== 'Drums').slice(0, 5).map(e => pitch(e.p) + ' ' + hz(e.p).toFixed(0) + ' Hz').join(' / ') || 'No pitched onset');
+    $('info').textContent = 'Ref ' + (c.coord ?? (c.ref === '*' ? 'stop' : 'gap')) + ' · ' + (kind !== 'Protein' ? '' : SS.hasKnown(c, kind) ? 'conservation ' + SS.conservation(c, rows.length).score + ' of 11 · ' : 'no conservation score · ') + Object.entries(c.c).map(([k, v]) => k + '×' + v).join(' ') + ' · H ' + c.h.toFixed(2) + ' bits · ' + (c.low ? 'low complexity · ' : '') + c.v.map(x => x.r + '→' + x.a + ' · ').join('') + (cur?.a.filter(e => e.sound !== 'Drums').slice(0, 5).map(e => pitch(e.p) + ' ' + hz(e.p).toFixed(0) + ' Hz').join(' / ') || 'No pitched onset');
     if (page === 14) followEditor();
     if (page === 8) labDraw()
 }
@@ -205,13 +211,13 @@ function analysis() {
         if (!i || !cols[i - 1].low) regions.push([i, i]);
         else regions.at(-1)[1] = i
     });
-    $('regions').innerHTML = regions.length + ' highlighted runs · ' + regions.slice(0, 50).map(([a, b]) => '<button ' + act('seek', a) + '>' + (a + 1) + '…' + (b + 1) + '</button>').join(' ');
+    $('regions').innerHTML = regions.length + ' highlighted runs' + (regions.length > 50 ? ', the first 50 shown' : '') + ' · ' + regions.slice(0, 50).map(([a, b]) => '<button ' + act('seek', a) + '>' + (a + 1) + '…' + (b + 1) + '</button>').join(' ');
     $('freq').innerHTML = table(['Letter', 'Count', 'Share', 'Distribution', 'Note', 'Hz'], Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, x]) => [k, x, pct(x / total), '<div class="meter"><div style="width:' + pct(x / total) + '"></div></div>', map[k] < 0 ? 'Rest' : pitch(map[k]), map[k] < 0 ? '' : hz(map[k]).toFixed(2)]));
     $('pairs').innerHTML = table(['Row', ...rows.map((r, j) => j + 1)], rows.map((r, j) => [(j + 1) + ' ' + esc(r.name), ...rows.map(t => {
         let m = 0,
             k = 0;
         for (let i = 0; i < L; i++)
-            if (!gap(r.seq[i]) && !gap(t.seq[i])) {
+            if (SS.isKnown(r.seq[i], kind) && SS.isKnown(t.seq[i], kind)) {
                 k++;
                 m += r.seq[i] === t.seq[i]
             } return k ? pct(m / k) : 'NA'

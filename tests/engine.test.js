@@ -172,3 +172,8 @@ test('every example, style and research mapping plays the recorded notes', () =>
     if (!existsSync(file)) writeFileSync(file, JSON.stringify(played, null, 2) + '\n');
     assert.deepEqual(played, JSON.parse(readFileSync(file, 'utf8')))
 });
+
+test('a twelve-bar blues comes home in bar 11', () => {
+    const { run } = openStudio();
+    assert.deepEqual(run("[progressions[6], styles.find(s => s[0] === 'Blue room')[5]]"), ['111144115415', '111144115415'])
+});

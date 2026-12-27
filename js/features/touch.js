@@ -7,7 +7,7 @@ function showMenu(open) {
 $('menuOpen').onclick = () => showMenu(!$('menu').classList.contains('open'));
 // Any click outside the menu button closes it, also a click on a button in the menu. A menu of choices in it stays open while you choose.
 document.addEventListener('click', e => {
-    if (!e.target.closest?.('#menuOpen') && !e.target.closest?.('#keepRow, #menu label, #menu select')) showMenu(false)
+    if (!e.target.closest?.('#menuOpen') && !e.target.closest?.('#menu label, #menu select')) showMenu(false)
 });
 // After a choice in one of them, the menu closes.
 for (const pick of $('menu').querySelectorAll('select')) pick.addEventListener('change', () => showMenu(false));

@@ -171,8 +171,10 @@ function nearestSkin({ position, owner }, p) {
 }
 // Where the walker of row j stands on the surface, and which way is out: { p, n, buried }.
 function surfacePlace(j, at) {
-    const spots = solidOf(shapes[j], 'spots'),
-        k = Math.min(spots.length - 1, Math.floor(at)),
+    const spots = solidOf(shapes[j], 'spots');
+    // Atoms very far apart make a grid too coarse for any skin.
+    if (!spots.some(Boolean)) return { p: null, n: null, buried: false };
+    const k = Math.min(spots.length - 1, Math.floor(at)),
         here = spots[k] ?? spots.find(Boolean),
         next = spots[k + 1] ?? here,
         t = at - k,
@@ -226,7 +228,8 @@ function paintShapes(g, w, h, dots = Math.min(devicePixelRatio, 2)) {
         g.drawImage(solid.paint(parts, { w, h, dots, turned, center, scale, slide: slid, radius, back, trail: TRAIL, cut: radius * (1.6 - 2.4 * num('shapeCut') / 100) }), 0, 0, w, h)
     } else paintFlat(g, chains, view, scale, back, here);
     const heard = plan[pos - A]?.a ?? [];
-    for (const m of markers.sort((a, b) => a.z - b.z)) {
+    // Sorted apart, because the camera takes the first row where the reference has no structure.
+    for (const m of [...markers].sort((a, b) => a.z - b.z)) {
         const sounds = playing && heard.some(e => e.src === 'Row ' + (m.j + 1)),
             r = clamp(scale * (chains.length > 8 ? .5 : .8), 9, 20) * (sounds ? 1 + .35 * (1 - here[1]) : 1),
             letter = gap(rows[m.j].seq[pos]) ? '' : rows[m.j].seq[pos],
@@ -286,15 +289,16 @@ function paintFlat(g, chains, view, scale, back, here) {
 // The residue under a place in the picture: { j, k }, or undefined.
 function residueAt(x, y) {
     if (!shapesShown()) return;
+    const { view, radius } = shapeLens($('shape3d').clientWidth || 800, shapeHeight()),
+        // What lies in front of this is cut away, where solid shapes are drawn.
+        cut = solidOnes() ? radius * (1.6 - 2.4 * num('shapeCut') / 100) : Infinity;
     if (!onSurface()) {
         const away = s => Math.hypot(s.x - x, s.y - y);
-        return spots.filter(s => away(s) < 16).sort((a, b) => b.z - a.z)[0]
+        return spots.filter(s => away(s) < 16 && s.z <= cut).sort((a, b) => b.z - a.z)[0]
     }
     const j = leadRow(),
         { position, owner } = solidOf(shapes[j], 'Surface'),
-        { view, radius } = shapeLens($('shape3d').clientWidth || 800, shapeHeight()),
-        m = shapeScene().chains.find(c => c.j === j).move,
-        cut = radius * (1.6 - 2.4 * num('shapeCut') / 100);
+        m = shapeScene().chains.find(c => c.j === j).move;
     let hit;
     for (let i = 0; i < owner.length; i++) {
         const [a, b, c] = [position[3 * i], position[3 * i + 1], position[3 * i + 2]],
@@ -462,7 +466,7 @@ $('shape3d').onpointermove = e => {
 };
 $('shape3d').onpointerup = e => {
     touching.delete(e.pointerId);
-    if (grip && grip.moved <= 4) {
+    if (grip && grip.moved <= 4 && !e.button) {
         const box = $('shape3d').getBoundingClientRect(),
             hit = residueAt(e.clientX - box.left, e.clientY - box.top);
         if (hit) seek(shapeData().letters[hit.j].indexOf(hit.k))
@@ -487,6 +491,8 @@ function nameResidue(hit) {
     $('shapeNow').textContent = 'Pointer: ' + rows[hit.j].name + ' ' + rows[hit.j].seq[i] + ', letter ' + (hit.k + 1) + ', column ' + (i + 1) + (shapes[hit.j].exposure[hit.k] === null ? '' : ', ' + exposed(shapes[hit.j].exposure[hit.k])) + '.'
 }
 $('shape3d').onkeydown = e => {
+    // With Cmd or Ctrl they belong to the browser.
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
     const by = { ArrowLeft: [-.15, 0], ArrowRight: [.15, 0], ArrowUp: [0, -.15], ArrowDown: [0, .15] }[e.key];
     if (by) e.shiftKey ? moveBy(by[0] * 160, by[1] * 160) : turnBy(...by);
     else if (e.key === '+' || e.key === '=') zoomBy(1.25);
@@ -498,7 +504,7 @@ $('shape3d').onkeydown = e => {
 };
 $('shapeIn').onclick = () => zoomBy(1.25);
 $('shapeOut').onclick = () => zoomBy(.8);
-$('shapeReset').onclick = () => {
+function resetShapeView() {
     turned = FRONT;
     zoomed = 1;
     slid = [0, 0];
@@ -506,7 +512,8 @@ $('shapeReset').onclick = () => {
     aim = null;
     waitUntil = 0;
     animateShapes()
-};
+}
+$('shapeReset').onclick = resetShapeView;
 $('shapeCut').addEventListener('input', () => playing || drawShapes());
 for (const id of ['shapeStyle', 'shapeWhich', 'palette', 'shade', 'shapeColor', 'shapeCamera']) $(id).addEventListener('change', () => {
     shapeKey();

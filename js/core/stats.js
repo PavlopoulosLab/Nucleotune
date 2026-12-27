@@ -108,7 +108,34 @@
             at = 0;
         for (let i = Math.ceil(N / Math.min(SS.LONGEST_PERIOD, n / 3)); i <= N / 2; i++)
             if (power[i] > best)[best, at] = [power[i], i];
-        return best > 1e-9 ? { period: N / at, power: best / n } : null
+        return best > 1e-9 ? { power: best / n, get period() { return finePeriod(seq, letters, at, N) } } : null
+    };
+    // The spectrum has one value for each N / k letters, so the period is looked for between the neighbors of the
+    // strongest. It is worked out only where it is read: the shuffled versions need only the power.
+    const finePeriod = (seq, letters, at, N) => {
+        const which = Array.from(seq, x => letters.indexOf(x)),
+            share = letters.map((_, j) => which.filter(k => k === j).length / seq.length);
+        let most = -1,
+            best = at / N;
+        for (let step = -20; step <= 20; step++) {
+            // Within the periods that were tried.
+            const f = Math.min(.5, Math.max(1 / Math.min(SS.LONGEST_PERIOD, seq.length / 3), (at + step / 20) / N)),
+                re = letters.map(() => 0),
+                im = letters.map(() => 0);
+            let x = 0,
+                y = 0;
+            which.forEach((j, i) => {
+                const c = Math.cos(2 * Math.PI * f * i),
+                    s = Math.sin(2 * Math.PI * f * i);
+                re[j] += c;
+                im[j] += s;
+                x += c;
+                y += s
+            });
+            const power = letters.reduce((sum, _, j) => sum + (re[j] - share[j] * x) ** 2 + (im[j] - share[j] * y) ** 2, 0);
+            if (power > most)[most, best] = [power, f]
+        }
+        return 1 / best
     };
 
     // The longest stretch that comes back letter for letter. The two may overlap.
@@ -163,12 +190,13 @@
     };
 
     // By how much `a` is closer to the reference than `b`, with an interval from redrawn columns.
-    // Null when one of them shares no column with the reference.
-    SS.identityGap = (reference, a, b, random, rounds = 1000) => {
-        const columns = [];
+    // Null when one of them shares no column with the reference. With the kind of molecule, uncertain letters do not count.
+    SS.identityGap = (reference, a, b, random, rounds = 1000, kind) => {
+        const none = kind ? x => !SS.isKnown(x, kind) : SS.isGap,
+            columns = [];
         for (let i = 0; i < reference.length; i++) {
-            if (SS.isGap(reference[i])) continue;
-            const state = s => SS.isGap(s[i]) ? 0 : s[i] === reference[i] ? 2 : 1,
+            if (none(reference[i])) continue;
+            const state = s => none(s[i]) ? 0 : s[i] === reference[i] ? 2 : 1,
                 both = 3 * state(a) + state(b);
             if (both) columns.push(both)
         }
@@ -195,16 +223,17 @@
     // Support for the branches of a neighbor joining tree (Felsenstein, 1985). Every call of `again` draws the
     // columns anew, with some twice and some not at all, and builds one more tree. `share` tells in how many of the
     // trees a branch parts the rows in the same two groups. A branch without length parts nothing.
-    SS.treeSupport = (seqs, random) => {
-        const n = seqs.length,
+    SS.treeSupport = (seqs, random, kind) => {
+        const none = kind ? x => !SS.isKnown(x, kind) : SS.isGap,
+            n = seqs.length,
             L = seqs[0].length,
             pairs = [],
             found = new Map;
         for (let a = 0; a < n; a++)
             for (let b = a + 1; b < n; b++) {
-                // 0 where one has a gap, 1 for equal letters, 2 for different ones.
+                // 0 where one has a gap or an uncertain letter, 1 for equal letters, 2 for different ones.
                 const how = new Uint8Array(L);
-                for (let i = 0; i < L; i++) how[i] = SS.isGap(seqs[a][i]) || SS.isGap(seqs[b][i]) ? 0 : seqs[a][i] === seqs[b][i] ? 1 : 2;
+                for (let i = 0; i < L; i++) how[i] = none(seqs[a][i]) || none(seqs[b][i]) ? 0 : seqs[a][i] === seqs[b][i] ? 1 : 2;
                 pairs.push([a, b, how])
             }
         const name = node => {
@@ -306,11 +335,11 @@
         return Math.min(1, p)
     };
     // The letters of a column in two groups of rows, gaps left out, or null where there is nothing to compare:
-    // one letter in all rows, or a group with only gaps.
-    SS.splitColumn = (seqs, inFirst, i) => {
+    // one letter in all rows, or a group with only gaps. With the kind of molecule, uncertain letters are left out too.
+    SS.splitColumn = (seqs, inFirst, i, kind) => {
         const count = {};
         seqs.forEach((s, j) => {
-            if (!SS.isGap(s[i]))(count[s[i]] ??= [0, 0])[inFirst[j] ? 0 : 1]++
+            if (kind ? SS.isKnown(s[i], kind) : !SS.isGap(s[i]))(count[s[i]] ??= [0, 0])[inFirst[j] ? 0 : 1]++
         });
         const both = Object.values(count),
             [a, b] = [0, 1].map(k => both.map(x => x[k]));

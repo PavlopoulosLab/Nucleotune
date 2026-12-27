@@ -610,15 +610,15 @@ test('columns that nobody knows are conserved nowhere, in the Studio or in the E
 });
 
 /* the note map */
-test('the scientist has the menus that make the note map beside it, and they are those of the musician', () => {
+test('home note and palette are one pair of menus for every tab', () => {
     const { $, run } = openStudio(),
         change = (id, value) => run(`$('${id}').value = '${value}'; $('panes').dispatchEvent({ type: 'change', target: $('${id}') }); 1`),
-        home = id => $(id).closest('[role]') ?? ['p0', 'p5'].find(p => $(p).contains($(id)));
+        home = id => ['p0', 'p5'].find(p => $(p).contains($(id)));
     run("$('type').value = 'DNA'; load('>a\\nATGGCATGTGAT\\n>b\\nATGGCATGTGAT', 'x'); 1");
-    assert.deepEqual(['key', 'scale'].map(home), ['p0', 'p0']);
     const fresh = run('({ map, settings: Object.keys(projectState().settings) })');
     run("setView('science'); $('mode').value = 'Codons'; $('mode').onchange(); 1");
-    assert.deepEqual(['key', 'scale'].map(home), ['p5', 'p5']);
+    // They stay under Key and harmony: only the musician has the note map.
+    assert.deepEqual(['key', 'scale'].map(home), ['p0', 'p0']);
     assert.equal(run("document.querySelectorAll('#key').length + document.querySelectorAll('#scale').length"), 2);
     const notes = () => run('events().map(e => e.p)'),
         before = notes();
@@ -631,7 +631,6 @@ test('the scientist has the menus that make the note map beside it, and they are
     assert.deepEqual(notes(), before);
     assert.deepEqual(run('map'), fresh.map);
     run('setView("music"); 1');
-    assert.deepEqual(['key', 'scale'].map(home), ['p0', 'p0']);
     assert.equal(run("val('key')"), 'C');
     // A session keeps the order of its settings, or Undo would see a change where there is none.
     assert.deepEqual(run('Object.keys(projectState().settings)'), fresh.settings)
@@ -648,7 +647,7 @@ test('Reset notes keeps the order of letters that a musician chose, and says so'
     assert.notDeepEqual(chosen, plain);
     run("map.A = 77; $('remap').onclick(); 1");
     assert.deepEqual(run('map'), chosen);
-    assert.match(said(), /Water affinity.*Find the best notes/);
+    assert.match(said(), /Water affinity.*Order notes by/);
     // An order from the scientist is named in the same way, and the table leads back to the plain one.
     run("usePalette('mapBy', 'Alphabetical'); 1");
     assert.deepEqual(run('map'), plain);

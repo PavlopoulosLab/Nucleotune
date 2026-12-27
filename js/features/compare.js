@@ -16,9 +16,9 @@ const showRestore = () => $('cmpRestore').disabled = !sounds.beforePair;
 function showComparison() {
     const a = rows[num('cmpA')],
         b = rows[num('cmpB')],
-        r = SS.comparePair(a.seq, b.seq);
+        r = SS.comparePair(a.seq, b.seq, kind);
     $('cmpStats').innerHTML = [
-        ['Identity', r.identity === null ? 'NA' : pct(r.identity)],
+        ['Identity, whole alignment', r.identity === null ? 'NA' : pct(r.identity)],
         ['95% interval', r.compared ? SS.wilson(r.identical, r.compared).map(x => (100 * x).toFixed(0)).join(' to ') + '%' : 'NA'],
         ['Compared columns', r.compared],
         ['Differences', r.diff.length]
@@ -39,7 +39,7 @@ function setPair(kind) {
     const a = num('cmpA'),
         b = num('cmpB');
     sounds.beforePair ??= {
-        rows: rows.map(({ mute, solo, pan }) => ({ mute, solo, pan })),
+        rows: rows.map(({ mute, solo, pan, level }) => ({ mute, solo, pan, level })),
         sound: takeSound(Object.keys(PLAIN)),
         ref: val('ref')
     };
@@ -52,6 +52,8 @@ function setPair(kind) {
     rows.forEach((r, j) => {
         r.mute = !heard.includes(j);
         r.solo = false;
+        // A row turned all the way down in the mixer comes back when it is asked for.
+        if (!r.mute && !r.level) r.level = 50;
         r.pan = kind === 'both' && a !== b ? j === a ? -100 : j === b ? 100 : 0 : 0
     });
     putSound({ mode: kind === 'diff' ? 'Differences' : 'Direct', ...PLAIN });
@@ -61,7 +63,7 @@ function hearPair(kind) {
     setPair(kind);
     pos = A;
     refresh();
-    play()
+    play().catch(e => tell(e.message))
 }
 
 function restoreMix() {
@@ -95,6 +97,8 @@ openProject = function(x) {
     openBeforeCompare(x);
     sounds.beforePair = safePair(x.sounds?.beforePair);
     if (sounds.beforePair) {
+        // Your own part rests during a comparison, and the Note editor does not offer it.
+        if (take.length) refresh();
         // Which two they were can be heard: A is in the left ear and B in the right.
         const [a, b] = [-100, 100].map(side => rows.findIndex(r => !r.mute && r.pan === side));
         if (a >= 0 && b >= 0) {

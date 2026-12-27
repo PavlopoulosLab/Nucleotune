@@ -360,3 +360,35 @@ test('a part recorded in a tour is one Undo away after the tour', () => {
     page.$('undo').onclick();
     assert.equal(page.run('take.length'), 1)
 });
+
+test('a browser that refuses to keep the work says so', () => {
+    const localStorage = new Storage();
+    localStorage.setItem = () => { throw Object.assign(Error('full'), { name: 'QuotaExceededError' }) };
+    const page = openStudio({ localStorage });
+    page.$('keepWork').checked = true;
+    page.$('keepWork').onchange();
+    assert.equal(page.$('keepWork').checked, false);
+    assert.match(page.$('autosaveNote').textContent, /^This browser has no room for a copy, or does not allow one\. Your work survives a refresh/)
+});
+
+test('after a tour the picture, the piano and the closed sections are as they were', () => {
+    const page = openStudio({ url: '?lib=0' }),
+        look = () => page.run("[view, page, document.body.dataset.show, $('piano').hidden, $('p' + page).hidden]");
+    page.$('showSheet').click();
+    page.run('foldSections(); 1');
+    const before = look();
+    page.run('startTour(1); 1');
+    while (page.run('!!touring')) {
+        // Each step stands in the section that its text names.
+        if (/Style and tempo/.test(page.$('tourText').textContent)) assert.equal(page.run('pages[page]'), 'Style and tempo');
+        page.$('tourNext').click()
+    }
+    assert.deepEqual(look(), before)
+});
+
+test('the sickle cell tour goes on in Bioscientist, whatever tab was pressed', () => {
+    const page = openStudio();
+    page.run("startTour(0); setView('music'); 1");
+    page.$('tourNext').click();
+    assert.equal(page.run('view'), 'science')
+});

@@ -928,7 +928,24 @@ test('B saves a bookmark only where bookmarks are shown', () => {
         press = () => run("window.onkeydown({ code: 'KeyB', key: 'b', target: { tagName: 'BODY' } }); marks.length");
     assert.equal(press(), 0);
     run("setView('science'); 1");
+    assert.equal(press(), 0);
+    run("setView('music'); tab(8); 1");
+    assert.equal(press(), 1);
+    // The group beside it hides the section without closing it.
+    run("pos = 3; $('groupSound').onclick(); 1");
     assert.equal(press(), 1)
+});
+
+test('keys do nothing behind an open window, and shortcuts of the browser are left alone', () => {
+    const { run } = openStudio(),
+        press = more => run(`(window.onkeydown({ code: 'KeyB', key: 'b', target: { tagName: 'BODY' }, ...${more} }), window.onkeydown({ code: 'ArrowRight', key: 'ArrowRight', target: { tagName: 'BODY' }, ...${more} }), [pos, marks.length])`);
+    run('tab(8); 1');
+    for (const key of ['ctrlKey', 'metaKey', 'altKey']) assert.deepEqual(press(`{ ${key}: true }`), [0, 0], key);
+    // A browser marks an open window with this attribute.
+    run("$('pickBox').setAttribute('open', ''); 1");
+    assert.deepEqual(press('{}'), [0, 0]);
+    run("$('pickBox').removeAttribute('open'); 1");
+    assert.deepEqual(press('{}'), [1, 1])
 });
 
 test('the player has no left over variable', () => assert.doesNotMatch(read('js/studio/model.js'), /\bepoch\b/));
@@ -937,4 +954,28 @@ test('the picture of all notes has a name', () => {
     const { $ } = openStudio();
     assert.equal($('roll').getAttribute('role'), 'img');
     assert.ok($('roll').getAttribute('aria-label').length > 10)
+});
+
+test('a folder or a second alignment is not passed over in silence', async () => {
+    const page = openStudio(),
+        file = (name, text) => ({ name, size: 9, text: async () => { if (text) return text; throw Error('NotFoundError') } }),
+        settle = () => new Promise(r => setTimeout(r, 5));
+    page.fire('drop', { dataTransfer: { types: ['Files'], files: [file('folder')] }, preventDefault() {} });
+    await settle();
+    assert.match(said(page), /could not be read/);
+    page.run("tell(''); 1");
+    await page.$('restore').onchange.call({ files: [file('x.json')], value: 'x' });
+    assert.match(said(page), /could not be read/);
+    page.fire('drop', { dataTransfer: { types: ['Files'], files: [file('a.fa', '>a\nACGT'), file('b.fa', '>b\nACGT')] }, preventDefault() {} });
+    await settle();
+    assert.equal(said(page), 'Loaded 1 row. Only a.fa was read. Choose one alignment at a time.')
+});
+
+test('an example with variants is drawn again once they are placed', () => {
+    const page = openStudio();
+    page.run('globalThis.drawnWith = []; { const was = refresh; refresh = () => { drawnWith.push(hits.length); was() } } 1');
+    page.run('demo(1); 1');
+    assert.ok(page.run('drawnWith.at(-1) > 0 && drawnWith.at(-1) === hits.length'));
+    page.run('pick(shelf.findIndex(x => shelfVariants[x[2]])); 1');
+    assert.ok(page.run('drawnWith.at(-1) > 0 && drawnWith.at(-1) === hits.length'))
 });

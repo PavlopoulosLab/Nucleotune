@@ -139,6 +139,8 @@
             for (let j = i + 1; j < seqs.length; j++) pairs.push([i, j]);
         const starts = [];
         for (let s = 0; s + width <= Math.max(L, width) && s < L; s += step) starts.push(s);
+        // The last columns get a window too, when the steps leave some over.
+        if (starts.length && starts.at(-1) + width < L) starts.push(L - width);
         const d = starts.map(s => pairs.map(([i, j]) => {
             let both = 0,
                 differ = 0;
@@ -193,58 +195,69 @@
     // Columns that change together: mutual information with the average product correction of Dunn et al. (2008).
     // Columns that are the same in every row, or that are more than half gaps, are left out. `random` adds a test:
     // each column's letters are shuffled among the rows, and p is the share of shuffles whose best pair reaches the value.
-    SS.coupledColumns = (seqs, kind = 'Protein', { random = null, rounds = 99, most = 20, longest = 400 } = {}) => {
+    // With `later` the shuffles are left to the caller: each call of `again` is one, and `result` gives the pairs with their p.
+    SS.coupledColumns = (seqs, kind = 'Protein', { random = null, rounds = 99, most = 20, longest = 400, later = false } = {}) => {
         const n = seqs.length,
             L = seqs[0]?.length ?? 0,
             used = [];
-        for (let c = 0; c < L && used.length < longest; c++) {
+        let vary = 0;
+        for (let c = 0; c < L; c++) {
             const letters = seqs.map(s => s[c]),
                 filled = letters.filter(x => known(x, kind));
-            if (filled.length * 2 > n && new Set(filled).size > 1) used.push(c)
+            if (filled.length * 2 > n && new Set(filled).size > 1 && ++vary <= longest) used.push(c)
         }
-        const codes = used.map(c => seqs.map(s => known(s[c], kind) ? s[c] : null));
+        // Letters as numbers from 0, and -1 for none, so that pairs are counted in arrays.
+        const codes = used.map(c => seqs.map(s => known(s[c], kind) ? s.charCodeAt(c) - 65 : -1)),
+            joint = new Uint16Array(26 * 26),
+            one = new Uint16Array(26),
+            two = new Uint16Array(26);
         const score = cols => {
             const m = cols.length,
                 MI = cols.map(() => new Float64Array(m));
             for (let x = 0; x < m; x++)
                 for (let y = x + 1; y < m; y++) {
-                    const joint = new Map, one = new Map, two = new Map;
+                    const a = cols[x], b = cols[y];
+                    joint.fill(0);
+                    one.fill(0);
+                    two.fill(0);
                     let both = 0;
                     for (let r = 0; r < n; r++) {
-                        const p = cols[x][r], q = cols[y][r];
-                        if (p === null || q === null) continue;
+                        const p = a[r], q = b[r];
+                        if (p < 0 || q < 0) continue;
                         both++;
-                        joint.set(p + q, (joint.get(p + q) ?? 0) + 1);
-                        one.set(p, (one.get(p) ?? 0) + 1);
-                        two.set(q, (two.get(q) ?? 0) + 1)
+                        joint[p * 26 + q]++;
+                        one[p]++;
+                        two[q]++
                     }
                     let mi = 0;
-                    for (const [pq, k] of joint) mi += k / both * Math.log(k * both / one.get(pq[0]) / two.get(pq[1]));
+                    for (let r = 0; r < n; r++) {
+                        const p = a[r], q = b[r];
+                        if (p < 0 || q < 0) continue;
+                        const k = joint[p * 26 + q];
+                        // Each pair of letters is added once.
+                        joint[p * 26 + q] = 0;
+                        if (k) mi += k / both * Math.log(k * both / one[p] / two[q])
+                    }
                     MI[x][y] = MI[y][x] = both > 1 ? mi : 0
                 }
             const mean = MI.map(r => r.reduce((a, b) => a + b, 0) / Math.max(1, m - 1)),
                 all = mean.reduce((a, b) => a + b, 0) / Math.max(1, m),
                 out = [];
+            // With only two columns there are no others to tell what they share by history, so nothing is taken off.
             for (let x = 0; x < m; x++)
-                for (let y = x + 1; y < m; y++) out.push([x, y, MI[x][y] - (all ? mean[x] * mean[y] / all : 0), MI[x][y]]);
+                for (let y = x + 1; y < m; y++) out.push([x, y, MI[x][y] - (m > 2 && all ? mean[x] * mean[y] / all : 0), MI[x][y]]);
             return out
         };
-        const found = score(codes).sort((p, q) => q[2] - p[2]).slice(0, most);
-        let best = null;
-        if (random && found.length) {
-            best = [];
-            for (let k = 0; k < rounds; k++) {
-                const top = score(codes.map(col => SS.shuffleList ? SS.shuffleList(col, random) : col)).reduce((m, p) => Math.max(m, p[2]), -Infinity);
-                best.push(top)
-            }
-        }
-        return {
-            columns: used.length,
-            pairs: found.map(([x, y, apc, mi]) => ({ a: used[x], b: used[y], score: apc, mi, p: best ? (best.filter(t => t >= apc - 1e-12).length + 1) / (best.length + 1) : null }))
-        }
+        const found = score(codes).sort((p, q) => q[2] - p[2]).slice(0, most),
+            best = [],
+            again = () => best.push(score(codes.map(col => SS.shuffleList ? SS.shuffleList(col, random) : col)).reduce((m, p) => Math.max(m, p[2]), -Infinity)),
+            result = () => found.map(([x, y, apc, mi]) => ({ a: used[x], b: used[y], score: apc, mi, p: best.length ? (best.filter(t => t >= apc - 1e-12).length + 1) / (best.length + 1) : null }));
+        if (random && found.length && !later)
+            for (let k = 0; k < rounds; k++) again();
+        return { columns: used.length, vary, pairs: result(), again, result }
     };
 
-    // Column frequencies of the other rows, with one pseudocount spread over the letters seen in the column.
+    // How often each letter stands in a column of the other rows.
     function profile(seqs, skip, kind) {
         const L = seqs[0]?.length ?? 0;
         return Array.from({ length: L }, (_, c) => {
@@ -261,6 +274,7 @@
     const SIZE = { Protein: 20, DNA: 4, RNA: 4 };
     // A site-independent statistical energy for each row: minus the summed log frequency of its letters among the other rows.
     // It is a profile model, the Potts model without couplings, so it cannot see letters that only work in pairs.
+    // One pseudocount is spread evenly over the 4 or 20 letters.
     // Low energy means letters that the family uses; `z` says how far a row lies from the others.
     SS.siteEnergy = (seqs, kind = 'Protein') => {
         const q = SIZE[kind] ?? 20,

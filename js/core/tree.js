@@ -4,14 +4,16 @@
     const SS = globalThis.SS ||= {};
 
     // One minus the share of equal letters, over the columns where both rows have one. 1 where they share no column.
-    SS.rowDistances = seqs => {
-        const D = seqs.map(() => Array(seqs.length).fill(0));
+    // With the kind of molecule, uncertain letters such as N or X do not count.
+    SS.rowDistances = (seqs, kind) => {
+        const none = kind ? x => !SS.isKnown(x, kind) : SS.isGap,
+            D = seqs.map(() => Array(seqs.length).fill(0));
         for (let a = 0; a < seqs.length; a++)
             for (let b = a + 1; b < seqs.length; b++) {
                 let both = 0,
                     equal = 0;
                 for (let i = 0; i < seqs[a].length; i++) {
-                    if (SS.isGap(seqs[a][i]) || SS.isGap(seqs[b][i])) continue;
+                    if (none(seqs[a][i]) || none(seqs[b][i])) continue;
                     both++;
                     if (seqs[a][i] === seqs[b][i]) equal++
                 }

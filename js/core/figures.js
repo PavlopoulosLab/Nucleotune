@@ -84,7 +84,8 @@
                 left = i => NAMES + (i - start) * cell,
                 top = y + 24;
             for (let i = start; i <= end; i++)
-                if (i === from || (i + 1) % 10 === 0) c.text(i + 1, left(i) + cell / 2, y + 10, { anchor: 'middle', size: 8 });
+                // The first column has its number too, unless the next ten is so near that the two would touch.
+                if ((i + 1) % 10 === 0 || i === from && (10 - (i + 1) % 10 > 2 || i + 10 - (i + 1) % 10 > end)) c.text(i + 1, left(i) + cell / 2, y + 10, { anchor: 'middle', size: 8 });
             for (let i = start; i <= end; i++) {
                 if (cols[i].snv) c.rect(left(i) + cell / 2 - 2, y + 13, 4, 8, PINK, { part: 'variant', column: i });
                 if (cols[i].low) c.rect(left(i), y + 21.5, cell, 2, AMBER, { part: 'low', column: i })
@@ -124,7 +125,7 @@
             c.text(label, x + 13, y + 12.5, { size: 8 });
             x += SS.textWidth(label, 8) + 30
         }
-        if (palette) c.text('Colors: ' + palette, x, y + 12.5, { size: 8 });
+        if (palette) c.text(shorten('Colors: ' + palette, 8, WIDTH - x), x, y + 12.5, { size: 8 });
         return c.page(y + 20)
     };
 
@@ -260,7 +261,7 @@
         return c.page(bottom + 38)
     };
 
-    // One color per level, from quiet to loud. Lightness always moves one way, so it also reads in grey.
+    // One color per level, from quiet to loud. Lightness always moves one way, so it also reads in gray.
     const RAMPS = {
         'Light, for print': ['#ffffff', '#a9ddd4', '#1b8f7f', '#0b4a5c', '#04162b'],
         'Dark, as on screen': ['#07111f', '#30207a', '#2f5fc4', '#2bb8b4', '#d2ffe9']
@@ -309,7 +310,7 @@
     const n = v => String(+v.toFixed(2)),
         xml = s => s.replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[x]).replace(/[\0-\x08\x0b\x0c\x0e-\x1f]/g, '');
 
-    // Neighbouring boxes of one colour share a path, which keeps files small.
+    // Neighboring boxes of one color share a path, which keeps files small.
     function* grouped(items) {
         let boxes = null;
         for (const i of items) {

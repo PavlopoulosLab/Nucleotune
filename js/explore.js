@@ -78,7 +78,7 @@ function announce(kind, p, i, n) {
     if (kind === 'conserved') return head + '. ' + range[0].toUpperCase() + range.slice(1) + ', ' + size + ' columns. ' + SS.spell(al.columns.slice(p.from, p.to + 1).map(c => c.top).join('')) + '.';
     if (kind === 'finding') return head + '. ' + SS.placeText(p) + '.' + (p.note ? ' ' + p.note : '');
     if (kind === 'gap') {
-        const rows = al.rows.filter(r => SS.isGap(r.seq[p.from]));
+        const rows = al.rows.filter(r => r.seq[p.from] !== '*' && SS.isGap(r.seq[p.from]));
         return head + ', ' + range + '. Starts in ' + (rows.length <= 3 ? rows.map(r => r.name).join(', ') : rows.length + ' of ' + al.rows.length + ' sequences') + '.'
     }
     return head + '. ' + speak()
@@ -105,7 +105,7 @@ function jump(kind, step) {
 }
 
 function goTo(kind, p, i, n) {
-    move(p.from, { from: p.from, to: p.to, what: kind === 'finding' ? p.what : KINDS[kind][2] });
+    move(p.from, { from: p.from, to: p.to, what: kind === 'finding' ? p.what : KINDS[kind][2], rule: p.rule });
     if (kind === 'finding') reached = p;
     say(announce(kind, p, i, n))
 }
@@ -120,7 +120,7 @@ function where() {
 // Everyone when there are few. In a deep alignment, only those that differ.
 function readRows() {
     const reference = al.rows[al.reference],
-        letter = r => SS.isGap(r.seq[pos]) ? 'gap' : r.seq[pos],
+        letter = r => r.seq[pos] === '*' ? 'stop' : SS.isGap(r.seq[pos]) ? 'gap' : r.seq[pos],
         differ = al.rows.filter(r => letter(r) !== letter(reference)),
         start = 'Column ' + (pos + 1) + '. ';
     if (al.rows.length <= 12) return say(start + al.rows.map(r => r.name + ': ' + letter(r) + (differ.includes(r) ? ', differs from the reference' : '')).join('. ') + '.');
@@ -151,7 +151,8 @@ $('position').addEventListener('keydown', e => {
     if (!action) return;
     e.preventDefault();
     if (typeof action === 'string') jump(action, e.shiftKey ? -1 : 1);
-    else action()
+    // An action that starts or saves something is done once, however long the key is held.
+    else if (!e.repeat) action()
 });
 for (const b of document.querySelectorAll('[data-jump]')) b.onclick = () => jump(b.dataset.jump, +b.dataset.step);
 $('readRows').onclick = readRows;
@@ -181,7 +182,7 @@ function blip(frequency, pan, at, length, level, type, to) {
     const { o, g } = voice(frequency, pan, at, type, to);
     g.gain.setValueAtTime(0, at);
     g.gain.linearRampToValueAtTime(level, at + .008);
-    g.gain.exponentialRampToValueAtTime(.0005, at + length);
+    g.gain.exponentialRampToValueAtTime(Math.min(.0005, level / 20), at + length);
     o.stop(at + length + .02)
 }
 
@@ -230,7 +231,8 @@ function tone() {
 // The whole alignment as one gliding tone. Long ones are averaged, at most 25 steps a second.
 function play() {
     if (playing) {
-        const i = heard();
+        // Nothing is heard yet while the scale before it plays.
+        const i = ctx.currentTime < playing.start ? pos : heard();
         stop();
         move(i);
         return say('Stopped. ' + speak())
@@ -303,7 +305,10 @@ function drawStrip(at = pos) {
     for (let k = 0; k < bars; k++) {
         const part = al.columns.slice(Math.floor(k * al.length / bars), Math.max(Math.floor((k + 1) * al.length / bars), Math.floor(k * al.length / bars) + 1)),
             x = part.reduce((s, c) => s + SS.conservation(al, c), 0) / part.length;
-        g.fillStyle = part.some(c => c.v.length) ? colour('cv-snv') : colour('accent');
+        const variant = part.some(c => c.v.length);
+        g.fillStyle = variant ? colour('cv-snv') : colour('accent');
+        // A mark above the bar, so that a variant is told by more than its color.
+        if (variant) g.fillRect(k * each, 0, Math.max(each - 1, 1), 6);
         g.fillRect(k * each, h - x * (h - 10), Math.max(each - (each > 3 ? 1 : 0), .5), x * (h - 10))
     }
     g.fillStyle = colour('text');
@@ -318,7 +323,7 @@ $('strip').onclick = e => {
 function save() {
     const range = markAt !== null && markAt !== pos ? { from: Math.min(markAt, pos), to: Math.max(markAt, pos), what: 'Range' } :
         target ?? { from: pos, to: pos, what: 'Column' };
-    findings.push(SS.finding(al, { ...range, rule: range.what === 'Conserved region' ? SS.ruleText(al, rule()) : '' }));
+    findings.push(SS.finding(al, { ...range, rule: range.rule ?? (range.what === 'Conserved region' ? SS.ruleText(al, rule()) : '') }));
     reached = findings.at(-1);
     markAt = null;
     listFindings();
@@ -345,6 +350,8 @@ function listFindings() {
             keep()
         });
         note.addEventListener('keydown', e => {
+            // The S that saved the finding may still be held down.
+            if (e.repeat && !note.value && e.key !== 'Tab') return e.preventDefault();
             if (e.key !== 'Enter' && e.key !== 'Escape' || e.isComposing) return;
             e.preventDefault();
             $('position').focus();
@@ -471,7 +478,12 @@ function placeReference({ reference = 0, first = 1, variants = '', contig = '' }
     $('reference').value = al.reference;
     $('first').value = al.first;
     $('variants').value = variants;
-    $('contig').value = contig
+    $('contig').value = contig;
+    // The positions and letters of the findings are those of the reference that the report names.
+    for (const f of findings) {
+        const { refFrom, refTo, letters } = SS.finding(al, f);
+        Object.assign(f, { refFrom, refTo, letters })
+    }
 }
 
 // Returns whether the alignment was opened. Findings belong to one alignment, so they go with it.
@@ -516,32 +528,43 @@ const pairText = h => [h.source, h.target].map(x => '>' + x.species.replace('_',
     EXAMPLES = [
         // A family that comes with variants opens with them placed on its reference row.
         ...shelf.filter(x => families[x[2]]).map(([title, type, ids]) => ({
-            name: title + ', ' + type.toLowerCase() + ', ' + (families[ids].split('>').length - 1) + ' rows', title, text: families[ids], type,
+            name: title + ', ' + (type === 'Protein' ? 'protein' : type) + ', ' + families[ids].match(/^>/gm).length + ' rows', title, text: families[ids], type,
             ...shelfVariants[ids] && { variants: shelfVariants[ids].text, reference: shelfVariants[ids].ref, first: shelfVariants[ids].origin }
         })),
         ...Object.keys(ensCache).map(k => ({ name: k + ', human and mouse', title: k, text: pairText(ensCache[k]), type: k.includes('DNA') ? 'DNA' : k.includes('RNA') ? 'RNA' : 'Protein' })),
         { name: 'Made-up DNA with gaps and variants', title: 'Variant walk, made-up data', file: 'samples/variant-walk', type: 'DNA' }
     ];
 $('example').replaceChildren(...EXAMPLES.map((x, i) => el('option', x.name, { value: i })));
+let opening = 0; // the request to open something that came last
 $('openExample').onclick = async () => {
-    const x = EXAMPLES[+val('example')];
+    const x = EXAMPLES[+val('example')],
+        mine = ++opening;
     try {
         const get = async end => {
             const r = await fetch(x.file + end);
             if (!r.ok) throw Error(r.status);
             return r.text()
         };
-        openAndSay({ ...x, lent: true, ...x.file ? { text: await get('.fasta'), variants: await get('.csv') } : {} })
+        const files = x.file ? { text: await get('.fasta'), variants: await get('.csv') } : {};
+        // Something else may have been opened while the files were on their way.
+        if (mine === opening) openAndSay({ ...x, lent: true, ...files })
     } catch {
-        say('That example could not be loaded. Check your connection.')
+        if (mine === opening) say('That example could not be loaded. Check your connection.')
     }
 };
-$('openText').onclick = () => openAndSay({ text: val('input'), title: 'Pasted alignment', type: val('type') });
+$('openText').onclick = () => {
+    opening++;
+    openAndSay({ text: val('input'), title: 'Pasted alignment', type: val('type') })
+};
 $('file').onchange = async () => {
     const file = $('file').files[0];
     if (!file) return;
+    const mine = ++opening;
     if (file.size > 5e6) say('Not opened. The file is larger than 5 MB.');
-    else openAndSay({ text: await file.text(), title: file.name, type: val('type') });
+    else {
+        const text = await file.text();
+        if (mine === opening) openAndSay({ text, title: file.name, type: val('type') })
+    }
     $('file').value = ''
 };
 $('applyReference').onclick = () => {
@@ -549,7 +572,7 @@ $('applyReference').onclick = () => {
     renew();
     keep();
     const skipped = Object.entries(al.issues).map(([why, n]) => why + ', ' + n);
-    sayKept('Reference: ' + al.rows[al.reference].name + '. ' + (val('variants').trim() ? al.variants.length + ' variants placed.' + (skipped.length ? ' Skipped: ' + skipped.join('. ') + '.' : '') : ''))
+    sayKept('Reference: ' + al.rows[al.reference].name + '. ' + (val('variants').trim() ? al.variants.length + (al.variants.length === 1 ? ' variant placed.' : ' variants placed.') + (skipped.length ? ' Skipped: ' + skipped.join('. ') + '.' : '') : ''))
 };
 
 for (const id of SETTINGS) $(id).addEventListener('change', () => {
@@ -612,7 +635,7 @@ function begin() {
             sent = { text: studio.raw, title: studio.label, type: s.type, reference: +s.ref, first: +s.origin, variants: studio.variantText, contig: s.contig, lent: !!(work.shown || work.fresh) };
         // Coming back with the same alignment keeps the findings made on it.
         if (open(mine?.text === sent.text ? { ...sent, findings: findings.splice(0), pos } : sent)) agree()
-    } else if (EXAMPLES[query.get('lib')] && open({ ...EXAMPLES[query.get('lib')], lent: true })) agree();
+    } else if (/^\d+$/.test(query.get('lib')) && EXAMPLES[query.get('lib')] && open({ ...EXAMPLES[query.get('lib')], lent: true })) agree();
     else if (query.get('from') === 'studio') sayKept('The Studio could not pass its alignment on. It may be too large. Open its file here instead.')
 }
 begin();

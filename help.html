@@ -15,9 +15,10 @@
 <script src="js/theme.js"></script>
 </head>
 <body>
+<a class="skip" href="#content">Skip to the help text</a>
 <header class="wrap site-head">
   <a class="brand" href="index.html"><span class="logo"><img class="only-light" src="assets/logo-light.svg" alt=""><img class="only-dark" src="assets/logo-dark.svg" alt=""></span>Nucleotune</a>
-  <nav aria-label="Site"><a href="explore.html">Explorer</a><a href="studio.html">Studio</a><a href="help.html">Help</a><a href="help.html#samples">Examples</a><select class="theme-pick" data-theme-pick aria-label="Color theme"></select></nav>
+  <nav aria-label="Site"><a href="explore.html">Explorer</a><a href="studio.html">Studio</a><a href="help.html" aria-current="page">Help</a><a href="help.html#samples">Examples</a><select class="theme-pick" data-theme-pick aria-label="Color theme"></select></nav>
 </header>
 <div class="wrap help">
 <nav aria-label="Help contents">
@@ -28,14 +29,14 @@
   <div class="sub">About</div>
   <a href="#privacy">Privacy</a><a href="#browsers">Browsers and limits</a><a href="#references">References</a>
 </nav>
-<article>
+<main id="content"><article>
 <section id="tutorial">
   <h1>Help</h1>
   <h2>Tutorial: your first five minutes</h2>
   <ol>
     <li>Open <a href="studio.html?lib=0">the alpha globin example</a> and press Play. The cursor moves across the alignment, one column at a time.</li>
     <li>In the <b>Musician</b> tab, pick another style under Sound, or mute rows in the Mixer. Choose <b>Piano</b>, over the score, and play along. Every key shows its note, the notes you play are written under it, and on a tablet several fingers play a chord.</li>
-    <li>In the <b>Bioscientist</b> tab, see conservation, variants and structures. In the <b>Statistician</b> tab, open Compare two sequences to hear where two rows differ.</li>
+    <li>In the <b>Bioscientist</b> tab, see conservation, variants and structures. In the <b>Statistician</b> tab, open Two or three rows to see and hear where two rows differ.</li>
     <li>In the <b>Data</b> tab, press Upload data and paste your own aligned FASTA, or choose a file. From databases fetches public records and asks which of them to import.</li>
     <li>Export, in the Data tab, saves a WAV, a video, MIDI, sheet music, tables, figures and a spectrogram. Save session keeps everything in one file.</li>
   </ol>
@@ -43,7 +44,7 @@
 <section id="samples">
   <h2>Sample outputs</h2>
   <p>Each link opens the Studio with real input and live results, exactly as your own data would appear.</p>
-  <ul class="samples"><li><a href="studio.html?lib=0">Alpha globins</a><span>Human, mouse and chicken hemoglobin as a reggae arrangement.</span></li><li><a href="studio.html?lib=2">Mitochondrial DNA</a><span>The first 192 bases of the human mitochondrion, on wooden mallets.</span></li><li><a href="studio.html?demo=1&view=science&tab=4">Variants on a synthetic alignment</a><span>Four marked substitutions with conservation and entropy tracks.</span></li><li><a href="studio.html?lib=0&view=science&tab=9">Compare two species</a><span>Human against mouse alpha globin, with identity and every difference.</span></li><li><a href="studio.html?lib=0&view=science&method=4&tab=8">A published property mapping</a><span>Hydrophobicity of aligned rows, sounding together.</span></li><li><a href="studio.html?pair=PAX6%20protein">A pair of related genes</a><span>Human and mouse PAX6, aligned by Ensembl.</span></li></ul>
+  <ul class="samples"><li><a href="studio.html?lib=0">Alpha globins</a><span>Human, mouse and chicken hemoglobin as a reggae arrangement.</span></li><li><a href="studio.html?lib=2">Mitochondrial DNA</a><span>The first 192 bases of the human mitochondrion, on wooden mallets.</span></li><li><a href="studio.html?demo=1&view=science&tab=19">Variants on a synthetic alignment</a><span>Four marked substitutions with conservation and entropy tracks.</span></li><li><a href="studio.html?lib=0&view=stats&tab=30">Compare two species</a><span>Human against mouse alpha globin, with identity and every difference.</span></li><li><a href="studio.html?lib=0&view=music&method=4&tab=8">A published property mapping</a><span>Hydrophobicity of aligned rows, sounding together.</span></li><li><a href="studio.html?pair=PAX6%20protein">A pair of related genes</a><span>Human and mouse PAX6, aligned by Ensembl.</span></li></ul>
 </section>
 <section id="results">
   <h2>Reading the results</h2>
@@ -55,7 +56,7 @@
       <tr><td>Low complexity</td><td>A window of the reference whose entropy is at or below your threshold. It is a screening aid, not a filter such as SEG or DUST.</td></tr>
       <tr><td>Imported SNV</td><td>A single base substitution from your VCF or table whose REF matches the chosen reference row. Mismatches are reported and skipped.</td></tr>
       <tr><td>Periodicity peaks</td><td>Strong periods in the reference letters, such as 3 bases in coding DNA. No significance test is applied.</td></tr>
-      <tr><td>Identity in Compare</td><td>Equal letters divided by the columns where both rows have a letter.</td></tr>
+      <tr><td>Identity in Two or three rows</td><td>Equal letters divided by the columns where both rows have a letter.</td></tr>
       <tr><td>Arranged mode</td><td>The default, for enjoyment. Pitches move toward chords, rows take turns and a band is added. The accompaniment is generated, not measured.</td></tr>
       <tr><td>Direct, Consensus, Differences, Entropy and research mappings</td><td>For inspection. The pitch follows a stated rule. Turn off random rests and filters before drawing conclusions.</td></tr>
       <tr><td>Rough tone</td><td>The letter could stand for more than one residue, such as X or N. The rougher, the more it could be.</td></tr>
@@ -86,7 +87,7 @@
     <li>A written summary comes first. Then move by column, conserved region, difference, gap or variant.</li>
     <li>The overview plays the whole alignment as one tone in a few seconds. Press P again to stop and land where you heard something.</li>
     <li>The text view sets the alignment in lines of 20, 40 or 80 letters, to suit a braille display.</li>
-    <li>With low vision, use the large text, the dark or light theme and your browser's zoom. Agreement is marked with signs as well as color.</li>
+    <li>With low vision, use the large text, a color theme that suits you, such as High contrast, Dark or Colorblind safe, and your browser's zoom. Agreement is marked with signs as well as color.</li>
   </ul>
   <h3>If you hear little or nothing</h3>
   <ul>
@@ -96,15 +97,15 @@
     <li>In the Studio, the live score, the alignment cursor and the statistics show what plays. The octave, instruments, filters and volume can be set to suit your hearing.</li>
   </ul>
   <h3>Limits</h3>
-  <p>The Studio's alignment is a drawing that a screen reader cannot read, so use the Explorer instead. The Studio's listening experiment includes sound-only trials, and one Compare option plays a sequence in each ear.</p>
+  <p>The Studio's alignment is a drawing that a screen reader cannot read, so use the Explorer instead. The Studio's listening experiment includes sound-only trials, and one choice under Hear two rows plays a sequence in each ear.</p>
   <p>This support follows published advice (<a href="https://arxiv.org/abs/2608.14400">Kientsch, Neuhauss and Mallona, 2026</a>) and was checked with automated tests. It has not yet been tried by blind, low-vision or hard of hearing researchers, or checked with a screen reader or braille display. If something does not work for you, please <a href="https://github.com/PavlopoulosLab/Nucleotune/issues">tell us</a>.</p>
 </section>
 <div id="topics"></div>
 <section id="privacy">
   <h2>Privacy</h2>
   <p>This site has no server code, accounts, cookies, analytics or third-party scripts. Sequences, variants and session files are read and processed in your browser.</p>
-  <p>If you fetch a record or look up orthologs, your browser sends the identifier or gene symbol you typed to the chosen service (UniProt, ENA, NCBI or Ensembl), which has its own privacy policy. If you get a protein structure by code, the code goes to the Protein Data Bank (rcsb.org) or the AlphaFold Protein Structure Database (alphafold.ebi.ac.uk). If you press <b>Get annotations</b>, the UniProt accessions go to UniProt (rest.uniprot.org), and for human proteins also to alphafold.ebi.ac.uk. Structure files that you choose or drop stay in your browser. If you press <b>BLAST at NCBI</b> and then <b>Send to NCBI</b>, the letters of the one sequence you chose go to NCBI, without its name. This is the only feature that sends a sequence anywhere. Videos, sound files and what you play on a MIDI keyboard are made and kept in your browser. The host that serves these pages may keep ordinary web server logs.</p>
-  <p>So that a refresh does not lose your work, the loaded sequences, variants, settings and trial results are held in your browser for the open tab and forgotten when you close it. If you tick <b>Keep my work in this browser</b> under Menu, a copy stays in your browser's local storage until you untick it. An example, a link or a tour that you only look at does not replace this copy. Your first change in an example does, and Undo brings the earlier work back. Leave it off on a shared computer. Your color theme and a few choices about what the page shows, such as a dark or light sheet, are also kept in local storage. Share links contain settings only.</p>
+  <p>If you fetch a record or look up orthologs, your browser sends the identifier or gene symbol you typed to the chosen service (UniProt, ENA, NCBI, Ensembl or InterPro), which has its own privacy policy. After you import a Pfam family, the UniProt accessions of the members you ticked go to UniProt, to look for structures. If you get a protein structure by code, the code goes to the Protein Data Bank (rcsb.org) or the AlphaFold Protein Structure Database (alphafold.ebi.ac.uk). If you press <b>Get annotations</b>, the UniProt accessions go to UniProt (rest.uniprot.org), and for human proteins also to alphafold.ebi.ac.uk. Structure files that you choose or drop stay in your browser. If you press <b>BLAST at NCBI</b> and then <b>Send to NCBI</b>, the letters of the one sequence you chose go to NCBI, without its name. If you open the motif network in <b>Arena3D</b>, the names of the rows that hold a motif, the links to their records, the letters of the motifs and their chords go to arena3d.org, where the link to the network works for one hour. These two are the only features that send any part of a sequence anywhere. <b>NORMA</b> (normaviz.org) opens in a new tab and is handed the same network inside your browser. Videos, sound files and what you play on a MIDI keyboard are made and kept in your browser. The host that serves these pages may keep ordinary web server logs.</p>
+  <p>So that a refresh does not lose your work, the loaded sequences, variants, settings and trial results are held in your browser for the open tab and forgotten when you close it. If you tick <b>Keep my work in this browser</b> in the Data tab, under Export, in Sessions and sharing, a copy stays in your browser's local storage until you untick it. An example, a link or a tour that you only look at does not replace this copy. Your first change in an example does, and Undo brings the earlier work back. Leave it off on a shared computer. Your color theme and a few choices about what the page shows, such as a dark or light sheet, are also kept in local storage. Share links contain settings only.</p>
 </section>
 <section id="browsers">
   <h2>Browsers and limits</h2>
@@ -114,9 +115,9 @@
   <h2>References</h2>
   <ul id="refs"></ul>
 </section>
-</article>
+</article></main>
 </div>
-<footer class="wrap site-foot" id="licence">
+<footer class="wrap site-foot" id="license">
   Nucleotune is free and open source under the <a href="LICENSE">MIT License</a>, © 2026 Georgios Pavlopoulos.
   The property mappings are adapted from <a href="https://doi.org/10.1186/s12859-021-04362-7">Martin, Meagher and Barker (2021)</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, who have not endorsed this app.
   <a href="help.html#privacy">Privacy</a> · <a href="https://github.com/PavlopoulosLab/Nucleotune">Source code</a> · <a href="https://github.com/PavlopoulosLab/Nucleotune/issues">Report a problem</a>

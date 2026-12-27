@@ -146,3 +146,10 @@ test('the atoms of a chain are kept in little room and come back where they were
     // What is broken or missing gives one ball for each residue, never an error.
     for (const bad of ['', undefined, 'AAAA', '!!', text + 'AAAA', text.slice(0, 8)]) assert.deepEqual(SS.unpackAtoms(bad, ca).map(a => [a.k, a.x]), [[0, 10], [1, 13.8]], String(bad))
 });
+
+test('residues at one place, as in a file with placeholders, have no fold and break nothing', () => {
+    const chain = helix(16);
+    for (const i of [5, 6, 7, 8]) chain[i] = [0, 0, 0];
+    assert.match(SS.foldOf(chain), /^[HEC]{16}$/);
+    assert.equal(SS.foldOf(Array.from({ length: 8 }, () => [0, 0, 0])), 'CCCCCCCC')
+});

@@ -16,6 +16,6 @@ ACTIONS.lesson = i => {
     load('>' + ['Frameshift: extra bases at 79 and 241', 'Point mutation at 80'][i] + '\n' + seq, name + ' · made-up DNA');
     setView('science');
     putSound({ ...PLAIN, mode: 'Codons' });
-    for (const [id, value] of Object.entries({ frame: 'All three', frameStop: 'Keep playing', frameVoices: 'Piano, guitar and organ', step: 'Sixteenth note', tempo: 90, swing: 0, human: 0 })) $(id).value = value;
+    for (const [id, value] of Object.entries({ codonUse: 'Ignore', frame: 'All three', frameStop: 'Keep playing', frameVoices: 'Piano, guitar and organ', step: 'Sixteenth note', tempo: 90, swing: 0, human: 0 })) $(id).value = value;
     hearIt()
 };

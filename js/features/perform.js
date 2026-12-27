@@ -4,6 +4,8 @@ $('takeSound').innerHTML = opts(['Same as the first row']) + instrumentOptions(i
 let recording = false;
 const held = new Map();
 let liveChain = null,
+    // Whether the settings have changed since it was made.
+    liveOld = false,
     liveTimer;
 
 // Live keys share one sound path, which is dropped a while after the last one.
@@ -17,6 +19,20 @@ function liveOut() {
     }, 6000);
     return liveChain
 }
+// The next key takes up the new effects, once no key is held. The last one may ring out.
+function renewLive() {
+    if (!liveOld || held.size) return;
+    const old = liveChain;
+    liveChain = null;
+    liveOld = false;
+    if (old) setTimeout(() => drop(old), 500)
+}
+// Volume and the two cut-offs also count for the keys.
+const filterBeforeLive = filter;
+filter = function(o) {
+    filterBeforeLive(o);
+    if (!o) filterBeforeLive(liveChain)
+};
 const liveSound = () => val('takeSound') === 'Same as the first row' ? rows[0]?.sound === 'Drums' ? 'Piano' : rows[0]?.sound ?? 'Piano' : val('takeSound');
 
 // The nearest note of the chosen key and palette. Of two that are equally near, the lower one.
@@ -41,12 +57,11 @@ async function holdKey(p, v = .8, fromMidi = false) {
     if (view !== 'music') return;
     if (held.has(p)) letKey(p);
     const note = $('takeFit').checked ? fitKey(p) : p,
-        entry = { note, v, from: playing && ctx ? columnNow() : null, since: ctx?.currentTime };
+        entry = { note, v, from: playing && ctx ? columnNow() : null, since: ctx?.currentTime, keep: recording && playing };
     held.set(p, entry);
     await audio([{ sound: liveSound() }]);
     // The key may be up again before the browser lets sound start.
     entry.gain = sound(liveOut(), { sound: liveSound(), p: note, l: 6, v, pan: 0 }, ctx.currentTime);
-    entry.keep = recording && playing;
     if (!fromMidi) toInstrument(entry);
     light(note, 0, 250);
     // It may also be down again already, as another entry.
@@ -76,7 +91,9 @@ function letKey(p) {
     if (!entry) return;
     held.delete(p);
     quiet(entry);
-    if (recording && playing && entry.from !== null) keepNote(entry.note, entry.v, entry.from, (ctx.currentTime - entry.since) / timing().dt)
+    renewLive();
+    // A key that was down before the recording began belongs to what played then.
+    if (entry.keep && recording && playing && entry.from !== null) keepNote(entry.note, entry.v, entry.from, (ctx.currentTime - entry.since) / timing().dt)
 }
 
 /* the part */
@@ -99,6 +116,9 @@ function keepNote(p, v, from, length) {
         if (from === end) from = looped ? 0 : end - 1;
         length = Math.max(1, Math.round(length))
     }
+    // Notes of the piece go from C0 to B8.
+    while (p < 12) p += 12;
+    while (p > 119) p -= 12;
     fresh.push({ at: A + from, length: Math.max(.1, Math.min(64, length)), p, v: Math.round(v * 100) / 100, sound: liveSound() });
     $('takeStatus').textContent = 'Recording. ' + fresh.length + (fresh.length === 1 ? ' note' : ' notes') + ' so far.'
 }
@@ -143,13 +163,16 @@ silenceListeners.push(() => {
     ended = fresh;
     fresh = [];
     showTake();
-    $('takeStatus').textContent = ended.length ? 'Your part is in the piece now. It plays with it, and goes into the score, WAV, MIDI and separate tracks.' : 'Nothing was played, so nothing was kept.';
+    $('takeStatus').textContent = ended.length ? soundOf(view) === 'music' && !takeSounds() ? 'Your part is kept, but it rests while another part has Solo or two sequences are compared.' : 'Your part is in the piece now. It plays with it, and goes into the score, WAV, MIDI and separate tracks.' : 'Nothing was played, so nothing was kept.';
     // Later, because a refresh may be what ended the recording.
     Promise.resolve().then(keepTake)
 });
 function keepTake() {
     if (!ended.length) return;
+    const mine = chosen?.kind === 'take' ? take[chosen.index] : null;
     take = [...take, ...ended].sort((a, b) => a.at - b.at);
+    // The note chosen in the editor has another number now.
+    if (mine) chosen = { ...chosen, index: take.indexOf(mine) };
     ended = [];
     refresh()
 }
@@ -157,6 +180,8 @@ const refreshBeforeTake = refresh;
 refresh = function() {
     // A change of settings starts the music again, so it ends a recording first.
     refreshBeforeTake();
+    liveOld = !!liveChain;
+    renewLive();
     showTake()
 };
 const loadBeforeTake = load;
@@ -206,6 +231,11 @@ window.addEventListener('keydown', e => {
     holdKey(note)
 });
 window.addEventListener('keyup', e => {
+    // A Mac does not say that a letter is up while Command is down.
+    if (e.key === 'Meta') {
+        for (const p of new Set(typedDown.values())) letKey(p);
+        return typedDown.clear()
+    }
     const note = typedDown.get(e.code);
     typedDown.delete(e.code);
     // Two letters can hold one note, when the octave changed between them.
@@ -262,11 +292,8 @@ function listMidiInputs() {
 $('midiIn').onclick = async () => {
     if (!navigator.requestMIDIAccess) return $('takeStatus').textContent = 'This browser has no Web MIDI support. Try Chrome, Edge or Firefox, or use the keys of your computer.';
     try {
-        midiAccess ??= await navigator.requestMIDIAccess();
-        midiAccess.onstatechange = () => {
-            listMidiInputs();
-            if (midiLost || !$('midiOut').hidden) listMidiPorts()
-        };
+        await openMidi();
+        midiHears = true;
         listMidiInputs()
     } catch {
         $('takeStatus').textContent = 'MIDI access was not allowed. Change the site permission and try again.'

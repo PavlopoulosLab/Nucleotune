@@ -1,4 +1,4 @@
-// Motifs: the pattern language, the known list, words that come back, conserved blocks and the shared motif.
+// Motifs: the pattern language, the known list, words that come back and conserved blocks.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../js/core/alignment.js';
@@ -74,12 +74,53 @@ test('a conserved block stands out from changing columns, and even columns have 
     assert.deepEqual(SS.conservedBlocks(rowsOf('ACDEFGHIKLMN', 'ACDEFGHIKLMN', 'ACDEFGHIKLMN'), 'Protein', 0, 11, 4, SS.dice(1), 99), [])
 });
 
-test('the shared motif is found at another place in each sequence, the same way every time', () => {
-    const random = SS.dice(9),
-        any = n => Array.from({ length: n }, () => 'ACGT'[Math.floor(random() * 4)]),
-        at = [5, 22, 13, 30, 2, 17, 26, 9],
-        lists = at.map(k => [...any(k), ...'TGACGTCATC', ...any(40 - k)]),
-        found = SS.sharedMotif(lists, 10, SS.dice(1));
-    assert.ok(found.at.filter((x, i) => x === at[i]).length >= 7, String(found.at));
-    assert.deepEqual(SS.sharedMotif(lists, 10, SS.dice(1)), found)
+test('the chance of many matches is right where hundreds are expected', () => {
+    // Sums of the Poisson distribution on a log scale.
+    assert.ok(Math.abs(SS.atLeast(1400, 1280) - .000493) < 1e-6);
+    assert.ok(Math.abs(SS.atLeast(1200, 1280) - .988383) < 1e-6);
+    assert.ok(Math.abs(SS.atLeast(820, 740) - .0019986) < 1e-7)
+});
+
+test('random sequences seldom have words that come back or a rare known motif, however many rows they are', () => {
+    const random = SS.dice(3),
+        any = (letters, n) => Array.from({ length: n }, () => letters[Math.floor(random() * letters.length)]).join('');
+    let words = 0,
+        known = 0;
+    for (let i = 0; i < 20; i++) {
+        words += SS.repeatedWords(rowsOf(...Array.from({ length: 10 }, () => any('ACGT', 100))), 0, 99, 10).length > 0;
+        known += SS.knownMotifs(rowsOf(...Array.from({ length: 40 }, () => any('ACDEFGHIKLMNPQRSTVWY', 100))), 'Protein', 0, 99).some(m => m.p < .05)
+    }
+    assert.ok(words <= 2, words + ' of 20');
+    assert.ok(known <= 4, known + ' of 20');
+    // The patterns that were not found were tried too.
+    const [first] = SS.knownMotifs(rowsOf('MAGPPPGKSTAWWWWW'), 'Protein', 0, 15);
+    assert.ok(first.q > first.p * 10)
+});
+
+test('all four calcium loops of calmodulin are found', () => {
+    const seq = 'MADQLTEEQIAEFKEAFSLFDKDGDGTITTKELGTVMRSLGQNPTEAELQDMINEVDADGNGTIDFPEFLTMMARKMKDTDSEEEIREAFRVFDKDGNGYISAAELRHVMTNLGEKLTDEEVDEMIREADIDGDGQVNYEEFVQMMTAK',
+        loops = SS.knownMotifs(rowsOf(seq), 'Protein', 0, seq.length - 1).find(m => m.name.startsWith('Calcium'));
+    assert.deepEqual(loops.places.map(p => p.columns[0] + 1), [21, 57, 94, 130])
+});
+
+test('a column of unknown letters says nothing', () => {
+    assert.deepEqual(SS.columnBits(rowsOf('NA', 'NA'), 'DNA'), [0, 2]);
+    assert.equal(SS.columnBits(rowsOf('X', 'X'), 'Protein')[0], 0)
+});
+
+test('unknown letters hide no word beside them, and make no word look rare', () => {
+    const word = 'ACGTTGCA',
+        n = 'N'.repeat(10),
+        texts = seq => SS.repeatedWords(rowsOf(seq), 0, seq.length - 1, 10, 'DNA').map(m => m.text);
+    // The longer word with N comes back as often, but it is not the finding.
+    assert.deepEqual(texts('GATTACAGGCTC' + word + n + 'TTAGGCATCAGT' + word + n + 'CCATGACTGATA' + word + n + 'GTCATGCCAT'), [word]);
+    // Half the letters are unknown, and the others are not rarer for it.
+    const [half] = SS.repeatedWords(rowsOf('ACGTTGCACC' + 'ACGTTGCAGG' + 'N'.repeat(20)), 0, 39, 8, 'DNA'),
+        [none] = SS.repeatedWords(rowsOf('ACGTTGCACC' + 'ACGTTGCAGG'), 0, 19, 8, 'DNA');
+    assert.equal(half?.p, none?.p);
+    // One mostly unknown column does not take the block away.
+    const random = SS.dice(5),
+        any = n => Array.from({ length: n }, () => 'ACDEFGHIKLMNPQRSTVWY'[Math.floor(random() * 20)]).join(''),
+        [block] = SS.conservedBlocks(rowsOf(...Array.from({ length: 8 }, (_, j) => any(20) + 'WCW' + (j < 5 ? 'X' : 'H') + 'CW' + any(20))), 'Protein', 0, 45, 6, SS.dice(1), 199);
+    assert.equal(block.text, 'WCWxCW')
 });

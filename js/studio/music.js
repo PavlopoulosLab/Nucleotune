@@ -75,6 +75,8 @@ function chordSteps(palette) {
     if (['Hijaz', 'Bhairav'].includes(palette)) return sc;
     return sc.includes(3) && !sc.includes(4) || palette === 'Blues' ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]
 }
+// What stands after the root in the name of a chord, from its third and fifth in semitones.
+const chordKind = (third, fifth) => third === 3 ? fifth === 6 ? 'dim' : 'm' : third === 4 && fifth === 8 ? 'aug' : '';
 // The chords of a chord journey in the present key: [{ root, name }], the root from 0 to 11.
 function journeyChords(palette, journey) {
     const di = chordSteps(palette),
@@ -83,7 +85,7 @@ function journeyChords(palette, journey) {
     return Array.from(progressions[Array.from($('prog').options).findIndex(o => o.value === journey)], z => {
         const y = +z - 1,
             root = at(y) % 12;
-        return { root, name: names[root] + (at(y + 2) - at(y) === 3 ? 'm' : '') }
+        return { root, name: names[root] + chordKind(at(y + 2) - at(y), at(y + 4) - at(y)) }
     })
 }
 function makePlan() {
@@ -128,7 +130,7 @@ function makePlan() {
             // A motif chooses the chords of its own columns, where that is switched on.
             ch = motifChord?.get(i)?.degree ?? chordOf(b);
         let chord = [degree(ch), degree(ch + 2), degree(ch + 4)],
-            name = names[chord[0] % 12] + (chord[1] - chord[0] === 3 ? 'm' : ''),
+            name = names[chord[0] % 12] + chordKind(chord[1] - chord[0], chord[2] - chord[0]),
             t = (j + (j % 2 ? swing : 0)) * dt,
             du = dt * (1 + (j % 2 ? -swing : swing)),
             a = [],
@@ -247,7 +249,8 @@ function makePlan() {
             const rhythm = RHYTHMS[beat],
                 quarters = n * 4 / d,
                 // After the last bar the piece ends, or begins again.
-                next = degree(chordOf(b === lastBar ? 0 : b + 1)),
+                soon = b === lastBar ? 0 : b + 1,
+                next = degree(motifChord?.get(A + soon * ticks)?.degree ?? chordOf(soon)),
                 notes = rhythmNotes(rhythm, { bar: b, s, perBar: ticks, quarters, chord, next });
             if (rhythm.opens && j && j % phrase === 0) notes.push({ part: 2, p: rhythm.opens, v: DRUM_TOUCH[rhythm.opens] });
             for (const { part, p, steps, v } of notes) {
@@ -258,7 +261,13 @@ function makePlan() {
             continue
         }
         let u = Math.floor(phase * 8),
+            // A part of the bar that takes several columns is struck once. A waltz and a six count eighths.
+            eighth = k => Math.floor(k * n * 8 / d / ticks + 1e-6),
+            fresh = u !== Math.floor((s - 1) / ticks * 8),
+            counted = eighth(s) !== eighth(s - 1),
             off = s % 2 === 1,
+            // An offbeat is the second eighth of a beat. A column longer than an eighth cannot show them, so there every other column is one.
+            between = n * 8 / d > ticks ? off : counted && eighth(s) % 2 === 1,
             reg = beat === 'Reggae',
             slow = ['Ambient', 'Chamber'].includes(beat),
             latin = beat === 'Bossa',
@@ -266,32 +275,33 @@ function makePlan() {
             triple = ['Waltz', '6/8'].includes(beat),
             house = beat === 'House',
             light = form === 'Build & resolve' && b === 0;
-        let hit = reg ? off : latin ? [0, 3, 6].includes(u) : jazz ? [1, 4, 7].includes(u) : triple ? s % 2 === 0 : slow ? s === 0 : house ? off : s % 4 === 0;
+        let hit = reg ? between : latin ? fresh && [0, 3, 6].includes(u) : jazz ? fresh && [1, 4, 7].includes(u) : triple ? counted && eighth(s) % 2 === 0 : slow ? s === 0 : house ? between : s % 4 === 0;
         lane = 'band0';
         if (hit)
             for (let y of chord) add(back[0][0], y + oct, slow ? dt * ticks * .88 : reg || house ? dt * .35 : dt * 1.35, back[0][1] * .4, back[0][2], 'Harmony');
         lane = 'band1';
-        if (s === 0 || (!slow && (reg ? [3, 4, 7].includes(u) : latin ? [3, 4].includes(u) : jazz ? s % 2 === 0 : u === 4))) add(back[1][0], chord[(u === 4 || u === 3) ? 2 : 0] - 12 + oct, dt * (s === 0 ? 1.75 : .86), back[1][1] * .9, back[1][2], 'Bass');
+        if (s === 0 || (!slow && (jazz ? s % 2 === 0 : fresh && (reg ? [3, 4, 7] : latin ? [3, 4] : [4]).includes(u)))) add(back[1][0], chord[(u === 4 || u === 3) ? 2 : 0] - 12 + oct, dt * (s === 0 ? 1.75 : .86), back[1][1] * .9, back[1][2], 'Bass');
         lane = 'band2';
         let drum = (p, v) => add('Drums', p, .13, v * back[2][1], back[2][2], 'Kit');
         if (!light || s === 0) {
-            if (reg ? u === 4 : house ? !off : latin ? [0, 3, 4, 7].includes(u) : s === 0 || !triple && u === 4) drum(36, 1.15);
-            if (reg ? u === 4 : triple ? s === 2 || s === 4 : latin ? [2, 5].includes(u) : [2, 6].includes(u)) drum(reg || latin ? 37 : 38, .77);
+            if (reg ? fresh && u === 4 : house ? counted && eighth(s) % 2 === 0 : latin ? fresh && [0, 3, 4, 7].includes(u) : s === 0 || !triple && fresh && u === 4) drum(36, 1.15);
+            if (triple ? counted && [2, 4].includes(eighth(s)) : fresh && (reg ? [4] : latin ? [2, 5] : [2, 6]).includes(u)) drum(reg || latin ? 37 : 38, .77);
             if (!slow && (off || house || jazz || beat === 'Lo-fi')) drum(s === ticks - 1 && b % 2 ? 46 : 42, off ? .39 : .22);
             if (j % phrase === phrase - 2) drum(45, .69)
         }
     }
     readings = null;
     // Your own part, kept in columns of the alignment so that it follows the tempo.
-    for (const n of view === 'music' ? take : []) {
+    for (const n of takeSounds() ? take : []) {
         const i = Math.floor(n.at);
         if (i < A || i > B) continue;
-        plan[i - A].a.push({ sound: n.sound, p: n.p, l: Math.max(.025, n.length * dt), v: n.v * .8, pan: 0, src: 'You', at: (n.at - A) * dt, i });
-        ct++
+        plan[i - A].a.push({ sound: n.sound, p: n.p, l: Math.max(.025, n.length * dt), v: n.v * .8, pan: 0, src: 'You', at: (n.at - A) * dt, i })
     }
-    ct += afterPlan();
-    $('length').textContent = len + ' columns · ' + (len * dt).toFixed(1) + ' s · ' + ct.toLocaleString() + ' events';
-    $('patternHint').textContent = ticks + ' columns per bar · ' + (dt * 1000).toFixed(0) + ' ms per column before swing. Column durations fit the chosen meter.';
+    afterPlan();
+    // Counted at the end, because the Note editor can move a note out of the range.
+    ct = plan.reduce((sum, x) => sum + x.a.length, 0);
+    $('length').textContent = len + (len === 1 ? ' column · ' : ' columns · ') + (len * dt).toFixed(1) + ' s · ' + ct.toLocaleString() + (ct === 1 ? ' event' : ' events');
+    $('patternHint').textContent = ticks + (ticks === 1 ? ' column' : ' columns') + ' per bar · ' + (dt * 1000).toFixed(0) + ' ms per column before swing. Column durations fit the chosen meter.';
     $('pattern').innerHTML = Array.from({
         length: Math.min(ticks, 32)
     }, (_, i) => '<button ' + act('beat', i) + ' class="' + (pattern[i % pattern.length] === '.' ? '' : 'sel') + '">' + (i + 1) + ' ' + pattern[i % pattern.length] + '</button>').join('');
@@ -303,10 +313,12 @@ let edits = { changed: [], added: [] },
     afterPlan = () => 0;
 // What the visitor played along: [{ at, length, p, v, sound }], in columns. Replaced, never changed.
 let take = [];
+// It has no Solo of its own, so it rests while another part has it, and while two sequences are compared.
+const takeSounds = () => soundOf(view) === 'music' && !sounds.beforePair && !rows.some(r => r.solo) && !bandAlone();
 const safeTake = list => (Array.isArray(list) ? list : []).filter(n => n && Number.isFinite(n.at) && n.at >= 0 && n.at < L && n.length > 0 && n.length <= 64 && Number.isInteger(n.p) && n.p >= 12 && n.p <= 119 && n.v > 0 && n.v <= 1 && n.sound !== 'Drums' && instruments.includes(n.sound)).slice(0, 5000).map(({ at, length, p, v, sound }) => ({ at, length, p, v, sound }));
 
 function toggleBeat(i) {
-    let pat = patterns[$('mask').selectedIndex] || val('custom') || 'x',
+    let pat = patterns[$('mask').selectedIndex] || val('custom').replace(/[^x!.]/gi, '').toLowerCase() || 'x',
         a = Array.from({
             length: timing().ticks
         }, (_, j) => pat[j % pat.length]);

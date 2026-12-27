@@ -8,7 +8,10 @@
         count = (n, one, many = one + 's') => n + ' ' + (n === 1 ? one : many),
         span = (from, to) => from === to ? 'column ' + (from + 1) : 'columns ' + (from + 1) + ' to ' + (to + 1),
         capital = s => s[0].toUpperCase() + s.slice(1),
-        variantText = v => v.r + ' to ' + v.a;
+        variantText = v => v.r + ' to ' + v.a,
+        // A stop is silent like a gap, but it is not one.
+        letterText = x => x === '*' ? 'stop' : SS.isGap(x) ? 'gap' : x,
+        gapsIn = (al, c) => c.n === al.rows.length ? 0 : al.rows.filter(r => letterText(r.seq[c.index]) === 'gap').length;
     SS.spanText = span;
 
     SS.setReference = (al, row, first, variants = '', contig = '') => {
@@ -34,8 +37,8 @@
     }
     SS.conservedRegions = (al, { share, min }) => al.rows.length < 2 ? [] :
         runs(al, c => SS.conservation(al, c) >= share - 1e-9).filter(r => r.to - r.from + 1 >= min);
-    SS.places = (al, kind) => kind === 'gap' ? runs(al, c => c.n < al.rows.length) :
-        al.columns.filter(c => kind === 'variant' ? c.v.length : c.variable).map(c => ({ from: c.index, to: c.index }));
+    SS.places = (al, kind) => kind === 'gap' ? runs(al, c => gapsIn(al, c)) :
+        al.columns.filter(c => kind === 'variant' ? c.v.length : c.variable && !unknown(al, c)).map(c => ({ from: c.index, to: c.index }));
 
     SS.ruleText = (al, { share, min }) => (share === 1 ? 'All sequences agree' : 'At least ' + pct(share) + ' of the sequences agree') + ' in at least ' + count(min, 'column') + ' in a row.';
 
@@ -69,7 +72,7 @@
             if (none) lines.push(unknownText(none) + '.')
         }
         const gaps = SS.places(al, 'gap'),
-            gapped = al.columns.filter(c => c.n < n).length;
+            gapped = al.columns.filter(c => gapsIn(al, c)).length;
         lines.push(gapped ? 'Gaps in ' + count(gapped, 'column') + (gaps.length > 1 ? ', in ' + gaps.length + ' separate stretches' : '') + '.' : 'No gaps.');
         if (n > 1) {
             const regions = SS.conservedRegions(al, rule),
@@ -82,9 +85,9 @@
                 if (low?.mean < 1) lines.push('The least conserved 10 columns in a row are ' + (low.from + 1) + ' to ' + (low.to + 1) + '.')
             }
             const reference = al.rows[al.reference],
-                others = al.rows.map((r, i) => ({ name: r.name, i, same: r.seq === reference.seq, identity: SS.comparePair(reference.seq, r.seq).identity }))
+                others = al.rows.map((r, i) => ({ name: r.name, i, same: r.seq === reference.seq, identity: SS.comparePair(reference.seq, r.seq, al.kind).identity }))
                 .filter(r => r.i !== al.reference && r.identity !== null).sort((a, b) => a.identity - b.identity);
-            if (others.length) lines.push(others[0].identity === 1 ? (others.length === n - 1 && others.every(r => r.same) ? 'Every' : 'Where both have a letter, every') + ' sequence is identical to the reference, ' + reference.name + '.' :
+            if (others.length) lines.push(others[0].identity === 1 ? (others.length === n - 1 && others.every(r => r.same) ? 'Every' : 'Where both have a known letter, every') + ' sequence is identical to the reference, ' + reference.name + '.' :
                 (n === 2 ? others[0].name + ' is ' + pct(others[0].identity) + ' identical to the reference, ' + reference.name + '.' :
                     'Least like the reference, ' + reference.name + ': ' + others[0].name + ', ' + pct(others[0].identity) + ' identical.'))
         }
@@ -96,21 +99,23 @@
     function letters(al, c) {
         const n = al.rows.length;
         if (!c.variable && c.n === n && n > 1) return c.top + ' in all ' + n;
-        if (n <= 6) return al.rows.map(r => SS.isGap(r.seq[c.index]) ? 'gap' : r.seq[c.index]).join(', ');
+        if (n <= 6) return al.rows.map(r => letterText(r.seq[c.index])).join(', ');
         const list = Object.keys(c.c).sort((a, b) => c.c[b] - c.c[a] || a.localeCompare(b)).map((x, i) => x + ' in ' + c.c[x] + (i ? '' : ' of ' + n));
-        if (c.n < n) list.push(count(n - c.n, 'gap'));
+        const gaps = gapsIn(al, c);
+        if (n - c.n - gaps) list.push(count(n - c.n - gaps, 'stop'));
+        if (gaps) list.push(count(gaps, 'gap'));
         return list.join(', ')
     }
     SS.describe = (al, i, full = false) => {
         const c = al.columns[i],
             name = full && Object.keys(c.c).length === 1 && c.n === al.rows.length && SS.residueName(c.top, al.kind),
             parts = ['Column ' + (i + 1), letters(al, c) + (name ? ', ' + name : '')];
-        if (full) parts.push(c.coord === null ? 'Gap in the reference' : 'Reference position ' + c.coord, unknown(al, c) ? 'No known residue, so no conservation' : 'Conservation ' + pct(SS.conservation(al, c)));
+        if (full) parts.push(c.coord === null ? (c.ref === '*' ? 'Stop' : 'Gap') + ' in the reference' : 'Reference position ' + c.coord, ...unknown(al, c) ? ['No known residue, so no conservation'] : al.rows.length > 1 ? ['Conservation ' + pct(SS.conservation(al, c))] : []);
         if (c.v.length) parts.push((c.v.length > 1 ? 'Variants ' : 'Variant ') + c.v.map(variantText).join(', '));
         return parts.join('. ') + '.'
     };
     // Letters are set apart so that speech spells them, and cut short where the ear would tire.
-    SS.spell = (s, most = 12) => [...s.slice(0, most)].map(x => SS.isGap(x) ? 'gap' : x).join(' ') + (s.length > most ? ' and ' + (s.length - most) + ' more' : '');
+    SS.spell = (s, most = 12) => [...s.slice(0, most)].map(letterText).join(' ') + (s.length > most ? ' and ' + (s.length - most) + ' more' : '');
 
     // A block of the alignment as text. Letters come first, so columns line up from the first braille cell.
     SS.textWindow = (al, i, width) => {
@@ -132,13 +137,15 @@
             numbered = cols.filter(c => c.coord !== null),
             identical = cols.filter(c => c.conserved).length,
             conservation = cols.reduce((s, c) => s + SS.conservation(al, c), 0) / cols.length,
-            gapColumns = cols.filter(c => c.n < al.rows.length).length,
+            gapColumns = cols.filter(c => gapsIn(al, c)).length,
             variants = cols.flatMap(c => c.v.map(v => 'column ' + (c.index + 1) + ' ' + variantText(v))),
             none = cols.filter(c => unknown(al, c)).length,
             one = from === to,
-            evidence = [one ? letters(al, cols[0]) : identical + ' of ' + cols.length + ' columns have the same letter in every sequence',
-                one && none ? 'No known residue, so no conservation' : (one ? 'Conservation ' : 'Mean conservation ') + pct(conservation),
-                gapColumns ? (one ? count(al.rows.length - cols[0].n, 'gap') : 'Gaps in ' + count(gapColumns, 'column')) : 'No gaps'
+            // One sequence agrees with nothing.
+            alone = al.rows.length < 2,
+            evidence = [...one ? [letters(al, cols[0])] : alone ? [] : [identical + ' of ' + cols.length + ' columns have the same letter in every sequence'],
+                ...one && none ? ['No known residue, so no conservation'] : alone ? [] : [(one ? 'Conservation ' : 'Mean conservation ') + pct(conservation)],
+                gapColumns ? (one ? count(gapsIn(al, cols[0]), 'gap') : 'Gaps in ' + count(gapColumns, 'column')) : 'No gaps'
             ];
         if (none && !one) evidence.push(unknownText(none));
         if (variants.length) evidence.push('Variants: ' + variants.join(', '));

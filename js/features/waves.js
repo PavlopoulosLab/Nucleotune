@@ -9,7 +9,7 @@ let waveLog = [], // { t, at, peaks }: the time, the column that sounded, and th
     waveFrame = 0,
     waveNames = null;
 const wavesShown = () => document.body.dataset.show === 'waves',
-    // One comparison goes on at a time, whether it began here or under Compare two sequences.
+    // One comparison goes on at a time, whether it began here or under Two or three rows.
     comparing = () => !!sounds.beforePair,
     // Soft sounds are raised a little, the same for every channel, so that heights can be compared.
     waveHeight = peak => Math.min(1, 1.4 * Math.sqrt(peak));
@@ -75,7 +75,7 @@ function drawChannels() {
 }
 
 // The letters of A and B in a column, and the notes that sound for them. Two letters can be equally loud and still
-// differ in pitch, which no wave shows. A gap is no difference, as in the numbers under Compare two sequences.
+// differ in pitch, which no wave shows. A gap is no difference, as in the numbers under Two or three rows.
 function pairLetters(i) {
     const [a, b] = ['cmpA', 'cmpB'].map(id => {
         const letter = rows[num(id)]?.seq[i] ?? '-',

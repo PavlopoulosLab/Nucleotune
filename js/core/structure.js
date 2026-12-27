@@ -13,10 +13,16 @@
 
     /* reading */
     const pdbAtoms = function*(text) {
-        let model = 1;
+        const ended = new Set;
+        let model = 1,
+            last = '';
         for (const line of text.split(/\r?\n/)) {
             if (line.startsWith('MODEL ')) model = parseInt(line.slice(6)) || model;
+            if (line.startsWith('TER')) ended.add(model + ' ' + last);
             if (!/^(ATOM {2}|HETATM)/.test(line)) continue;
+            last = line[21].trim() || 'A';
+            // After its end a chain has only ligands, and one of them can be an amino acid.
+            if (line.startsWith('HETATM') && ended.has(model + ' ' + last)) continue;
             const name = line.slice(12, 16).trim();
             yield { model, chain: line[21].trim() || 'A', n: line.slice(22, 27).trim(), aa: line.slice(17, 20).trim(), name, el: line.slice(76, 78).trim() || name.replace(/^\d+/, '')[0], x: +line.slice(30, 38), y: +line.slice(38, 46), z: +line.slice(46, 54), b: +line.slice(60, 66) }
         }
@@ -38,6 +44,8 @@
             const v = Object.fromEntries(fields.map((f, i) => [f, row[i]])),
                 code = v.pdbx_PDB_ins_code;
             row = [];
+            // A ligand has no place in the sequence, not even when it is an amino acid. Changed residues have one.
+            if (v.group_PDB === 'HETATM' && /^[.?]$/.test(v.label_seq_id ?? '')) continue;
             yield { model: +v.pdbx_PDB_model_num || 1, chain: v.auth_asym_id ?? v.label_asym_id, n: (v.auth_seq_id ?? v.label_seq_id) + (/^[?.]?$/.test(code ?? '') ? '' : code), aa: v.label_comp_id ?? v.auth_comp_id, name: v.label_atom_id ?? v.auth_atom_id, el: v.type_symbol, x: +v.Cartn_x, y: +v.Cartn_y, z: +v.Cartn_z, b: +v.B_iso_or_equiv }
         }
     };

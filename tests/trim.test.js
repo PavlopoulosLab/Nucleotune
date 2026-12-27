@@ -2,6 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openStudio } from './helpers/studio.js';
+import { FakeAudio } from './helpers/audio.js';
 
 // The stand-in page is 800 wide, so with 80 columns one column is 10.
 const open = (view = 'music') => {
@@ -127,4 +128,45 @@ test('while the box is pulled the alignment shows the part at once, and the musi
     say('pointermove', 200);
     page.$('trimEnd').dispatchEvent({ type: 'pointercancel', pointerId: 1 });
     assert.deepEqual(page.run('[A + 1, B + 1]'), [1, 40])
+});
+
+test('the range boxes show the range in use', () => {
+    const page = open(), { $ } = page,
+        use = (from, to) => (page.run(`($('from').value = '${from}', $('to').value = '${to}', range(), 1)`), [page.part(), $('from').value, $('to').value].flat().map(Number));
+    assert.deepEqual(use(3.4, 9.6), [3, 10, 3, 10]);
+    assert.deepEqual(use(30, 9), [3, 10, 3, 10])
+});
+
+test('a click beside the notes of the roll leaves the range', () => {
+    const page = open(), { run } = page;
+    run("($('from').value = 21, $('to').value = 40, range(), 1)");
+    const click = x => (page.give('clicked', { clientX: x, shiftKey: false, target: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 200 }) } }), run("(columnClick('roll')(clicked), 1)"));
+    for (const x of [5, 800]) {
+        click(x);
+        assert.deepEqual(page.part(), [21, 40])
+    }
+    click(420);
+    assert.deepEqual([page.part(), run('pos')], [[21, 40], 30])
+});
+
+test('the music goes on in its own part while the box is pulled', async () => {
+    const page = open(), { run } = page;
+    let tick;
+    page.give('AudioContext', FakeAudio);
+    page.give('setInterval', f => (tick = f, 1));
+    page.run('(window.requestAnimationFrame = f => (globalThis.nextFrame = f, 1), 1)');
+    run('(seek(30), void play(), 1)');
+    for (let i = 0; i < 20 && !tick; i++) await new Promise(r => setTimeout(r, 1));
+    const later = columns => (run(`(ctx.currentTime += ${columns} * plan[1].t, 1)`), tick(), run('pos'));
+    later(1);
+    const before = run('pos');
+    // Past the column that plays, and then to one before it.
+    page.pull('trimStart', 0, 600);
+    run('(nextFrame(), 1)');
+    assert.equal(run('A'), 60);
+    assert.equal(later(2), before + 2);
+    page.$('trimStart').dispatchEvent({ type: 'pointermove', clientX: 200, pointerId: 1 });
+    run('(nextFrame(), 1)');
+    assert.equal(run('A'), 20);
+    assert.equal(later(2), before + 4)
 });

@@ -1,5 +1,5 @@
 'use strict';
-// Live MIDI output, so the sequence can drive a synthesiser or music software.
+// Live MIDI output, so the sequence can drive a synthesizer or music software.
 let midiAccess = null,
     midiPort = null,
     // The chosen instrument, once it has gone away.
@@ -75,17 +75,42 @@ function sendMidi(event, at) {
     const free = midiFree.get(message.off.join());
     // The end of a stopped note would cut this one, so this one begins after it, or ends before it if that keeps more.
     if (when <= free) free - when < end - free ? when = free + 1 : end = Math.min(end, free - 1);
+    // An instrument has one voice for each pitch, and the first end it hears stops it. So a note that still sounds ends
+    // just before it is struck again, and the last one lasts as long as the longest of them would have.
+    const same = midiSounding.filter(n => !n.sent && n.when <= end && n.end > when && n.off.join() === message.off.join()),
+        longest = Math.max(end, ...same.map(n => n.end));
+    let next = null;
+    for (const n of same) {
+        // The notes of a column are not sent in the order they sound, so one that begins later may be here already.
+        if (n.when > when + 1) {
+            if (!next || n.when < next.when) next = n;
+            continue
+        }
+        n.sent = true;
+        n.end = when - 1;
+        if (n.when < n.end && !midiSend([[n.off, n.end]])) return
+    }
+    if (next) {
+        end = next.when - 1;
+        const last = same.reduce((a, b) => b.when > a.when ? b : a);
+        if (longest > last.end) {
+            midiSounding = midiSounding.filter(n => n !== last);
+            endLater({ ...last, end: longest })
+        }
+    } else end = longest;
     if (!midiSend(atTime(message.on, when))) return;
-    const note = { off: message.off, when, end };
     midiSounding = midiSounding.filter(n => !n.sent || n.end > now);
-    midiSounding.push(note);
-    setTimeout(() => endMidi(note), end - now - OFF_AHEAD);
+    endLater({ off: message.off, when, end });
     if (alone) return false
+}
+function endLater(note) {
+    midiSounding.push(note);
+    setTimeout(() => endMidi(note), note.end - performance.now() - OFF_AHEAD)
 }
 
 // The end is sent late, because the music may stop or jump before it.
 function endMidi(note) {
-    if (!midiSounding.includes(note)) return;
+    if (note.sent || !midiSounding.includes(note)) return;
     note.sent = true;
     midiSend([[note.off, note.end]])
 }
@@ -140,11 +165,23 @@ function listMidiPorts() {
     if (!ports.length && !midiLost) $('midiStatus').textContent = 'No MIDI output found. Connect a device or a virtual port.'
 }
 
+// Which of the two buttons were pressed. They share one access, or every key would be heard twice.
+let midiHears = false,
+    midiPlays = false;
+async function openMidi() {
+    const access = midiAccess ?? await navigator.requestMIDIAccess();
+    // The other button may have been faster.
+    midiAccess ??= access;
+    midiAccess.onstatechange = () => {
+        if (midiHears) listMidiInputs();
+        if (midiPlays) listMidiPorts()
+    }
+}
 $('midiConnect').onclick = async () => {
     if (!navigator.requestMIDIAccess) return $('midiStatus').textContent = 'This browser has no Web MIDI support. Try Chrome, Edge or Firefox.';
     try {
-        midiAccess = await navigator.requestMIDIAccess();
-        midiAccess.onstatechange = listMidiPorts;
+        await openMidi();
+        midiPlays = true;
         listMidiPorts()
     } catch {
         $('midiStatus').textContent = 'MIDI access was not allowed. Change the site permission and try again.'

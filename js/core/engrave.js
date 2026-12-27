@@ -87,9 +87,10 @@
         dot: [oval(.17, .17)]
     };
 
-    const steps = (p, flats) => {
-        const name = (flats ? ['C', 'D-', 'D', 'E-', 'E', 'F', 'G-', 'G', 'A-', 'A', 'B-', 'B'] : ['C', 'C+', 'D', 'D+', 'E', 'F', 'F+', 'G', 'G+', 'A', 'A+', 'B'])[p % 12];
-        return { dia: (Math.floor(p / 12) - 1) * 7 + STEP[name[0]], alter: name[1] === '+' ? 1 : name[1] === '-' ? -1 : 0 }
+    const steps = (p, names) => {
+        const name = names[p % 12],
+            alter = +name.slice(1);
+        return { dia: (Math.floor((p - alter) / 12) - 1) * 7 + STEP[name[0]], alter }
     };
 
     // Works out one bar of one part: positions, stems, beams and accidentals. Distances are in staff spaces, up is negative,
@@ -100,10 +101,11 @@
             out = pieces.map(piece => {
                 if (!piece.chord) return { ...piece, top: 0, low: 4 };
                 const notes = piece.chord.map(n => {
-                    const { dia, alter } = n.drum ? { dia: n.drum[1] * 7 + STEP[n.drum[0]], alter: 0 } : steps(n.p, plan.flats),
+                    const { dia, alter } = n.drum ? { dia: n.drum[1] * 7 + STEP[n.drum[0]], alter: 0 } : steps(n.p, plan.names),
                         shown = seen[dia] ?? 0,
                         sign = n.drum || piece.tieIn || shown === alter ? null : alter === 1 ? 'sharp' : alter === -1 ? 'flat' : 'natural';
-                    if (!n.drum) seen[dia] = alter;
+                    // A sign carried over the bar line by a tie holds for the tied note only.
+                    if (!n.drum && !piece.tieIn) seen[dia] = alter;
                     return { pos: dia - BOTTOM[part.clef], sign, cross: n.drum?.[3] === 'x' }
                 }).sort((a, b) => a.pos - b.pos);
                 return { ...piece, notes, up: notes[0].pos + notes.at(-1).pos < 8 }

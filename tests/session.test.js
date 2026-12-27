@@ -36,13 +36,16 @@ test('a project saved before these settings existed opens with the default mappi
     const first = openStudio();
     first.run('(pick(0), 1)');
     const old = first.run('projectState()');
-    for (const id of ['mapBy', 'bright', 'charge', 'frame']) delete old.settings[id];
+    for (const id of ['mapBy', 'bright', 'charge', 'frame', 'codonUse', 'refTone', 'motifChords']) delete old.settings[id];
     const second = openStudio();
     second.run('(pick(0), 1)');
     change(second, 'mapBy', 'Water affinity');
     change(second, 'bright', 'Residue size');
+    change(second, 'codonUse', 'Human');
+    change(second, 'refTone', 'Every column');
+    second.$('motifChords').checked = true;
     await open(second, JSON.stringify(old));
-    assert.deepEqual(second.run("[val('mapBy'), val('bright')]"), ['Alphabetical', 'Nothing']);
+    assert.deepEqual(second.run("[val('mapBy'), val('bright'), val('codonUse'), val('refTone'), $('motifChords').checked]"), ['Alphabetical', 'Nothing', 'Ignore', 'Nothing', false]);
     assert.deepEqual(second.run('events()'), first.run('events()'))
 });
 
@@ -212,4 +215,39 @@ test('a session saved while the app was called SONATAseq still opens', () => {
     run('demo(0); 1');
     run('openSession(' + JSON.stringify(old) + '); 1');
     assert.deepEqual(run('[label, raw]'), ['Old work', '>a\nACGTACGT'])
+});
+
+test('Undo leaves the search for a motif and the closed sections as they are', () => {
+    const page = openStudio({ url: '?lib=0' });
+    page.$('motif').value = 'VLS';
+    page.$('find').click();
+    const found = page.run("[$('motifInfo').textContent, motifHits.length, motifAsked]");
+    assert.ok(found[1] > 0);
+    page.run('foldSections(); remember(); 1');
+    change(page, 'tempo', 143);
+    page.$('undo').click();
+    assert.deepEqual(page.run("[$('motifInfo').textContent, motifHits.length, motifAsked]"), found);
+    assert.equal(page.run("$('p' + page).hidden"), true);
+    // Other letters have other matches.
+    page.run('pick(1); remember(); 1');
+    page.$('undo').click();
+    assert.equal(page.run('motifHits.length'), 0)
+});
+
+test('how things look and what a file is saved as are no steps of Undo', () => {
+    const page = openStudio({ url: '?lib=0' });
+    for (const [id, value] of [['layoutAs', 'Wrapped'], ['shapeStyle', page.run("$('shapeStyle').options[1].value")], ['waveFormat', page.run("$('waveFormat').options[1].value")]]) change(page, id, value);
+    page.$('foldOn').checked = !page.$('foldOn').checked;
+    page.run('remember()');
+    assert.equal(page.run('past.length'), 0);
+    assert.equal(page.run("'waveFormat' in projectState().settings"), false)
+});
+
+test('Undo keeps the list of Find regions and the group of sections in front', () => {
+    const page = openStudio({ url: '?lib=0' });
+    page.run("$('regionType').value = 'Conserved runs'; findRuns(); remember(); $('tempo').value = 150; refresh(); remember(); $('groupNotes').click(); 1");
+    const list = page.$('regionResults').innerHTML;
+    page.run("$('undo').click(); 1");
+    assert.equal(page.$('regionResults').innerHTML, list);
+    assert.equal(page.$('groupNotes').getAttribute('aria-selected'), 'true')
 });

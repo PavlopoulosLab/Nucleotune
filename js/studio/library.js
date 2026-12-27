@@ -22,11 +22,11 @@ const NCBI_FASTA = id => 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.f
         'AlphaFold DB · protein and model': { example: 'P69905', about: 'One UniProt accession. The predicted structure comes with the sequence.', get: 'model' },
         'miRBase · microRNA': { example: 'hsa-miR-21-5p', about: 'A name such as hsa-miR-21-5p, several names, a family such as hsa-let-7, or a name without the species to compare species. The list is inside the app, so nothing is sent.', get: 'microRNA' },
         'Pfam · protein family': { example: 'PF00034', about: 'A Pfam family, such as PF00034. InterPro sends its seed alignment, and you choose the members to import.', get: 'pfam' },
-        'PDB · structure': { example: '1A3N', about: 'One PDB code, such as 1A3N. It opens in the Structure tab of the scientist view.', get: 'structure' }
+        'PDB · structure': { example: '1A3N', about: 'One PDB code, such as 1A3N. It opens in the Bioscientist tab, under Structure.', get: 'structure' }
     };
 // One kind of example is in sight at a time.
 const SHELVES = [
-    ['With 3D', 'shelf3d', 'Each comes with structures from the Protein Data Bank. In the scientist view they are fetched when you choose one, so a connection is needed for them; the sequences work offline.', shelfChoices(x => shelfStructures[x[2]])],
+    ['With 3D', 'shelf3d', 'Each comes with structures from the Protein Data Bank. In the Bioscientist tab they are fetched when you choose one, so a connection is needed for them; the sequences work offline.', shelfChoices(x => shelfStructures[x[2]])],
     ['Families', 'alignments', 'Related sequences of several species, already aligned.', shelfChoices(x => families[x[2]])],
     ...['Protein', 'DNA', 'RNA'].map(type => [type === 'Protein' ? 'Proteins' : type, 'single' + type, 'One sequence.' + (type === 'RNA' ? ' Messenger RNA uses U in place of T.' : ''), shelfChoices(x => x[1] === type && !families[x[2]])]),
     ['Lessons', 'shelfLessons', '', ''],
@@ -43,18 +43,20 @@ ACTIONS.shelf = id => {
 };
 ACTIONS.shelf('shelf3d');
 // A choice from the shelf, unlike a link or a test, also brings the structures, once the Scientist tab is opened.
-let laterStructures = null;
+let laterStructures = null,
+    laterFor = null; // the rows they belong to
 function fetchLater() {
     const codes = laterStructures;
     laterStructures = null;
-    if (codes) getStructures(codes).catch(e => $('shapeMsg').textContent = e.message)
+    if (codes && rows === laterFor) getStructures(codes).catch(e => $('shapeMsg').textContent = e.message)
 }
 ACTIONS.pick = i => {
     pick(i);
     laterStructures = shelfStructures[shelf[i][2]] ?? null;
+    laterFor = rows;
     if (view === 'science') fetchLater()
 };
-$('lookup').innerHTML = '<h4>One record</h4><div class="row compact"><select id="db" aria-label="Database">' + opts(Object.keys(DATABASES)) + '</select><input id="accession" placeholder="P69905" aria-label="Accession or name" aria-describedby="dbAbout"><button id="fetchBtn" class="primary">Fetch record</button></div><p id="dbAbout">' + DATABASES['UniProt · protein'].about + '</p><p id="remote" role="status"></p><div class="science-only"><h4>Similar sequences</h4><p>Hands one of your sequences to NCBI in a new tab.</p><div class="row compact"><button id="blast">BLAST at NCBI</button></div></div>';
+$('lookup').innerHTML = '<h4>One record</h4><div class="row compact"><select id="db" aria-label="Database">' + opts(Object.keys(DATABASES)) + '</select><input id="accession" placeholder="P69905" aria-label="Accession or name" aria-describedby="dbAbout"><button id="fetchBtn" class="primary">Fetch record</button></div><p id="dbAbout">' + DATABASES['UniProt · protein'].about + '</p><p id="remote" role="status"></p><div><h4>Similar sequences</h4><p>Hands one of your sequences to NCBI in a new tab.</p><div class="row compact"><button id="blast">BLAST at NCBI</button></div></div>';
 
 function pick(i) {
     let [t, k, ids, j] = shelf[i];
@@ -69,15 +71,21 @@ function pick(i) {
         $('ref').value = given.ref;
         $('origin').value = given.origin;
         $('variants').value = given.text;
-        variants()
+        variants();
+        refresh()
     }
 }
 $('db').onchange = () => {
     $('accession').placeholder = DATABASES[val('db')].example;
     $('dbAbout').textContent = DATABASES[val('db')].about
 };
+$('accession').onkeydown = e => {
+    if (e.key === 'Enter' && !$('fetchBtn').disabled) $('fetchBtn').click()
+};
 $('fetchBtn').onclick = async function() {
-    const { get, type, url } = DATABASES[val('db')];
+    // The menu may change while the answer is on its way.
+    const db = val('db'),
+        { get, type, url } = DATABASES[db];
     // Several names at once, and nothing leaves the computer.
     if (get === 'microRNA') return getMirna(val('accession').trim() || $('accession').placeholder);
     let id = val('accession').trim().toUpperCase() || $('accession').placeholder;
@@ -85,6 +93,7 @@ $('fetchBtn').onclick = async function() {
     if (get === 'model') return getModel(id);
     if (get === 'pfam') return getPfam(id, this);
     if (get === 'structure') {
+        if (!/^\d[A-Z0-9]{3}$/.test(id)) return tell('Enter a PDB code, such as 1A3N.');
         showStructure();
         return getStructures([id])
     }
@@ -108,10 +117,10 @@ $('fetchBtn').onclick = async function() {
                 value
             } = await stream.read();
             if (done) break;
-            src += dec.decode(value);
+            src += dec.decode(value, { stream: true });
             if (src.length > 30000) {
                 stream.cancel();
-                throw Error('Choose a record under 20,000 letters')
+                throw Error('Choose a record of up to 20,000 letters')
             }
         }
         if (!src.startsWith('>') || /\n\s*>/.test(src)) throw Error('Expected one FASTA record');
@@ -119,32 +128,34 @@ $('fetchBtn').onclick = async function() {
         if (type === 'RNA') src = src.split('\n').map(l => l.startsWith('>') ? l : l.replaceAll('T', 'U')).join('\n');
         // What came back is shown first, so that you decide whether it is what you wanted.
         const [head, ...body] = src.trim().split('\n'),
-            letters = body.join('').replace(/\s/g, ''),
-            answer = await pickFrom({
-                title: 'Import ' + id + '?',
-                intro: val('db') + ' sent this record. Importing it replaces the sequences now open, which Undo brings back.',
-                columns: ['Record', 'Type', 'Letters', 'Starts with'],
-                items: [[head.slice(1, 90), type, letters.length, letters.slice(0, 24) + (letters.length > 24 ? '…' : '')]],
-                checked: [0],
-                single: true,
-                actions: [{ label: 'Import and play', value: 'play', primary: true }, { label: 'Import', value: 'load' }]
-            });
+            letters = body.join('').replace(/\s/g, '');
+        if (letters.length > 20000) throw Error('Choose a record of up to 20,000 letters');
+        const answer = await pickFrom({
+            title: 'Import ' + id + '?',
+            intro: db + ' sent this record. Importing it replaces the sequences now open, which Undo brings back.',
+            columns: ['Record', 'Type', 'Letters', 'Starts with'],
+            items: [[head.slice(1, 90), type, letters.length, letters.slice(0, 24) + (letters.length > 24 ? '…' : '')]],
+            checked: [0],
+            single: true,
+            actions: [{ label: 'Import and play', value: 'play', primary: true }, { label: 'Import', value: 'load' }]
+        });
         if (!answer) return void ($('remote').textContent = 'Nothing imported.');
-        if (rows !== previous) throw Error('Another example is active');
         $('type').value = type;
-        load(src, val('db') + ' · ' + id);
+        load(src, db + ' · ' + id);
         preset(type === 'Protein' ? 3 : 0);
         $('remote').textContent = 'Loaded ' + id;
-        if (answer.action === 'play') play();
+        if (answer.action === 'play') play().catch(e => tell(e.message));
         else tell('Loaded ' + id + ' · Press Play')
     } catch (e) {
-        $('remote').innerHTML = esc(e.message) + ' · Browser or network restrictions may block requests. <a target="_blank" rel="noopener" href="' + source + '">Open source</a> and save the FASTA, then open it under My data.'
+        // Saving the file by hand helps only where the request itself failed.
+        const blocked = ['TypeError', 'TimeoutError', 'AbortError'].includes(e.name);
+        $('remote').innerHTML = esc(e.message.replace(/\.$/, '')) + '. ' + (blocked ? 'Browser or network restrictions may block requests. ' : '') + '<a target="_blank" rel="noopener" href="' + source + '">Open source</a>' + (blocked ? ' and save the FASTA, then open it under Upload data.' : '')
     } finally {
         this.disabled = false
     }
 };
 // A Pfam family from InterPro. Its members are shown first, and those you tick are imported aligned.
-const PFAM_MOST = 100;
+const PFAM_MOST = 64;
 async function getPfam(id, button) {
     if (!SS.PFAM_ID.test(id)) return tell('Enter a Pfam family, such as PF00034.');
     const previous = rows;
@@ -169,20 +180,20 @@ async function getPfam(id, button) {
             columns: ['Member', 'UniProt', 'Residues', 'Letters'],
             items: all.map(m => [m.name, m.acc, m.from ? m.from + '-' + m.to : '', m.seq.replace(/[.-]/g, '').length]),
             checked: all.slice(0, Math.min(all.length, 50)).map((_, i) => i),
+            most: PFAM_MOST,
             actions: [{ label: 'Import and play', value: 'play', primary: true }, { label: 'Import', value: 'load' }]
         });
         if (!answer) return void ($('remote').textContent = 'Nothing imported.');
-        if (answer.picked.length > PFAM_MOST) return void ($('remote').textContent = 'Choose ' + PFAM_MOST + ' members or fewer.');
-        if (rows !== previous) throw Error('Another example is active');
         const chosen = answer.picked.map(i => all[i]);
         $('type').value = 'Protein';
         load(SS.pfamFasta(chosen), (family.name || 'Pfam family') + ' · ' + id);
         preset(3);
         const loaded = 'Loaded ' + answer.picked.length + ' of ' + all.length + ' members of ' + id + '.';
         $('remote').textContent = loaded;
-        await offerStructures(chosen, loaded);
-        if (answer.action === 'play') play();
-        else tell('Loaded ' + id + ' · Press Play')
+        // The music does not wait for the answer about structures.
+        if (answer.action === 'play') play().catch(e => tell(e.message));
+        else tell('Loaded ' + id + ' · Press Play');
+        await offerStructures(chosen, loaded)
     } catch (e) {
         $('remote').innerHTML = esc(e.message) + ' <a target="_blank" rel="noopener" href="' + SS.pfamPage(id) + '">Open ' + id + ' at InterPro</a>'
     } finally {
@@ -206,7 +217,7 @@ async function offerStructures(members, loaded) {
     } catch {
         return void say('UniProt could not be asked for structures. Structure, in the Bioscientist tab, takes PDB codes.')
     }
-    if (rows !== asked) return;
+    if (rows !== asked) return void say('The sequences changed, so no structures were added.');
     const found = members.map(m => ({ m, best: SS.bestPdb(known[m.acc], m.from, m.to) })).filter(x => x.best);
     if (!found.length) return void say('None of these members has a structure in the Protein Data Bank that holds its part of the family.');
     const answer = await pickFrom({
@@ -267,7 +278,7 @@ async function readInto(dest, f) {
 for (const id of ['fasta', 'vcf']) $(id).onchange = function() {
     const files = Array.from(this.files);
     this.value = '';
-    if (files.length) return id === 'vcf' ? readInto('variants', files[0]) : openFile(files[0], files)
+    if (files.length) return (id === 'vcf' ? readInto('variants', files[0]) : openFile(files[0], files)).catch(unread)
 };
 $('apply').onclick = () => {
     variants();
@@ -317,9 +328,15 @@ $('seek').oninput = () => seek(clamp(num('seek') - 1, A, B));
 function range() {
     let a = Math.round(num('from')),
         b = Math.round(num('to'));
-    if (a < 1 || b > L || b < a) return tell('Use an increasing range within the alignment.');
+    if (a < 1 || b > L || b < a) {
+        $('from').value = A + 1;
+        $('to').value = B + 1;
+        return tell('Use an increasing range within the alignment.')
+    }
     pos = A = a - 1;
     B = b - 1;
+    $('from').value = a;
+    $('to').value = b;
     refresh()
 }
 $('region').onclick = range;
@@ -348,7 +365,8 @@ const columnClick = id => e => {
     let r = e.target.getBoundingClientRect(),
         x = e.clientX - r.left,
         i = id.startsWith('grid') ? x < left ? -1 : first + Math.floor((x - left) / cell) : id === 'roll' ? A + Math.floor((x - 29) / (r.width - 29) * plan.length) : Math.floor(x / r.width * L);
-    if (i < 0 || i >= L) return;
+    // The names of the notes stand left of the first column of the roll.
+    if (i < 0 || i >= L || id === 'roll' && (i < A || i > B)) return;
     if (e.shiftKey) {
         if (anchor === null) {
             anchor = i;
@@ -395,7 +413,7 @@ $('panes').addEventListener('input', e => {
 });
 $('panes').addEventListener('change', e => {
     let id = e.target.id;
-    if (!id || ['lo', 'hi', 'bypass', 'restore', 'trialSeed', 'bioRef'].includes(id) || id.startsWith('kit') || isBandTone(id)) return;
+    if (!id || ['lo', 'hi', 'bypass', 'restore', 'trialSeed', 'bioRef'].includes(id) || isBandTone(id)) return;
     if (['regionType', 'minSpan', 'fraction', 'copies'].includes(id)) {
         findRuns();
         return
@@ -407,9 +425,11 @@ $('panes').addEventListener('change', e => {
     refresh()
 });
 window.onkeydown = e => {
+    // Shortcuts of the browser and an open window keep their keys.
+    if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return;
     if (/INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY/.test(e.target.tagName) && !(e.code === 'Space' && spaceIsPlay(e.target))) return;
-    // The list of bookmarks is in the scientist view only.
-    if (e.code === 'KeyB' && bioView()) mark();
+    // The list of bookmarks is in Sound from properties. `page` stays after that section is closed or its group is left.
+    if (e.code === 'KeyB' && page === 8 && !$('p8').hidden && !partOf(8).hidden) mark();
     if (e.code === 'Space') {
         e.preventDefault();
         spaceTaken = true;

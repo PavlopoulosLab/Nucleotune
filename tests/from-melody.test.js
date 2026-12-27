@@ -136,3 +136,30 @@ test('a tune made during a tour follows the sequence that was opened to end it',
     assert.equal(run('kind'), 'Protein');
     assert.equal(run('tuneLetters'), run("SS.lettersFromNotes(SS.readNotes('C4 D4 E4 F#4 G4 A4 C5'), map)"))
 });
+
+test('double sharps and flats are read, and a number that is no octave is skipped', () => {
+    const { run } = openStudio(), read = s => run(`SS.readNotes('${s}')`);
+    assert.deepEqual(read('C##4 Dbb4 bb4 B#3 Cb4'), [62, 60, 70, 60, 59]);
+    assert.deepEqual(read('C♯♯4 D♭♭4'), [62, 60]);
+    assert.deepEqual(read('C123 C###4 E4'), [64])
+});
+
+test('what was played is written in the order it sounds', () => {
+    const { run, $ } = open();
+    run("take = [{ at: 8, p: 60, length: 1, v: 1 }, { at: 4, p: 64, length: 1, v: 1 }]; showTune(); 1");
+    $('tuneTake').onclick();
+    assert.equal($('tuneNotes').value, 'E4 C4')
+});
+
+test('a loaded tune plays its own notes, with a changed note map and after another alphabet', () => {
+    const { run, $ } = open();
+    assert.deepEqual([$('tuneLoad').disabled, $('tuneCopy').disabled], [true, true], 'nothing to load or save yet');
+    $('tuneNotes').value = 'C4 D4 E4 G4';
+    $('tuneMake').onclick();
+    assert.equal($('tuneCopy').disabled, false);
+    run("$('type').value = 'DNA'; load('>a\\nACGT'); Object.assign(map, { A: 64, C: 67, G: 60, T: 62 }); refresh(); 1");
+    $('tuneLoad').onclick();
+    assert.equal(run('kind'), 'DNA');
+    assert.deepEqual(run('Array.from(rows[0].seq).map(x => map[x])'), [60, 62, 64, 67]);
+    assert.equal(run('rows[0].seq'), 'GTAC')
+});

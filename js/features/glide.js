@@ -51,9 +51,11 @@ function glideFrom(from, back) {
         // When the whole preview would have begun.
         at = now - from * GLIDE_SECONDS,
         steps = Math.min(L, GLIDE_SECONDS * GLIDE_STEPS),
-        loud = .22 * num('volume') / 100;
+        loud = .22,
+        vol = ctx.createGain();
+    vol.gain.value = num('volume') / 100;
     o.type = 'triangle';
-    o.connect(g).connect(pan).connect(ctx.destination);
+    o.connect(g).connect(vol).connect(pan).connect(ctx.destination);
     for (let k = Math.floor(from * steps); k < steps; k++) {
         const first = Math.floor(k * L / steps),
             some = shares.slice(first, Math.max(first + 1, Math.floor((k + 1) * L / steps))),
@@ -71,6 +73,7 @@ function glideFrom(from, back) {
     gliding = {
         o,
         g,
+        vol,
         at,
         back,
         // The marker walks along, so that the eye finds what the ear heard.
@@ -114,6 +117,9 @@ function showRuns() {
 ACTIONS.allColumns = () => $('entire').click();
 $('glide').onclick = () => gliding ? stopGlide() : startGlide().catch(e => tell(e.message));
 silenceListeners.push(stopGlide);
+$('volume').addEventListener('input', () => {
+    if (gliding) gliding.vol.gain.value = num('volume') / 100
+});
 const seekBeforeGlide = seek;
 // Whoever goes somewhere during the preview has heard enough of it, and stays there.
 seek = function(i) {

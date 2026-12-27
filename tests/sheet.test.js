@@ -298,6 +298,27 @@ test('every view in the middle has a handle under it, and the height it sets sta
     assert.equal(again.$('maps').classList.contains('sized'), false)
 });
 
+test('an enlarged view follows the window, and its handle keeps nothing', () => {
+    const page = openStudio({ url: '?lib=0&view=science' }), { run, $ } = page,
+        tall = () => run("$('maps').style.getPropertyValue('--sized-h')"),
+        grip = name => $('grip-maps').getAttribute('aria-value' + name);
+    $('showMaps').click();
+    run("gripHeight('maps', 300); $('bar').getBoundingClientRect = () => ({ top: innerHeight - 100 }); 1");
+    $('enlarge').click();
+    assert.equal(tall(), '670px');
+    page.give('innerHeight', 600);
+    page.fire('resize', { isTrusted: true });
+    assert.equal(tall(), '470px');
+    // The handle still works, and the event it sends does not undo it.
+    run("gripHeight('maps', 420); 1");
+    page.fire('resize', {});
+    assert.equal(tall(), '420px');
+    assert.deepEqual([grip('min'), grip('max'), grip('now')], ['140', '1200', '420'], 'a value inside its limits');
+    $('enlarge').click();
+    assert.equal(tall(), '300px');
+    assert.equal(page.localStorage.getItem('ss-height-maps'), '300')
+});
+
 test('the handle under the sheet sets its height, which stays, and a double-click fits it again', () => {
     const page = openStudio({ url: '?lib=7' }), { run, $ } = page;
     $('showSheet').click();
@@ -310,4 +331,90 @@ test('the handle under the sheet sets its height, which stays, and a double-clic
     assert.equal(openStudio({ url: '?lib=7', localStorage: page.localStorage }).run("$('sheetScroll').style.getPropertyValue('--sized-h')"), '500px', 'remembered');
     $('grip-sheet').ondblclick();
     assert.equal($('sheetScroll').classList.contains('sized'), false)
+});
+
+test('a key is written with seven letters, and every pitch reads back as it sounds', () => {
+    const { run } = openStudio(),
+        spell = (key, scale) => run(`SS.spellKey(names.indexOf('${key}'), scales['${scale}'])`),
+        inKey = (key, scale) => run(`scales['${scale}'].map(s => (s + names.indexOf('${key}')) % 12)`).map(p => spell(key, scale)[p]);
+    assert.deepEqual(inKey('D', 'Hijaz'), ['D', 'E-1', 'F1', 'G', 'A', 'B-1', 'C']);
+    assert.deepEqual(inKey('D', 'Harmonic minor'), ['D', 'E', 'F', 'G', 'A', 'B-1', 'C1']);
+    assert.deepEqual(inKey('C', 'Mixolydian'), ['C', 'D', 'E', 'F', 'G', 'A', 'B-1']);
+    const natural = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 },
+        odd = [];
+    for (const scale of run('Object.keys(scales).filter(s => scales[s].length === 7)'))
+        for (const key of run('names')) {
+            if (new Set(inKey(key, scale).map(x => x[0])).size < 7) odd.push(key + ' ' + scale);
+            const xml = make(Array.from({ length: 48 }, (_, at) => ({ at, length: 1, p: 36 + at })), { columns: 48, names: spell(key, scale) });
+            assert.deepEqual(all(xml, 'pitch').map(p => natural[one(p, 'step')] + +(one(p, 'alter') ?? 0) + 12 * (+one(p, 'octave') + 1)), Array.from({ length: 48 }, (_, k) => 36 + k), key + ' ' + scale)
+        }
+    assert.deepEqual(odd, ['G# Bhairav'], 'only a key that needs double sharps does without');
+    // B sharp and C flat belong to the octave of their letter, on the page as in the file.
+    const stem = (p, names) => SS.engrave(planOf([{ at: 0, length: 1, p }], { names })).page(0).items.filter(i => i.points).at(-1).points[0][1];
+    const usual = spell('C', 'Major');
+    assert.equal(stem(60, usual.with(0, 'B1')), stem(59));
+    assert.equal(stem(59, usual.with(11, 'C-1')), stem(60));
+    run("(preset(styles.findIndex(s => s[0] === 'Desert caravan')), 1)");
+    const steps = new Set(all(run('scoreText()'), 'pitch').map(p => one(p, 'step') + (one(p, 'alter') ?? '')));
+    assert.ok(!steps.has('D1') && !steps.has('A1'), [...steps].join(' '));
+    // Chords may hold a note that the palette has not: B flat in D Dorian and in F Lydian.
+    for (const [key, scale] of [['D', 'Dorian'], ['F', 'Lydian']]) {
+        run(`(preset(0), $('key').value = '${key}', $('scale').value = '${scale}', $('scale').onchange?.(), refresh(), 1)`);
+        assert.equal(run('scoreData().names[10]'), 'B-1', key + ' ' + scale)
+    }
+    assert.deepEqual(inKey('B', 'Lydian'), ['B', 'C1', 'D1', 'E1', 'F1', 'G1', 'A1'])
+});
+
+test('a note struck after a tie over the bar line has its own sharp', () => {
+    const items = (a, b, c) => SS.engrave(planOf([{ at: 6, length: 4, p: a }, { at: 10, length: 1, p: b }, { at: 12, length: 1, p: c }], { columns: 16 })).page(0).items.length;
+    // Every sharp and every natural is four shapes: two sharps and a natural here.
+    assert.equal(items(66, 66, 65) - items(65, 65, 65), 12)
+});
+
+test('nine equal notes in six eighths are three groups of triplets, and 7/8 is 2 + 2 + 3', () => {
+    const plan = SS.scorePlan({ title: 'T', tempo: 90, beats: 6, unit: 8, columns: 9, perBar: 9, parts: [{ name: 'P', notes: Array.from({ length: 9 }, (_, at) => ({ at, length: 1, p: 60 })) }] });
+    assert.deepEqual(plan.parts[0].measures[0].map(p => [p.from, p.length, p.type]), Array.from({ length: 9 }, (_, k) => [k * 8, 8, 'eighth']));
+    const long = planOf([{ at: 0, length: 5, p: 60 }, { at: 5, length: 1, p: 62 }], { perBar: 12, columns: 12 });
+    assert.deepEqual(long.parts[0].measures[0].map(p => p.length), [24, 16, 8, 48], 'a long note ends on a third of a beat');
+    const { run } = openStudio({ url: '?lib=0' });
+    run("(preset(styles.findIndex(s => s[0] === 'Odd footsteps')), 1)");
+    assert.equal(one(run('scoreText()'), 'beats'), '2+2+3')
+});
+
+test('the start codon cue is the same drum in the score as in the MIDI file', () => {
+    const { run } = openStudio();
+    run("($('type').value = 'DNA', load('>a\\nATGAAATAA'), $('mode').value = 'Codons', $('frameStop').value = 'Silent until a start codon', 1)");
+    for (const [kit, name] of [['808 kit', 'Snare'], ['Latin percussion', 'High bongo'], ['Studio kit', 'Snare']]) {
+        run(`($('sound2').value = '${kit}', refresh(), 1)`);
+        assert.ok(run("events().some(e => e.p === 40 && e.sound === 'Drums')"));
+        const xml = run('scoreText()'),
+            [, id] = /<instrument id="(P\d+-I40)"\/>/.exec(xml);
+        assert.ok(xml.includes(`<score-instrument id="${id}"><instrument-name>${name}<`), kit)
+    }
+});
+
+test('without a score the page buttons rest, and come back with it', () => {
+    const { run, $ } = openStudio({ url: '?lib=0' });
+    $('showSheet').click();
+    run("(rows.forEach(r => r.mute = true), [0, 1, 2].forEach(i => $('bandMute' + i).checked = true), refresh(), 1)");
+    assert.match($('pageNow').textContent, /Nothing sounds/);
+    assert.deepEqual([$('pageBack').disabled, $('pageOn').disabled, $('sheetCursor').hidden], [true, true, true]);
+    // A new size must not write a score that is not there.
+    $('sheetLarger').click();
+    run('(rows.forEach(r => r.mute = false), refresh(), 1)');
+    assert.deepEqual([$('pageOn').disabled, $('sheetCursor').hidden], [false, false]);
+    // The same after a plan that could not be made.
+    run("{ const real = foldNote; foldNote = () => { throw Error('Too many notes.') }; refresh(); foldNote = real } 1");
+    assert.deepEqual([$('pageBack').disabled, $('pageOn').disabled, $('sheetCursor').hidden], [true, true, true])
+});
+
+test('a long note stays in the moving score as long as it sounds', () => {
+    const { run } = openStudio({ url: '?lib=0' });
+    run(`(plan = [{ t: 0, a: [{ sound: 'Piano', p: 64, l: 9, v: 1, pan: 0, src: 'Row 1', at: 0, i: 0 }] }, ...Array.from({ length: 80 }, (_, k) => ({ t: (k + 1) * .25, a: [] }))], 1)`);
+    run('var lines = [], rectBefore = rect; rect = (g, color, x, y, w, h) => { if (h === 2 && w > 2) lines.push([x, w]); rectBefore(g, color, x, y, w, h) }; 1');
+    run("(sheetShown = false, $('notes').hidden = false, 1)");
+    for (const [column, there] of [[4, true], [34, true], [70, false]]) {
+        run(`(lines = [], pos = A + ${column}, drawScore(), 1)`);
+        assert.equal(run('lines.length') > 0, there, 'column ' + column)
+    }
 });

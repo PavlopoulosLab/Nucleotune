@@ -63,7 +63,8 @@ function demo(i) {
     preset(st);
     if (i === 1) {
         $('variants').value = 'CHROM,POS,REF,ALT\ndemo,2,C,T\ndemo,5,G,A\ndemo,8,C,T\ndemo,16,C,G';
-        variants()
+        variants();
+        refresh()
     }
 }
 
@@ -83,7 +84,7 @@ function load(src, title) {
     raw = src;
     label = title;
     $('input').value = src;
-    $('msg').textContent = pad ? 'Unequal lengths. Shorter rows padded at the right.' : 'Loaded ' + rows.length + ' rows' + (read.format ? ' from ' + read.format + ' format' : '') + '.' + (read.note ? ' ' + read.note : '');
+    $('msg').textContent = pad ? 'Unequal lengths. Shorter rows padded at the right.' : 'Loaded ' + rows.length + (rows.length === 1 ? ' row' : ' rows') + (read.format ? ' from ' + read.format + ' format' : '') + '.' + (read.note ? ' ' + read.note : '');
     $('dataLabel').innerHTML = SS.sourceHtml(title + (pad ? ' · right padded' : ''));
     $('alphabet').textContent = kind;
     $('ref').innerHTML = rows.map((r, j) => '<option value="' + j + '">' + (j + 1) + ' · ' + esc(r.name) + '</option>').join('');
@@ -113,6 +114,8 @@ function variants() {
         ref = rows[num('ref')].seq,
         idx = [];
     variantText = val('variants').trim();
+    // What Find regions lists goes by the reference and the low complexity.
+    $('regionResults').innerHTML = '';
     $('origin').value = first;
     SS.numberColumns(cols, rows[num('ref')].seq, first);
     cols.forEach((c, i) => {
@@ -138,12 +141,12 @@ function variants() {
     }
     const { found, issues } = SS.placeVariants(cols, kind, variantText, val('contig').trim());
     hits = found;
-    $('report').textContent = hits.length + ' mapped alternate alleles · ' + Object.entries(issues).map(([k, n]) => k + ' (' + n + ')').join(' · ');
-    $('variantTable').innerHTML = hits.length ? table(['Contig', 'Position', 'REF', 'ALT', 'ID', 'Column', 'ALT in rows'], hits.slice(0, 500).map(x => [esc(x.chr), x.p, x.r, x.a, esc(x.id), jumpLink(x.i), rows.filter(r => r.seq[x.i].replace('U', 'T') === x.a.replace('U', 'T')).length])) : '';
+    $('report').textContent = [hits.length + (hits.length === 1 ? ' mapped alternate allele' : ' mapped alternate alleles'), ...Object.entries(issues).map(([k, n]) => k + ' (' + n + ')')].join(' · ');
+    $('variantTable').innerHTML = hits.length ? table(['Contig', 'Position', 'REF', 'ALT', 'ID', 'Column', 'ALT in rows'], hits.slice(0, 500).map(x => [esc(x.chr), x.p, x.r, x.a, esc(x.id), jumpLink(x.i), rows.filter(r => SS.asDna(r.seq[x.i], kind) === SS.asDna(x.a, kind)).length])) : '';
     // A musician sees how much there is to play. The rest is for the scientist view.
     $('stats').innerHTML = [
-        ['Sequences', rows.length],
-        ['Columns', L],
+        [rows.length === 1 ? 'Sequence' : 'Sequences', rows.length],
+        [L === 1 ? 'Column' : 'Columns', L],
         ['Conserved', cols.filter(c => c.conserved).length],
         ['Variable', cols.filter(c => c.variable).length],
         ['Missing', pct(1 - total / (L * rows.length))],
@@ -152,7 +155,7 @@ function variants() {
 }
 
 function table(h, r) {
-    return '<table><thead><tr>' + h.map(x => '<th>' + x + '</th>').join('') + '</tr></thead><tbody>' + r.map(a => '<tr>' + a.map(x => '<td>' + x + '</td>').join('') + '</tr>').join('') + '</tbody></table>'
+    return '<table><thead><tr>' + h.map(x => '<th>' + x + '</th>').join('') + '</tr></thead><tbody>' + r.map(a => '<tr>' + a.map(x => '<td>' + (x ?? '') + '</td>').join('') + '</tr>').join('') + '</tbody></table>'
 }
 const jumpLink = i => '<button ' + act('show', i) + '>' + (i + 1) + '</button>';
 const roles = ['Lead', 'Answer', 'Pulse', 'Anchor', 'Sustain', 'Spark'];
@@ -209,7 +212,7 @@ function renderMap() {
     }, (_, i) => i + 24)].map(n => '<option value="' + n + '" ' + (n === map[x] ? 'selected' : '') + '>' + (n < 0 ? 'Rest' : pitch(n)) + '</option>').join('') + '</select></div>').join('')
 }
 
-const progressions = ['1564', '1645', '2511', '1451', '1625', '1415', '111144115451', '1111', '1541', '1471'];
+const progressions = ['1564', '1645', '2511', '1451', '1625', '1415', '111144115415', '1111', '1541', '1471'];
 
 // The settings a style stands for.
 function presetValues(i) {

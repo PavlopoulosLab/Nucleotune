@@ -2,8 +2,8 @@
 // Guided tours: a few steps that set the Studio up, play something and say what to listen for.
 const globinPair = () => {
     const seq = TOUR_GLOBIN.entry.sequence.value;
-    if (rows[1]?.name.includes('E7V') && L === seq.length) return;
     setView('science');
+    if (rows[1]?.name.includes('E7V') && L === seq.length) return;
     $('type').value = 'Protein';
     load('>HBB_HUMAN P68871\n' + seq, 'Human beta globin · P68871');
     addKnown([TOUR_GLOBIN]);
@@ -50,7 +50,7 @@ const TOURS = [
             seek(6);
             tab(12)
         } },
-        { text: 'Last, the two places that hold the iron of the heme, where oxygen sits: letters 64 and 93. A lower bell rings there, and once in between, at 83, where a small molecule holds on that helps the blood let go of oxygen. Everything you used is under Analyze, in Protein annotations, and it works with other proteins too.', play: true, set: () => {
+        { text: 'Last, the two places that hold the iron of the heme, where oxygen sits: letters 64 and 93. A lower bell rings there, and once in between, at 83, where a small molecule holds on that helps the blood let go of oxygen. Everything you used is in the Bioscientist tab, in Protein annotations, and it works with other proteins too.', play: true, set: () => {
             globinPair();
             chooseRows([0]);
             hearKnown({ markAt: MARK_KINDS[1] });
@@ -64,11 +64,11 @@ const TOURS = [
             tab(LISTEN);
             showStage('score')
         } },
-        { at: 'paneTitle', text: 'The same letters in another style. Only the band, the key and the speed changed. There are twenty-seven styles, under Sound, in Style and tempo.', play: true, set: () => {
+        { at: 'paneTitle', text: 'The same letters in another style. Only the instrument, the band, the key and the speed changed. There are ' + styles.length + ' styles, under Sound, in Style and tempo.', play: true, set: () => {
             preset(6);
-            tab(0)
+            tab(LISTEN)
         } },
-        { at: 'paneTitle', text: 'Add a room. Concert hall puts reverb around the music, and Effects has echo, chorus, warmth, bass, treble and fades too.', play: true, set: () => {
+        { at: 'paneTitle', text: 'Add a room. Concert hall puts reverb around the music, and Effects has echo, chorus and fades too. Warmth, bass and treble are in the Mixer.', play: true, set: () => {
             ACTIONS.fx(1);
             tab(3)
         } },
@@ -93,7 +93,7 @@ function startTour(i) {
     keepTake();
     remember();
     // The work is copied, because parts of it, such as the note map, are changed in place.
-    touring = { steps: TOURS[i][2], at: 0, before: present, past: [...past], future: [...future], work: JSON.parse(JSON.stringify(workNow())), view, page, pos, typed: { input: val('input') === raw ? null : val('input'), variants: val('variants') === variantText ? null : val('variants') } };
+    touring = { steps: TOURS[i][2], at: 0, before: present, past: [...past], future: [...future], work: JSON.parse(JSON.stringify(workNow())), view, page, pos, look: { ...kept }, shut: $('p' + page).hidden, typed: { input: val('input') === raw ? null : val('input'), variants: val('variants') === variantText ? null : val('variants') } };
     $('tourTitle').textContent = TOURS[i][0];
     $('tour').hidden = false;
     document.body.classList.add('touring');
@@ -196,13 +196,16 @@ function leaveHere(parts) {
 }
 function endTour() {
     if (!touring) return;
-    const { view: seen, page: open, pos: at, typed } = touring;
+    const { view: seen, page: open, pos: at, typed, look, shut } = touring;
     leaveTour();
     // What was typed but not yet loaded.
     for (const id in typed)
         if (typed[id] !== null) $(id).value = typed[id];
+    // The picture and the piano as they were, too. The width of the panel is the one on screen.
+    Object.assign(kept, look, { width: kept.width });
     setView(seen);
     tab(open);
+    if (shut) foldSections();
     if (at >= A && at <= B) seek(at);
     remember();
     if (fromKeyboard()) $('tourOpen').focus();

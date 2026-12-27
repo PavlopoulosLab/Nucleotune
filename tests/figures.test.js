@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import '../js/core/figures.js';
 import '../js/core/images.js';
+import '../js/core/viewer.js';
 import { openStudio } from './helpers/studio.js';
 
 const SS = globalThis.SS;
@@ -25,6 +26,21 @@ test('the alignment figure shows every letter, wrapped at 60 columns with number
     assert.equal(fig.items.filter(i => i.letters).map(i => i.letters).join(''), seq.slice(0, 60) + '-' + seq.slice(1, 60) + seq.slice(60) + seq.slice(60));
     for (const n of ['1', '10', '60', '70', '80']) assert.ok(texts(fig).includes(n), n);
     assert.deepEqual(texts(fig).filter(t => t === 'one').length, 2);
+    inside(fig)
+});
+
+test('the first column number gives way to the next ten, and the key ends inside the page', () => {
+    const seq = 'ACGT'.repeat(260),
+        cols = Array.from(seq, () => column({ snv: true, low: true })),
+        draw = (from, to, extra) => SS.alignmentFigure({ rows: [{ name: 'a very long name of a reference row', seq }], reference: 0, from, to, cols, ...extra }),
+        numbers = fig => texts(fig).filter(t => /^\d{4}$/.test(t));
+    assert.equal(numbers(draw(1008, 1015)).includes('1009'), false);
+    assert.ok(numbers(draw(1008, 1015)).includes('1010'));
+    assert.ok(numbers(draw(1005, 1015)).includes('1006'));
+    // A range that ends before the next ten still has a number.
+    assert.ok(numbers(draw(1008, 1008)).includes('1009'));
+    const fig = draw(1000, 1019, { palette: 'Purine or pyrimidine, stronger where conserved' });
+    assert.ok(texts(fig).some(t => /^Colors: Purine/.test(t)));
     inside(fig)
 });
 
@@ -65,7 +81,7 @@ test('profile bars are proportional to the data', () => {
     inside(fig)
 });
 
-test('long profiles average neighbouring columns and say so', () => {
+test('long profiles average neighboring columns and say so', () => {
     const cols = Array.from({ length: 2000 }, (_, i) => column({ share: i % 5 / 4 })),
         fig = SS.profileFigure({ from: 0, to: 1999, cols }),
         drawn = bars(fig, 'Consensus share');

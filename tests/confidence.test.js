@@ -20,7 +20,7 @@ test('the B-factor of each alpha carbon is kept', () => {
     assert.equal(chain.plddt, false)
 });
 
-test('a predicted model is recognised, so its values are read as confidence', () => {
+test('a predicted model is recognized, so its values are read as confidence', () => {
     const [chain] = SS.readStructure(CIF.replace('data_x', 'data_AF\n_ma_qa_metric.name pLDDT'));
     assert.deepEqual(chain.residues.map(r => r.b), [90.5, 70, 30]);
     assert.equal(chain.plddt, true)

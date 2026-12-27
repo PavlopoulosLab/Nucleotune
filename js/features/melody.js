@@ -7,7 +7,7 @@ $('p13').innerHTML = card('Repeats', '<p>Every place is compared with every othe
     card('Local rhythm', '<p>Repeats of 2 to 30 letters, and where they are. Coding DNA often shows a band at 3. The line below is spectral entropy: low where one rhythm stands out, high where none does.</p><canvas id="rhythmMap" height="190" role="img" aria-label="Strength of each repeat length along the sequence"></canvas><p id="rhythmBest"></p>') +
     card('Rows as melodies', '<p>Each row is read as a melody with the current note map, and compared with the reference row. Warping lets one melody linger while the other moves on, so gaps matter less than in the alignment.</p><div id="melodyTable" class="scroll"></div><div class="row">' + button('melodyCsv', 'Comparison CSV') + '</div>') +
     '<div id="wordsBox">' + card('Word signature', '<p>How often each word of three bases occurs. Two DNAs with similar words may be related, but this is a hint and not a test, above all for short sequences. DNA is counted on both strands.</p><canvas id="wordMap" height="120" role="img" aria-label="How often each three-base word occurs"></canvas><p id="wordNote"></p><div class="row"><button id="wordPlay">Hear the signature</button></div>') + '</div>' +
-    card('How these are calculated', '<details><summary>Methods and limits</summary><p>Repeats: the share of equal letters in a window of 12 residues or 24 bases, along every diagonal (a self-similarity matrix, the same as a dot plot). A repeat is listed where at least 60% of residues or 80% of bases agree. Statistics tests whether the longest exact repeat could be chance.</p><p>Local rhythm: a Morlet wavelet on the letters, one letter at a time, without the effect of composition. Longer repeats are measured over longer stretches, so they are placed less exactly.</p><p>Melodies: dynamic time warping (Sakoe and Chiba, 1978) gives the average distance in semitones along the best path. Because any two melodies can be warped somewhat alike, each row is also compared with ' + SHUFFLES + ' shuffled copies of itself. If it is closer than all of them, the order of the letters matters and not only which letters there are. Shared notes is the likeness of the 12 note names used. All of this depends on the note map, so it is not a measure of evolution. Use the identity for that.</p><p>Word signature: overlapping words, on both strands for DNA and as written for RNA. The idea of playing it follows Medina Rodríguez and others (DNA Symphony, 2013). A small number of letters cannot represent a genome.</p></details>');
+    card('How these are calculated', '<details><summary>Methods and limits</summary><p>Repeats: the share of equal letters in a window of 12 residues or 24 bases, along every diagonal (a self-similarity matrix, the same as a dot plot). A repeat is listed where at least 60% of residues or 80% of bases agree. Tests, in the Statistician tab, checks whether the longest exact repeat could be chance.</p><p>Local rhythm: a Morlet wavelet on the letters, one letter at a time, without the effect of composition. Longer repeats are measured over longer stretches, so they are placed less exactly.</p><p>Melodies: dynamic time warping (Sakoe and Chiba, 1978) gives the average distance in semitones along the best path. Because any two melodies can be warped somewhat alike, each row is also compared with ' + SHUFFLES + ' shuffled copies of itself. If it is closer than all of them, the order of the letters matters and not only which letters there are. Shared notes is the likeness of the 12 note names used. All of this depends on the note map, so it is not a measure of evolution. Use the identity for that.</p><p>Word signature: overlapping words, on both strands for DNA and as written for RNA. The idea of playing it follows Medina Rodríguez and others (DNA Symphony, 2013). A small number of letters cannot represent a genome.</p></details>');
 
 let melodyFor = '',
     melodyRows = [],
@@ -37,7 +37,7 @@ function compareMelodies() {
             d = fits ? SS.warp(tune, own).distance : null;
         return {
             j,
-            identity: SS.comparePair(rows[ref].seq, r.seq).identity,
+            identity: SS.comparePair(rows[ref].seq, r.seq, kind).identity,
             distance: d,
             // Fewer shuffles would be needed for a table of many rows, so long lists skip them.
             beats: fits && rows.length <= 12 && tune.length * own.length <= 2.5e5 ? Array.from({ length: SHUFFLES }, (_, k) => SS.warp(tune, shuffled(own, k + 1)).distance).filter(x => d < x).length : null,
@@ -102,6 +102,7 @@ function drawRhythm(seq) {
     p.power.forEach((r, k) => r.forEach((v, i) => {
         if (v > p.power[best[0]][best[1]]) best = [k, i]
     }));
+    if (p.power[best[0]][best[1]] < 1e-9) return $('rhythmBest').textContent = 'No rhythm: the sequence is the same letter throughout.';
     const r = rows[num('melodyRow')];
     $('rhythmBest').innerHTML = 'Strongest: every ' + periods[best[0]] + ' letters, around letter ' + (best[1] * p.step + 1) + ' ' + jumpLink(columnOf(r, Math.min(seq.length - 1, best[1] * p.step))) + '.'
 }
@@ -115,10 +116,12 @@ function drawWords(seq) {
         top = Math.max(1e-9, ...s.share);
     s.share.forEach((v, i) => {
         rect(g, [teal, P.c, purple, amber][i >> 4], i * z, 96 - v / top * 90, Math.max(1, z - 1), v / top * 90);
-        if (i % 16 === 0) text(g, 'A C G T'.split(' ')[i >> 4] + ' first', i * z, 114, P.label)
+        if (i % 16 === 0) text(g, (kind === 'RNA' ? 'ACGU' : 'ACGT')[i >> 4] + ' first', i * z, 114, P.label)
     });
-    const best = s.share.map((v, i) => [v, s.words[i]]).sort((a, b) => b[0] - a[0]).slice(0, 5).filter(x => x[0]);
-    $('wordNote').textContent = 'Most common: ' + best.map(([v, x]) => x + ' ' + pct(v)).join(', ') + '. Words run from AAA to TTT.'
+    const said = x => kind === 'RNA' ? x.replaceAll('T', 'U') : x,
+        best = s.share.map((v, i) => [v, s.words[i]]).sort((a, b) => b[0] - a[0]).slice(0, 5).filter(x => x[0]);
+    $('wordPlay').disabled = !best.length;
+    $('wordNote').textContent = best.length ? 'Most common: ' + best.map(([v, x]) => said(x) + ' ' + pct(v)).join(', ') + '. Words run from AAA to ' + said('TTT') + '.' : 'There is no word of three bases in this sequence.'
 }
 
 // Up to two sequences at once, one in each ear: a common word sounds high and loud.

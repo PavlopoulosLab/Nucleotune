@@ -263,3 +263,109 @@ test('the family that comes with variants opens with them placed, and the Pfam f
     assert.equal($('variants').value.split('\n').length - 1, 187);
     assert.ok(run('al.columns.filter(c => c.v.length).length') > 60)
 });
+
+test('findings give their positions and letters in the reference that the report names', () => {
+    const { paste, key, move, run, $, said } = open();
+    paste('>a\nMKACDEF\n>b\n--AVDEF');
+    move(4);
+    key('s');
+    assert.deepEqual(run('[findings[0].refFrom, findings[0].letters]'), [4, 'C']);
+    $('reference').value = '1';
+    $('first').value = '100';
+    $('variants').value = '101,V,A';
+    $('applyReference').click();
+    assert.deepEqual(run('[findings[0].refFrom, findings[0].refTo, findings[0].letters]'), [101, 101, 'V']);
+    assert.equal(said(), 'Reference: b. 1 variant placed.')
+});
+
+test('a region saved again from a finding keeps the rule it was found with', () => {
+    const { paste, key, run, $ } = open();
+    paste(three);
+    key('C', { shiftKey: true });
+    key('c');
+    key('s');
+    $('share').value = '70';
+    $('share').dispatchEvent({ type: 'change' });
+    run('move(0); 1');
+    key('f');
+    key('s');
+    const rules = run('findings.map(f => f.rule)');
+    assert.ok(rules[0]);
+    assert.deepEqual(rules, [rules[0], rules[0]])
+});
+
+test('a key held down acts once, and does not type into the note', () => {
+    const { key, run, $ } = open();
+    key('s');
+    assert.ok(key('s', { repeat: true }));
+    assert.equal(run('findings.length'), 1);
+    const typed = (extra, stopped = false) => ($('note1').dispatchEvent({ type: 'keydown', repeat: true, preventDefault: () => stopped = true, ...extra }), stopped);
+    assert.ok(typed({ key: 's' }));
+    assert.ok(!typed({ key: 'Tab' }));
+    $('note1').value = 'a';
+    assert.ok(!typed({ key: 's' }));
+    // Steps from place to place do repeat.
+    const before = run('pos');
+    key('d', { repeat: true });
+    assert.notEqual(run('pos'), before)
+});
+
+test('stopped before the first column sounds, the overview leaves the place as it was, and quiet tones fade', () => {
+    const { key, move, give, $, run } = open(),
+        ctx = new FakeAudio();
+    give('AudioContext', function() { return ctx });
+    $('refTones').value = 'Scale first, then a steady midpoint';
+    move(60);
+    key('p');
+    ctx.currentTime = .3;
+    key('p');
+    assert.equal(run('pos'), 59);
+    ctx.nodes.length = 0;
+    $('volume').value = '3';
+    key('t');
+    for (const { gain } of ctx.nodes.filter(n => n.kind === 'Gain')) {
+        const [, level] = gain.steps.find(s => s[0] === 'line'),
+            [, end] = gain.steps.find(s => s[0] === 'curve');
+        assert.ok(end < level, end + ' after ' + level)
+    }
+});
+
+test('an example that arrives late does not replace what was opened since', async () => {
+    const { paste, give, $, run, said } = open();
+    let arrive;
+    give('fetch', () => new Promise(r => arrive = r));
+    $('example').value = String(run('EXAMPLES.length - 1'));
+    const late = $('openExample').onclick();
+    paste(three);
+    const before = said();
+    // Its failure is not told either.
+    arrive({ ok: false, status: 404 });
+    await late;
+    assert.match($('title').textContent, /^Pasted alignment/);
+    assert.equal(said(), before);
+    give('fetch', async () => ({ ok: true, text: async () => '>x\nACGT\n>y\nACGA' }));
+    const next = $('openExample').onclick();
+    paste(three);
+    await next;
+    assert.match($('title').textContent, /^Pasted alignment/)
+});
+
+test('examples are listed with the rows they have, and a damaged link opens the first one', () => {
+    const { run } = open();
+    for (const [name, rows] of run("EXAMPLES.filter(x => / rows$/.test(x.name)).map(x => [x.name, SS.readAlignment(x.text, x.type).rows.length])")) assert.ok(name.endsWith(', ' + rows + ' rows'), name);
+    for (const lib of ['length', 'map', '99']) {
+        const { $, said } = open({ url: '?lib=' + lib });
+        assert.match($('title').textContent, /Alpha globins/);
+        assert.doesNotMatch(said(), /Not opened/)
+    }
+});
+
+test('a column with a variant has a mark of its own on the strip', () => {
+    const { run, $ } = open(),
+        bars = [];
+    $('strip').getContext = () => ({ scale() {}, fillRect: (...a) => bars.push(a) });
+    run('drawStrip()');
+    assert.equal(bars.filter(b => b[1] === 0 && b[3] === 6).length, 0);
+    run('al.columns[3].v = [{}]; drawStrip()');
+    assert.equal(bars.filter(b => b[1] === 0 && b[3] === 6).length, 1)
+});

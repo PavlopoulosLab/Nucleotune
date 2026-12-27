@@ -402,3 +402,59 @@ test('clicks missed while the page was busy are left out, not played at once', a
     page.tick();
     assert.ok(run('beats').filter(t => Math.abs(t - made[0].currentTime) < .001).length <= 1, JSON.stringify(run('beats')))
 });
+
+test('the count-in leads up to the beat where the music starts', async () => {
+    const { run } = open('?lib=0&mode=Direct');
+    run("$('countIn').value = '1 bar'; refresh(); 1");
+    run('var levels, soundBefore = sound; sound = (o, e, at) => { if (e.p === 37 && e.l === .1) levels.push(e.v); return soundBefore(o, e, at) }; 1');
+    for (const [column, levels] of [[0, [.95, .5, .5, .5]], [2, [.5, .5, .5, .95]], [8, [.95, .5, .5, .5]]]) {
+        run(`(stop(), levels = [], pos = A + ${column}, 1)`);
+        await run2(run, 'play()');
+        assert.deepEqual(run('levels'), levels, 'from column ' + (column + 1))
+    }
+});
+
+test('the last notes ring to their end', () => {
+    const { run } = open('?lib=0');
+    run("(preset(styles.findIndex(s => s[0] === 'Quiet orbit')), $('to').value = 1, range(), 1)");
+    const over = run('Math.max(...events().map(e => e.at + e.l)) - plan.length * timing().dt');
+    assert.ok(over > 1.5, 'the chord is longer than the range: ' + over);
+    assert.ok(run('soundTail()') - 1 > over)
+});
+
+test('a path that sounds fades before it is taken apart', () => {
+    const page = open(), { run, made } = page;
+    page.give('later', []);
+    page.give('setTimeout', f => (page.run('1'), page.waiting = f, 1));
+    run('ctx = new AudioContext; ctx.state = "running"; ctx.currentTime = 5; var path = routing(ctx); drop(path); 1');
+    assert.deepEqual(run('path.fade.gain.steps'), [['set', 1, 5], ['line', 0, 5.015]]);
+    assert.ok(run('path.an.to.length'), 'still connected while it fades');
+    page.waiting();
+    assert.equal(run('path.an.to.length'), 0);
+    assert.equal(made.length, 1)
+});
+
+test('notes played apart from the music follow the volume once', async () => {
+    const { run } = open();
+    run("$('volume').value = 50; var heard = [], soundBefore = sound; sound = (o, e, at) => (heard.push([e.v, o.vol.gain.value]), soundBefore(o, e, at)); 1");
+    await run2(run, "playAside([{ sound: 'Piano', p: 60, l: .2, v: .8, pan: 0, at: 0 }])");
+    assert.deepEqual(run('heard'), [[.8, .5]])
+});
+
+test('a plan that cannot be made says so where its length stood', () => {
+    const { run, $ } = openStudio({ url: '?lib=0' });
+    run("{ const real = foldNote; foldNote = () => { throw Error('Too many notes.') }; refresh(); foldNote = real } 1");
+    assert.equal($('length').textContent, 'Too many notes.');
+    run('(refresh(), 1)');
+    assert.match($('length').textContent, /columns/)
+});
+
+test('separate tracks stop when the music changes while they are made', async () => {
+    const { run, downloads, $ } = open('?lib=0&style=0');
+    run("(() => { const made = renderRange; let n = 0; renderRange = async (...a) => { const x = await made(...a); if (!n++) { $('tempo').value = 60; refresh() } return x } })()");
+    await run2(run, "$('stems').onclick()");
+    for (let i = 0; i < 60 && !/Try again/.test($('progress').textContent); i++) await new Promise(r => setTimeout(r, 5));
+    assert.match($('progress').textContent, /^The music changed while the tracks were made\. Try again\.$/);
+    assert.equal(downloads.length, 0);
+    assert.equal($('stems').disabled, false)
+});

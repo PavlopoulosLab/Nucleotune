@@ -33,7 +33,7 @@ function makeMap() {
     const what = val('mapKind'),
         list = fillMapRows(),
         [a, b] = [+val('mapOne'), +val('mapTwo')],
-        key = [what, a, b, val('mapWindow'), P.bg, P.cursor, teal, [...firstGroup].join('.'), val('ref'), look('rowOrder'), mapPixels()].join();
+        key = [what, a, b, val('mapWindow'), P.bg, P.cursor, teal, [...firstGroup].join('.'), groupsReady(), val('ref'), val('shapeFar'), look('rowOrder'), mapPixels()].join();
     if (mapMade?.cols === cols && mapMade.shapes === shapes && mapMade.key === key) return mapMade;
     const [low, high] = shapeRamp(),
         paper = rgb(P.bg),
@@ -41,7 +41,7 @@ function makeMap() {
         out = {};
     if (what === MAP_KINDS[0]) {
         const order = viewOrder().slice(0, 200),
-            values = SS.identities(order.map(j => rows[j].seq)),
+            values = SS.identities(order.map(j => rows[j].seq), kind),
             shown = values.flat().filter(v => v !== null),
             least = Math.min(...shown);
         Object.assign(out, {
@@ -52,12 +52,12 @@ function makeMap() {
             note: 'How many letters every two rows have in common.' + (rows.length > 200 ? ' The first 200 rows are shown.' : '') + ' Click a square to compare those two rows and hear them one in each ear.'
         })
     } else if (what === 'Rows as points') {
-        const D = SS.rowDistances(rows.map(r => r.seq)),
+        const D = SS.rowDistances(rows.map(r => r.seq), kind),
             // Without one group chosen from several rows, all points look alike.
             grouped = groupsReady();
         if (rows.length < 3) out.note = 'This map needs three rows or more.';
-        else Object.assign(out, SS.rowPoints(D), { grouped });
-        if (out.points) out.note = 'Each point is a row. The nearer two points, the more letters they share. A plane cannot keep every distance: this one holds about ' + Math.round(100 * out.share) + '% of them.' + (grouped ? ' Filled points are the first group chosen under Statistics.' : '') + ' Click a point to hear that row.'
+        else Object.assign(out, SS.rowPoints(D), { grouped, D });
+        if (out.points) out.note = 'Each point is a row. The nearer two points, the more letters they share. A plane cannot keep every distance: this one holds about ' + Math.round(100 * out.share) + '% of them.' + (grouped ? ' Filled points are the first group chosen under Tests, in the Statistician tab.' : '') + ' Click a point to hear that row.'
     } else if (what === 'Dot plot') {
         if (seqLength(a) * seqLength(b) > MOST_PAIRS) out.note = 'These sequences are too long for a dot plot, ' + seqLength(a) + ' by ' + seqLength(b) + ' letters. Up to 2000 by 2000 fit.';
         else {
@@ -70,8 +70,8 @@ function makeMap() {
                 note: 'A line along the diagonal is a stretch that both share. A step in it is an insertion or a deletion, and lines beside it are repeats. Click to go there.'
             })
         }
-    } else if (!list.length) out.note = 'This map needs a structure. Add one in the Structure tab.';
-    else if (what !== MAP_KINDS[0] && list.some(j => [a, b].includes(j) && shapes[j].ca.length ** 2 > MOST_PAIRS)) out.note = 'This structure is too large for a map. Up to 2000 residues fit.';
+    } else if (!list.length) out.note = 'This map needs a structure. Add one under Structure.';
+    else if ((what === 'Contact map' ? [a] : [a, b]).some(j => shapes[j].ca.length ** 2 > MOST_PAIRS)) out.note = 'This structure is too large for a map. Up to 2000 residues fit.';
     else if (what === 'Contact map') {
         const { ca } = shapes[a],
             n = ca.length,
@@ -90,7 +90,7 @@ function makeMap() {
             note: 'How close residues of ' + rows[a].name + ' lie in space. Helices are thick lines on the diagonal, and pairs of strands are lines beside or across it. Click to go there.'
         })
     } else {
-        if (list.length < 2 || a === b) out.note = 'This map needs the structures of two different rows. ' + (list.length < 2 ? 'Add another one in the Structure tab.' : 'Choose another row.');
+        if (list.length < 2 || a === b) out.note = 'This map needs the structures of two different rows. ' + (list.length < 2 ? 'Add another one under Structure.' : 'Choose another row.');
         else {
             const { letters } = shapeData(),
                 { columns, values } = SS.distanceDifference(shapes[a].ca, shapes[b].ca, letters[a], letters[b]),
@@ -107,6 +107,12 @@ function makeMap() {
                 note: 'What moved between ' + rows[a].name + ' and ' + rows[b].name + ', without superposing them. Empty squares keep their shape. Colored bands are parts that move against the rest. Click to go there.'
             })
         }
+    }
+    // Rows without letters, or structures without a column in common, leave no cells.
+    if (out.color && !(out.n && out.m)) {
+        delete out.color;
+        delete out.say;
+        out.note = what === 'Dot plot' ? 'One of these rows has no letters.' : 'These two structures share no column.'
     }
     // The cells are painted once, one pixel each, and stretched to the size of the picture.
     if (out.color) {
@@ -191,8 +197,10 @@ function paintMap(g, w, h) {
             from = Math.max(4, Math.min(x, w - 24 - wide - g.measureText(map.ends.join('')).width));
         text(g, map.ends[0], from, y + H + 22, P.label);
         const at = from + g.measureText(map.ends[0]).width + 8,
-            middle = val('mapKind') === 'Similarity of rows' ? null : rgb(P.bg);
-        for (let k = 0; k < wide; k++) rect(g, css(!middle ? blend(low, high, k / wide) : k < wide / 2 ? blend(low, middle, 2 * k / wide) : blend(middle, high, 2 * k / wide - 1)), at + k, y + H + 13, 1, 9);
+            middle = val('mapKind') === 'Similarity of rows' ? null : rgb(P.bg),
+            contact = val('mapKind') === 'Contact map';
+        // A contact has a color of its own; from there on the color fades to the background.
+        for (let k = 0; k < wide; k++) rect(g, css(contact ? k >= wide * .85 ? high : blend(middle, low, k / (wide * .85)) : !middle ? blend(low, high, k / wide) : k < wide / 2 ? blend(low, middle, 2 * k / wide) : blend(middle, high, 2 * k / wide - 1)), at + k, y + H + 13, 1, 9);
         text(g, map.ends[1], at + wide + 8, y + H + 22, P.label)
     }
     return map
@@ -244,7 +252,7 @@ function rowPointAt(e) {
 }
 const POINT_LETTERS = 40;
 function sayPoint(j) {
-    const D = SS.rowDistances(rows.map(r => r.seq))[j],
+    const D = mapMade.D[j],
         others = D.map((d, k) => ({ d, k })).filter(o => o.k !== j).sort((a, b) => a.d - b.d),
         same = pointSpots.filter(s => s.j !== j && Math.hypot(s.x - pointSpots[j].x, s.y - pointSpots[j].y) < 3).map(s => s.j);
     return rows[j].name + ': closest to ' + rows[others[0].k].name + ', ' + pct(1 - others[0].d) + ' the same letters.' + (same.length ? ' On the same spot: ' + shortNames(same) + '.' : '')
@@ -253,18 +261,23 @@ function hearPoint(j) {
     const letters = [...rows[j].seq.slice(A, B + 1)].filter(x => !gap(x)).slice(0, POINT_LETTERS),
         sound = rows[j].sound === 'Drums' ? 'Piano' : rows[j].sound;
     playAside(letters.flatMap((x, k) => map[x] >= 0 ? [{ sound, p: map[x], l: LETTER_SECONDS * 1.4, v: 1, pan: 0, at: k * LETTER_SECONDS }] : [])).catch(e => tell(e.message));
-    $('mapNow').textContent = 'You hear the first ' + letters.length + ' letters of ' + rows[j].name + ' in the range.'
+    $(plotsShown() ? 'plotNow' : 'mapNow').textContent = 'You hear the first ' + letters.length + ' letters of ' + rows[j].name + ' in the range.'
 }
 
+const mapHeight = () => Math.max(120, $('mapCanvas').parentElement.clientHeight || 400);
 function drawMaps() {
     if (!mapsShown() || !cols.length) return;
-    const h = Math.max(200, $('mapCanvas').parentElement.clientHeight || 400),
-        [g, w] = surface('mapCanvas', h),
-        map = paintMap(g, w, h);
+    const map = makeMap();
     $('mapCanvas').setAttribute('aria-label', val('mapKind') + '. ' + map.note);
     $('mapNote').textContent = map.note;
+    // A phone hides the note, but not the reason why nothing is drawn.
+    $('mapNote').classList.toggle('need', !map.tile && !map.points);
     $('mapPng').disabled = !map.tile && !map.points;
-    sayMap()
+    sayMap();
+    // The text is in place, so what is left is the room of the picture.
+    const h = mapHeight(),
+        [g, w] = surface('mapCanvas', h);
+    paintMap(g, w, h)
 }
 const mapCell = e => {
     if (!mapBox) return null;
@@ -300,7 +313,7 @@ $('mapCanvas').onclick = e => {
     if (!mapMade.order) return seek(mapMade.across[cell[1]]);
     const [a, b] = cell.map(k => mapMade.order[k]);
     if (a === b) return tell('Choose a square off the diagonal, for two different rows.');
-    // The two rows are heard one in each ear. Compare two sequences, in the Statistician tab, keeps them.
+    // The two rows are heard one in each ear. Two or three rows, in the Statistician tab, keeps them.
     $('cmpA').value = a;
     $('cmpB').value = b;
     showComparison();
@@ -311,7 +324,7 @@ $('mapPng').onclick = () => {
     const canvas = document.createElement('canvas'),
         scale = 3,
         w = $('mapCanvas').clientWidth || 800,
-        h = $('mapCanvas').parentElement.clientHeight || 400;
+        h = mapHeight();
     canvas.width = w * scale;
     canvas.height = h * scale;
     const g = canvas.getContext('2d');
@@ -423,8 +436,8 @@ function drawFoldTrack() {
         if (what === 'C') rect(g, colors.C, a, 9, cell, 2);
         else if (what === 'E') {
             g.fillStyle = colors.E;
-            // The arrowhead is on the last residue.
-            if (kindAt(i + 1) === 'E') g.fillRect(a, 6, cell + .5, 8);
+            // The arrowhead is on the last residue, wherever the next column is a gap.
+            if (fold[k + 1] === 'E') g.fillRect(a, 6, cell + .5, 8);
             else {
                 g.beginPath();
                 g.moveTo(a, 1);
@@ -460,5 +473,3 @@ showStage = function(what) {
     stageBeforeMaps(what);
     drawMaps()
 };
-window.addEventListener('resize', () => cols.length && draw());
-document.addEventListener('themechange', () => cols.length && draw());

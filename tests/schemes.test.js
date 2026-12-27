@@ -219,3 +219,14 @@ test('a drone that was chosen stays, and outside Arranged the chords are left al
     await search(direct);
     assert.equal(direct.run("val('prog')"), chords)
 });
+
+test('when nothing sounds, the search says so instead of praising the notes', async () => {
+    const page = openStudio({ url: '?lib=0' });
+    // With only drums there is sound, but no notes.
+    for (const quiet of ['r.mute = true', "(r.mute = false, r.sound = 'Drums')"]) {
+        page.run(`$('mode').value = 'Direct'; rows.forEach(r => ${quiet}); refresh(); 1`);
+        await search(page);
+        assert.match(page.$('schemes').textContent, /No letter sounds as a note with these settings/);
+        assert.doesNotMatch(page.$('schemes').textContent, /score as high/)
+    }
+});

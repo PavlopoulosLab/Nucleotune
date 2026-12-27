@@ -7,7 +7,7 @@ const SHUFFLED_VERSIONS = 999,
     SURE = .05;
 
 $('p4').insertAdjacentHTML('afterbegin', card('Could this be chance?', '<p>Looks for a rhythm, a repeat and a motif in the selected range of one sequence. Then it looks for them again in ' + SHUFFLED_VERSIONS + ' shuffled versions of the same letters.</p><div class="fields"><label>Sequence<select id="chanceRow"></select></label>' + field('chanceKeep', 'Shuffles keep', ['The letters', 'Pairs of letters']) + '<label>Motif, if you have one<input id="chanceMotif" placeholder="N-{P}-[ST]" spellcheck="false" autocomplete="off"></label></div><div class="row"><button id="chanceGo">Compare with shuffled versions</button><button id="chanceCsv" disabled>Save results (CSV)</button></div><p id="chanceNote" role="status"></p><div id="chanceList"></div><details class="fold" id="chanceHow"><summary>How this works</summary><p>p is the share of all versions, the real one included, that are as strong as yours or stronger. It is corrected for the number of findings tested together (Benjamini and Hochberg, 1995). Below 0.05 the app says that chance is unlikely.</p><p>The rhythm is the strongest of all periods from 2 to ' + SS.LONGEST_PERIOD + ' letters, in the sequence and in every shuffled version, so trying many periods is accounted for. The repeat is the longest stretch that comes back letter for letter. The two places may overlap.</p><p>Shuffles that keep pairs of letters also keep how often each letter follows each other one (Altschul and Erickson, 1985). This is the stricter test where neighbors depend on each other, as in DNA. The shuffles are the same each time, so a result can be repeated.</p><p>A finding that is unlikely by chance is not yet a function. It only says that the order of the letters matters.</p></details>'));
-$('near').insertAdjacentHTML('afterend', '<div id="nearPair"><div class="fields"><label>Is this row closer<select id="nearA"></select></label><label>than this one?<select id="nearB"></select></label></div><p id="nearGap" role="status"></p></div><details class="fold" id="nearHow"><summary>How sure the numbers are</summary><p>The interval holds the identity you would expect in 95 of 100 alignments of this length (Wilson, 1927). For the difference of two rows, the columns are drawn anew 1,000 times. Both take every column as a separate observation. Neighboring columns often change together, so the real uncertainty is somewhat larger.</p></details>');
+$('near').insertAdjacentHTML('afterend', '<div id="nearPair"><div class="fields"><label>Is this row closer<select id="nearA"></select></label><label>than this one?<select id="nearB"></select></label></div><p id="nearGap" role="status"></p></div><details class="fold" id="nearHow"><summary>How sure the numbers are</summary><p>The interval holds the identity you would expect in 95 of 100 alignments of this length (Wilson, 1927). For the difference of two rows, the columns are drawn anew 1,000 times, or 200 times in alignments of more than 5,000 columns. Both take every column as a separate observation. Neighboring columns often change together, so the real uncertainty is somewhat larger.</p></details>');
 
 // The letters of the chosen row in the range, and the column of each.
 function chanceLetters() {
@@ -76,7 +76,7 @@ async function testChance() {
     $('chanceNote').textContent = 'Compared ' + letters.length.toLocaleString('en') + ' letters with ' + SHUFFLED_VERSIONS + ' shuffled versions.'
 }
 
-const showP = p => p < .0095 ? p.toFixed(3) : p.toFixed(2),
+const showP = p => p < .0995 ? p.toFixed(3) : p.toFixed(2),
     timesWord = n => n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times',
     middleOf = list => [...list].sort((a, b) => a - b)[list.length >> 1],
     reachedBy = f => (f.reached ? f.reached : 'None') + ' of the ' + SHUFFLED_VERSIONS + ' shuffled versions ' + (f.reached === 1 ? 'has' : 'have') + ' ';
@@ -180,7 +180,7 @@ let nearRows = null,
     nearRef = -1;
 function showNear() {
     const ref = num('ref'),
-        others = rows.map((r, j) => ({ j, ...SS.comparePair(rows[ref].seq, r.seq) })).filter(x => x.j !== ref && x.compared).sort((a, b) => b.identity - a.identity);
+        others = rows.map((r, j) => ({ j, ...SS.comparePair(rows[ref].seq, r.seq, kind) })).filter(x => x.j !== ref && x.compared).sort((a, b) => b.identity - a.identity);
     $('nearPair').hidden = others.length < 2;
     $('near').innerHTML = others.length ? '<p>Identity to ' + esc(nearName(rows[ref])) + ', the reference, with 95% intervals.</p><div class="scroll nearRows">' + others.map(x => {
         const [low, high] = SS.wilson(x.identical, x.compared);
@@ -200,11 +200,12 @@ function showGap() {
     const a = num('nearA'),
         b = num('nearB');
     if ($('nearPair').hidden || !within(a, rows) || !within(b, rows)) return;
-    const found = a === b ? null : SS.identityGap(rows[num('ref')].seq, rows[a].seq, rows[b].seq, SS.dice(1), L > 20000 ? 200 : 1000);
+    const found = a === b ? null : SS.identityGap(rows[num('ref')].seq, rows[a].seq, rows[b].seq, SS.dice(1), L > 5000 ? 200 : 1000, kind);
     if (!found) return $('nearGap').textContent = 'Choose two different rows.';
     const { gap: by, low, high } = found,
         clear = low > 0 || high < 0,
-        points = x => (100 * x).toFixed(0),
+        // Adding 0 turns a negative zero into zero.
+        points = x => (Math.round(1000 * x) / 10 + 0).toFixed(1),
         [closer, less, from, to] = by < 0 ? [b, a, -high, -low] : [a, b, low, high];
     $('nearGap').innerHTML = '<span class="verdict' + (clear ? ' sure' : '') + '">' + (clear ? 'Clear difference' : 'Could be chance') + '</span> ' + (by ? esc(nearName(rows[closer])) + ' is closer than ' + esc(nearName(rows[less])) + ' by ' + (100 * Math.abs(by)).toFixed(1) + ' percentage points, 95% interval ' + points(from) + ' to ' + points(to) + '.' : 'Both are equally close to the reference.')
 }

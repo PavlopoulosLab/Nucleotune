@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#f4f8fc">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://rest.uniprot.org https://www.ebi.ac.uk https://eutils.ncbi.nlm.nih.gov https://rest.ensembl.org https://files.rcsb.org https://alphafold.ebi.ac.uk https://www.arena3d.org; object-src 'none'; base-uri 'none'; form-action https://blast.ncbi.nlm.nih.gov">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="Play DNA, RNA and protein alignments as music, and analyse them, in your browser.">
+<meta name="description" content="Play DNA, RNA and protein alignments as music, and analyze them, in your browser.">
 <title>Studio · Nucleotune</title>
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/theme.css">
@@ -34,11 +34,11 @@
       <button id="helpLaunch" aria-haspopup="dialog" aria-keyshortcuts="?">Help</button>
       <button id="explain">What is this?</button>
       <div class="row"><label>Colors <select data-theme-pick></select></label></div>
-      <p class="hint">Audio and analysis run in your browser. <a href="help.html#privacy">Privacy</a> <a href="index.html#licence">MIT License</a></p>
+      <p class="hint">Audio and analysis run in your browser. <a href="help.html#privacy">Privacy</a> <a href="index.html#license">MIT License</a></p>
     </div>
   </div>
 </header>
-<noscript><p style="padding:20px">The studio needs JavaScript to play and analyse sequences.</p></noscript>
+<noscript><p style="padding:20px">The studio needs JavaScript to play and analyze sequences.</p></noscript>
 <main>
 <section id="screen" aria-label="Score and alignment">
   <div class="row compact" id="screenTop"><div><h2 id="dataLabel"></h2><div class="row compact"><span id="alphabet" class="badge"></span><div class="stats" id="stats"></div></div></div>
@@ -117,9 +117,9 @@
 </div>
 <div id="p17">
   <div class="toolset" role="group" aria-label="Range"><h4>Range</h4><div class="row compact"><label>From <input type="number" id="from" min="1"></label><label>To <input type="number" id="to" min="1"></label><button id="region">Use range</button><button id="entire">Full length</button></div></div>
-  <div class="toolset science-only" role="group" aria-label="Jump"><h4>Jump</h4><div class="row compact"><label>To the next <select id="jump"><option>Variable</option><option>SNV</option><option>Low complexity</option><option>Gaps</option><option>Conserved</option></select></label><button id="prev" aria-label="Previous region">◀︎</button><button id="next" aria-label="Next region">▶︎</button></div></div>
-  <div class="toolset science-only" role="group" aria-label="Find"><h4>Find a motif</h4><div class="row compact"><label>Motif <input id="motif" type="search" placeholder="N-{P}-[ST]" autocomplete="off" spellcheck="false" maxlength="200"></label><button id="find">Find next</button><span id="motifInfo" class="hint" role="status"></span></div></div>
-  <div class="toolset science-only" role="group" aria-label="Show"><h4>Show</h4><div class="row compact"><label>Letters <select id="letters"><option>All letters</option><option>Only differences</option></select></label></div></div>
+  <div class="toolset" role="group" aria-label="Jump"><h4>Jump</h4><div class="row compact"><label>To the next <select id="jump"><option>Variable</option><option>SNV</option><option>Low complexity</option><option>Gaps</option><option>Conserved</option></select></label><button id="prev" aria-label="Previous region">◀︎</button><button id="next" aria-label="Next region">▶︎</button></div></div>
+  <div class="toolset" role="group" aria-label="Find"><h4>Find a motif</h4><div class="row compact"><label>Motif <input id="motif" type="search" placeholder="N-{P}-[ST]" autocomplete="off" spellcheck="false" maxlength="200"></label><button id="find">Find next</button><span id="motifInfo" class="hint" role="status"></span></div></div>
+  <div class="toolset" role="group" aria-label="Show"><h4>Show</h4><div class="row compact"><label>Letters <select id="letters"><option>All letters</option><option>Only differences</option></select></label></div></div>
 </div>
 <div id="p18">
   <div id="glideBox"><h4>Conserved stretches</h4><div id="glideList"></div></div>
@@ -145,7 +145,7 @@
 </div>
 <div id="p11">
 <section class="card" id="listenSetup">
-  <div class="row compact"><span class="pair music-only"><label>Style <select id="style"></select></label><button id="recommend">Suggest a style</button></span><label>Listening mode <select id="mode"><option>Arranged</option><option>Direct</option><option>Consensus</option><option>Differences</option><option>Entropy</option><option>Imported SNVs</option><option>Codons</option><option>Helix stability</option></select></label><span class="pair"><label>Tempo <input type="number" id="tempo" min="40" max="320" step="1" value="80" inputmode="numeric" aria-label="Tempo in beats per minute, 40 to 320"> BPM</label><select id="pace" aria-label="Pace"></select></span><span class="push hint" id="length"></span></div>
+  <div class="row compact"><span class="pair"><label>Style <select id="style"></select></label><button id="recommend">Suggest a style</button></span><label>Listening mode <select id="mode"><option>Arranged</option><option>Direct</option><option>Consensus</option><option>Differences</option><option>Entropy</option><option>Imported SNVs</option><option>Codons</option><option>Helix stability</option></select></label><span class="pair"><label>Tempo <input type="number" id="tempo" min="40" max="320" step="1" value="80" inputmode="numeric" aria-label="Tempo in beats per minute, 40 to 320"> BPM</label><select id="pace" aria-label="Pace"></select></span><span class="push hint" id="length"></span></div>
   <p id="desc"></p>
 </section>
 </div>

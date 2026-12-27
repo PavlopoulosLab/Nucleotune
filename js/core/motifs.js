@@ -1,9 +1,11 @@
 'use strict';
-// Motifs in sequences: well-known ones by their published pattern, and new ones by three searches.
+// Motifs in sequences: well-known ones by their published pattern, and new ones by two searches.
 // Every search gives a list of { name, text, places: [{ row, columns }], count, expected, p }.
 (() => {
     const SS = globalThis.SS ||= {},
         isGap = x => '-.*'.includes(x),
+        // Letters that stand for one residue, as in alignment.js. The others were not read, so no search counts them.
+        known = (x, kind) => kind === 'Protein' ? !'BJXZ'.includes(x) : 'ACGTU'.includes(x),
         // Letters of a row without gaps, and the column of each.
         lettersOf = (seq, from, to) => {
             const letters = [],
@@ -33,7 +35,7 @@
         ['Protein', 'Protein kinase, HRDxxxxN', 'H-R-D-[LIVM]-[KA]-x(2)-N', 'The loop that moves the phosphate', 'Hanks et al. 1988', '10.1126/science.3291115'],
         ['Protein', 'Cell attachment, RGD', 'R-G-D', 'Integrins hold on to it', 'Pierschbacher and Ruoslahti 1984', '10.1038/309030a0'],
         ['Protein', 'Nuclear localization signal', 'K-[KR]-x-[KR]', 'Sends the protein to the nucleus', 'Chelsky et al. 1989', '10.1128/mcb.9.6.2487-2492.1989'],
-        ['Protein', 'Calcium-binding loop, EF-hand', 'D-x-[DNS]-x-[DNS]-x-[DENSTQ]-x-[DENSTQ]-x(2)-E', 'Wraps around calcium', 'Kretsinger and Nockolds 1973', '10.1016/s0021-9258(19)44043-x'],
+        ['Protein', 'Calcium-binding loop, EF-hand', 'D-x-[DNS]-x-[DNS]-x(3)-[DENSTQ]-x(2)-E', 'Wraps around calcium', 'Kretsinger and Nockolds 1973', '10.1016/s0021-9258(19)44043-x'],
         ['Protein', 'SH3 ligand, PxxP', 'P-x(2)-P', 'SH3 domains hold on to it', 'Ren et al. 1993', '10.1126/science.8438166'],
         ['Protein', 'CK2 phosphorylation site', '[ST]-x(2)-[DE]', 'Protein kinase CK2 may put a phosphate here', 'Pinna 1990', '10.1016/0167-4889(90)90098-x'],
         ['DNA', 'TATA box', 'T-A-T-A-[AT]-A-[AT]', 'Start of transcription in eukaryotes', 'Bucher 1990', '10.1016/0022-2836(90)90223-9'],
@@ -50,28 +52,40 @@
         ['DNA', 'AU-rich element', 'A-T-T-T-A', 'Shortens the life of a messenger RNA', 'Shaw and Kamen 1986', '10.1016/0092-8674(86)90341-7']
     ].map(([kind, name, pattern, what, source, doi]) => ({ kind, name, pattern, what, source, doi }));
 
-    // How likely it is to find `k` or more when `mean` are expected.
+    // The logarithm of n!.
+    const lnFactorial = n => {
+        let s = 0;
+        for (let i = 2; i <= n; i++) s += Math.log(i);
+        return s
+    };
+    // How likely it is to find `k` or more when `mean` are expected. The largest term is worked out on a log scale,
+    // since the first ones are too small to be written when hundreds are expected.
     SS.atLeast = (k, mean) => {
         if (k <= 0) return 1;
         if (mean <= 0) return 0;
-        let term = Math.exp(-mean),
+        const chance = i => Math.exp(i * Math.log(mean) - mean - lnFactorial(i));
+        // Far out in the tail, 1 minus the rest would lose its digits, so the tail itself is added.
+        if (k > mean) {
+            let term = chance(k),
+                tail = 0;
+            for (let i = k; term > tail * 1e-17; i++) {
+                tail += term;
+                term *= mean / (i + 1)
+            }
+            return Math.min(1, tail)
+        }
+        let term = chance(k - 1),
             below = 0;
-        for (let i = 0; i < k; i++) {
+        for (let i = k - 1; i >= 0 && term > below * 1e-17; i--) {
             below += term;
-            term *= mean / (i + 1)
+            term *= i / mean
         }
-        // Far out in the tail the subtraction loses its digits, so the first terms of the tail are added instead.
-        if (1 - below > 1e-9) return 1 - below;
-        let tail = 0;
-        for (let i = k; i < k + 60; i++) {
-            tail += term;
-            term *= mean / (i + 1)
-        }
-        return tail
+        return Math.max(0, 1 - below)
     };
 
-    const byChance = list => {
-        SS.correctedP(list.map(x => x.p)).forEach((q, k) => list[k].q = q);
+    // The motifs that were looked for and not found were tried too: each has a p of 1.
+    const byChance = (list, tried) => {
+        SS.correctedP([...list.map(x => x.p), ...Array(tried - list.length).fill(1)]).slice(0, list.length).forEach((q, k) => list[k].q = q);
         return list.sort((a, b) => a.p - b.p || b.count - a.count)
     };
 
@@ -85,34 +99,43 @@
     };
     SS.knownMotifs = (rows, kind, from, to) => {
         const list = [];
+        let tried = 0;
         for (const m of SS.KNOWN_MOTIFS) {
             if ((m.kind === 'Protein') !== (kind === 'Protein')) continue;
+            tried++;
             const hits = SS.findMotif(rows, m.pattern, kind).filter(h => h.from >= from && h.to <= to);
             if (!hits.length) continue;
             const steps = SS.motifSteps(m.pattern, kind === 'Protein'),
                 per = rows.map((r, j) => {
                     const count = hits.filter(h => h.row === j).length,
-                        letters = lettersOf(r.seq, from, to).letters.map(x => kind !== 'Protein' && x === 'U' ? 'T' : x),
+                        letters = lettersOf(r.seq, from, to).letters.filter(x => known(x, kind)).map(x => kind !== 'Protein' && x === 'U' ? 'T' : x),
                         expected = expectedMatches(steps, letters);
                     return { count, expected, p: SS.atLeast(count, expected) }
                 }),
-                // Related rows are no independent witnesses, so the one that says most speaks for all.
+                // Related rows are no independent witnesses, so the one that says most speaks for all,
+                // and its p is corrected for the number of rows it was chosen from.
                 best = per.reduce((a, b) => b.p < a.p ? b : a);
-            list.push({ name: m.name, text: m.pattern, what: m.what, source: m.source, doi: m.doi, count: hits.length, expected: best.expected, p: best.p, places: hits.map(h => ({ row: h.row, columns: h.columns })) })
+            list.push({ name: m.name, text: m.pattern, what: m.what, source: m.source, doi: m.doi, count: hits.length, expected: best.expected, p: Math.min(1, best.p * rows.length), places: hits.map(h => ({ row: h.row, columns: h.columns })) })
         }
-        return byChance(list)
+        return byChance(list, tried)
     };
 
     /* words that come back */
-    SS.repeatedWords = (rows, from, to, longest = 8) => {
+    SS.repeatedWords = (rows, from, to, longest = 8, kind = 'Protein') => {
         const list = [];
         rows.forEach((r, row) => {
             const { letters, columns } = lettersOf(r.seq, from, to),
-                f = shares(letters),
+                f = shares(letters.filter(x => known(x, kind))),
                 text = letters.join('');
+            // How many known letters in a row end at each letter.
+            let run = 0;
+            const runs = letters.map(x => run = known(x, kind) ? run + 1 : 0);
             for (let k = 3; k <= longest; k++) {
                 const at = new Map;
+                let windows = 0;
                 for (let i = 0; i + k <= text.length; i++) {
+                    if (runs[i + k - 1] < k) continue;
+                    windows++;
                     const word = text.slice(i, i + k),
                         seen = at.get(word);
                     // Copies that overlap, as in AAAA, count once.
@@ -121,13 +144,13 @@
                 }
                 for (const [word, places] of at) {
                     if (places.length < 2) continue;
-                    const expected = (text.length - k + 1) * [...word].reduce((s, x) => s * f[x], 1);
-                    list.push({ name: word, text: word, row, count: places.length, expected, tried: at.size, p: SS.atLeast(places.length, expected), places: places.map(i => ({ row, columns: columns.slice(i, i + k) })) })
+                    const expected = windows * [...word].reduce((s, x) => s * f[x], 1);
+                    list.push({ name: word, text: word, row, count: places.length, expected, tried: Object.keys(f).length ** k, p: SS.atLeast(places.length, expected), places: places.map(i => ({ row, columns: columns.slice(i, i + k) })) })
                 }
             }
         });
-        // Each length was tried with many words, so p counts them all. A word inside a longer one that comes back as often says nothing new.
-        for (const x of list) x.p = Math.min(1, x.p * x.tried);
+        // p counts every word of that length that these letters can make, all lengths and all rows that were tried. A word inside a longer one that comes back as often says nothing new.
+        for (const x of list) x.p = Math.min(1, x.p * x.tried * (longest - 2) * rows.length);
         const inside = (a, b) => a !== b && a.row === b.row && a.text.length < b.text.length && b.text.includes(a.text) && b.count >= a.count,
             kept = list.filter(a => a.p < .05 && !list.some(b => inside(a, b))),
             words = new Map;
@@ -143,11 +166,11 @@
     };
 
     /* conserved blocks */
-    // How much each column says, in bits: 0 when every letter is as common as any other. Gaps lower it.
+    // How much each column says, in bits: 0 when every letter is as common as any other. Gaps and unknown letters lower it.
     SS.columnBits = (rows, kind) => {
         const most = Math.log2(kind === 'Protein' ? 20 : 4);
         return Array.from({ length: rows[0].seq.length }, (_, i) => {
-            const letters = rows.map(r => r.seq[i]).filter(x => !isGap(x));
+            const letters = rows.map(r => r.seq[i]).filter(x => !isGap(x) && known(x, kind));
             if (!letters.length) return 0;
             const H = Object.values(shares(letters)).reduce((s, p) => s - p * Math.log2(p), 0);
             return Math.max(0, most - H) * letters.length / rows.length
@@ -176,7 +199,7 @@
             const p = (by.filter(v => v >= value - 1e-9).length + 1) / (rounds + 1);
             if (p >= .05) break;
             const columns = Array.from({ length: width }, (_, k) => from + at + k),
-                text = columns.map(i => SS.commonLetter(rows.map(r => r.seq[i]))).join('');
+                text = columns.map(i => SS.commonLetter(rows.map(r => known(r.seq[i], kind) ? r.seq[i] : '-'))).join('');
             list.push({ name: 'Block ' + text, text, count: rows.length, bits: value / width, p, q: p, places: rows.flatMap((r, row) => {
                 const own = columns.filter(i => !isGap(r.seq[i]));
                 return own.length ? [{ row, columns: own }] : []
@@ -191,69 +214,4 @@
         const [x, n] = Object.entries(count).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0] ?? ['-', 0];
         return n * 2 >= letters.length ? x : 'x'
     };
-
-    /* a motif that the sequences share, wherever it lies: the Gibbs sampler of Lawrence et al. (1993) */
-    const sampleOnce = (lists, width, back, letters, random, sweeps) => {
-        const at = lists.map(l => Math.floor(random() * (l.length - width + 1))),
-            count = Array.from({ length: width }, () => new Float64Array(letters)),
-            put = (r, by) => { for (let k = 0; k < width; k++) count[k][lists[r][at[r] + k]] += by },
-            // One pseudocount in all, spread as the letters are in the sequences.
-            odds = (k, x, n) => (count[k][x] + back[x]) / (n + 1) / back[x],
-            value = () => {
-                let s = 0;
-                for (let r = 0; r < lists.length; r++) for (let k = 0; k < width; k++) s += Math.log2(odds(k, lists[r][at[r] + k], lists.length));
-                return s
-            };
-        lists.forEach((_, r) => put(r, 1));
-        let best = value(),
-            where = [...at];
-        for (let sweep = 0; sweep < sweeps; sweep++) {
-            for (let r = 0; r < lists.length; r++) {
-                put(r, -1);
-                const l = lists[r],
-                    table = count.map((_, k) => Array.from(back, (_, x) => odds(k, x, lists.length - 1))),
-                    weight = new Float64Array(l.length - width + 1);
-                let sum = 0;
-                for (let i = 0; i < weight.length; i++) {
-                    let w = 1;
-                    for (let k = 0; k < width; k++) w *= table[k][l[i + k]];
-                    sum += weight[i] = w
-                }
-                let u = random() * sum,
-                    i = 0;
-                while (i < weight.length - 1 && (u -= weight[i]) > 0) i++;
-                at[r] = i;
-                put(r, 1)
-            }
-            const v = value();
-            if (v > best + 1e-9) [best, where] = [v, [...at]]
-        }
-        // The sampler can settle a few letters beside the motif in every sequence at once, so all places are moved together.
-        const settled = [...where];
-        for (let by = -Math.floor(width / 2); by <= width / 2; by++) {
-            if (!by || settled.some((x, r) => x + by < 0 || x + by + width > lists[r].length)) continue;
-            lists.forEach((_, r) => {
-                put(r, -1);
-                at[r] = settled[r] + by;
-                put(r, 1)
-            });
-            const v = value();
-            if (v > best + 1e-9) [best, where] = [v, [...at]]
-        }
-        return { value: best, at: where }
-    };
-    SS.sharedMotif = (lists, width, random, { starts = 6, sweeps = 25 } = {}) => {
-        const kinds = [...new Set(lists.flat())],
-            number = Object.fromEntries(kinds.map((x, i) => [x, i])),
-            all = lists.flat(),
-            back = Float64Array.from(kinds, x => all.filter(y => y === x).length / all.length),
-            coded = lists.map(l => l.map(x => number[x]));
-        let best = null;
-        for (let s = 0; s < starts; s++) {
-            const found = sampleOnce(coded, width, back, kinds.length, random, sweeps);
-            if (!best || found.value > best.value) best = found
-        }
-        return best
-    };
-    SS.lettersOf = lettersOf
 })();

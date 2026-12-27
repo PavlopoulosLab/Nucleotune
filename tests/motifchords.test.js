@@ -138,3 +138,61 @@ test('the Studio sends the motif network to Arena3D, and hands it to NORMA in th
     fire('message', { source: norma, origin: 'https://normaviz.org', data: { type: 'norma:loaded', ok: true } });
     assert.match($('motifNetNote').textContent, /Opened in NORMA/)
 });
+
+const TWO = '>a\\nGGATCCAAAATTTTGGGGCCCCAGATCTGGATCCAAAAGCGCGCATATATGGATCCAAAA\\n>b\\nGGATCCAAAATTTTGGGGCCCCAGATCTGGATCCAAAAGCGCGCATATATGGATCCAAAA';
+const withMotifs = () => {
+    const page = openStudio({ url: '?view=music' });
+    page.run("$('type').value = 'DNA'; load('" + TWO + "', 'Two'); $('mode').value = 'Arranged'; $('motifChords').checked = true; refresh(); play = () => Promise.resolve(); 1");
+    return page
+};
+
+test('hearing one motif keeps the list and its chords, also after the work is opened again', () => {
+    const { run, $ } = withMotifs(),
+        found = run('motifFound.map(m => m.text)'),
+        [from, to] = run('motifFirst(motifFound[0])'),
+        chords = run('[...motifMap].slice(0, 200)');
+    $('motifChordList').querySelectorAll('button')[0].mark = 'same';
+    run(`(listenAt(${from}, ${to}), 1)`);
+    assert.deepEqual(run('[A, B]'), [from, to]);
+    assert.deepEqual(run('motifFound.map(m => m.text)'), found);
+    assert.equal($('motifChordList').querySelectorAll('button')[0].mark, 'same', 'the button pressed is still there');
+    assert.match($('motifChordNote').textContent, /found in columns 1 to 60\./);
+    run('(openProject(JSON.parse(JSON.stringify(projectState()))), 1)');
+    assert.deepEqual(run('[A, B]'), [from, to]);
+    assert.deepEqual(run('motifFound.map(m => m.text)'), found);
+    assert.deepEqual(run('[...motifMap].slice(0, 200)'), chords)
+});
+
+test('the motif list follows the key and the scale, and goes with its sequences', () => {
+    const { run, $ } = withMotifs(),
+        before = $('motifChordList').textContent;
+    run("($('key').value = 'D', refresh(), 1)");
+    assert.notEqual($('motifChordList').textContent, before);
+    run("($('scale').value = 'Minor', refresh(), 1)");
+    const avoid = run('motifAvoid()');
+    assert.ok(avoid.length);
+    assert.ok(run('[...motifMap.values()].map(x => x.degree)').every(d => !avoid.includes(d)), 'no diminished chord');
+    run("($('motifChords').checked = false, load('>c\\nACGTTGCA'), 1)");
+    assert.deepEqual([$('motifChordList').innerHTML, $('motifChordNote').textContent, $('motifNet').hidden, run('motifFound.length')], ['', '', true, 0])
+});
+
+test('a stretch of unknown letters is no motif, and one motif is one motif', () => {
+    const { run, $ } = openStudio({ url: '?view=music' }),
+        n = 'N'.repeat(20);
+    run(`($('type').value = 'DNA', load('>a\\nACGTTGCATCCGATTGCAGT${n}CGATGCTTAGGCTAACGTCA${n}GTCATGCCAT'), 1)`);
+    $('findMotifChords').click();
+    assert.ok(run('motifFound.every(m => !m.text.includes("N"))'));
+    run("($('type').value = 'Protein', load('>p\\nAKLWRGDYIV'), 1)");
+    $('findMotifChords').click();
+    assert.match($('motifChordNote').textContent, /^1 motif\./);
+    assert.match($('motifChordList').textContent, /Known motif, 1 place[^s]/)
+});
+
+test('a bass that announces the next chord announces the one the motif chose', () => {
+    const { run } = openStudio({ url: '?lib=0' });
+    run("(preset(styles.findIndex(s => s[0] === 'Hot pavement')), $('form').value = 'Full ensemble', 1)");
+    run('(motifChords = () => new Map(Array.from({ length: timing().ticks }, (_, k) => [A + timing().ticks + k, { degree: 2 }])), refresh(), 1)');
+    const per = run('timing().ticks'),
+        bass = run('events()').filter(e => e.src === 'Bass' && e.i < per).at(-1);
+    assert.equal(bass.p % 12, run('names.indexOf(val("key"))') + run("chordSteps(val('scale'))[2]"))
+});

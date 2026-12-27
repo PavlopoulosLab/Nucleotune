@@ -8,8 +8,11 @@
         return n ? -a.reduce((s, x) => s + x / n * Math.log2(x / n), 0) : 0
     };
 
-    // Letters that say something about a column. X, and N in DNA or RNA, stand for any residue, so a row of them is no agreement.
-    const known = (x, kind) => kind === 'Protein' ? x !== 'X' : 'ACGTU'.includes(x);
+    // Letters that say something about a column. B, J, X and Z in proteins, and every letter but A, C, G, T and U in DNA or RNA,
+    // stand for more than one residue, so a row of them is no agreement.
+    const known = (x, kind) => kind === 'Protein' ? !'BJXZ'.includes(x) : 'ACGTU'.includes(x);
+    // A letter that names one residue, so neither a gap nor uncertain.
+    SS.isKnown = (x, kind) => !SS.isGap(x) && known(x, kind);
     SS.hasKnown = (c, kind) => Object.keys(c.c).some(x => known(x, kind));
     // The share of all rows that have the most common known letter. A gap counts against it. Everything that calls a column conserved goes by this.
     SS.agreeing = (c, rows, kind) => Math.max(0, ...Object.keys(c.c).filter(x => known(x, kind)).map(x => c.c[x])) / rows;
@@ -17,8 +20,10 @@
     SS.readAlignment = (source, type = 'Auto') => {
         const { text, format, note } = SS.toFasta(source),
             rows = [],
-            named = text.trim().startsWith('>');
-        for (let line of text.trim().split(/\r?\n/)) {
+            lines = text.trim().split(/\r\n?|\n/),
+            // A remark may stand above the first record.
+            named = lines.find(l => l.trim() && !l.trim().startsWith(';'))?.trim().startsWith('>');
+        for (let line of lines) {
             line = line.trim();
             if (!line || line.startsWith(';')) continue;
             if (line.startsWith('>')) {
@@ -38,6 +43,9 @@
         rows.forEach(x => x.seq = x.seq.padEnd(length, '-'));
         const all = rows.map(x => x.seq).join(''),
             kind = type === 'Auto' ? (/[^ACGTUN.*-]/.test(all) ? 'Protein' : all.includes('U') ? 'RNA' : 'DNA') : type;
+        // T in DNA is U in RNA. Where both occur they are written as one letter, or they would count as different.
+        const mixed = kind !== 'Protein' && all.includes('T') && all.includes('U');
+        if (mixed) rows.forEach(r => r.seq = kind === 'RNA' ? r.seq.replaceAll('T', 'U') : r.seq.replaceAll('U', 'T'));
         const columns = Array.from({ length }, (_, index) => {
             const c = {};
             let n = 0;
@@ -57,7 +65,8 @@
                 conserved: n === rows.length && letters.length === 1 && known(top, kind)
             }
         });
-        return { text, format, note, rows, length, kind, padded, columns }
+        const notes = [note, mixed && (kind === 'RNA' ? 'T was read as U.' : 'U was read as T.')].filter(Boolean).join(' ');
+        return { text, format, note: notes || undefined, rows, length, kind, padded, columns }
     };
 
     // Numbers the reference letters from its first position. Gaps have no number. Clears earlier variants.
@@ -70,6 +79,9 @@
         })
     };
 
+    // T and U are the same base in DNA and RNA. In a protein U is selenocysteine and T is threonine.
+    SS.asDna = (x, kind) => kind === 'Protein' ? x : x.replace('U', 'T');
+
     // Reads VCF or a table and puts each usable substitution on its column.
     // Whatever is skipped is counted under its reason.
     SS.placeVariants = (columns, kind, text, contig = '') => {
@@ -77,15 +89,27 @@
             issues = {},
             skip = why => issues[why] = (issues[why] || 0) + 1,
             place = new Map(columns.filter(c => c.coord !== null).map(c => [c.coord, c.index])),
-            lines = text.split(/\r?\n/).filter(l => l.trim() && !l.startsWith('##')),
-            split = l => l.trim().replace(/^#/, '').split(/[,\t ]+/).map(x => x.replace(/^"|"$/g, ''));
+            // Cells are parted by tabs, by spaces, or by commas outside quotes. A list of alleles may hold commas in all three.
+            split = l => {
+                l = l.trimEnd().replace(/^ *#/, '');
+                const tabs = l.includes('\t');
+                if (!tabs) l = l.trim();
+                if (!tabs && (!l.includes(',') || /^([^\s,]+\s+)?(\d+|pos)\s+[^\s,]+\s/i.test(l))) return l.split(/\s+/).map(x => x.replace(/^"|"$/g, ''));
+                return Array.from(((tabs ? '\t' : ',') + l).matchAll(tabs ? /\t(?: *"([^"]*)" *|([^\t]*))/g : /,(?:\s*"([^"]*)"\s*|([^,]*))/g), m => (m[1] ?? m[2]).trim())
+            },
+            names = l => {
+                const cells = split(l).map(x => x.toUpperCase());
+                return ['POS', 'REF', 'ALT'].every(x => cells.includes(x))
+            },
+            // Of the lines with a # in front, only the one that names the columns counts.
+            lines = text.split(/\r\n?|\n/).filter(l => l.trim() && (!l.trim().startsWith('#') || names(l)));
         let head = split(lines[0] || '').map(s => s.toUpperCase());
         const header = head.includes('POS'),
             vcf = lines[0]?.startsWith('#CHROM') || !header && head.length >= 5;
         if (header) lines.shift();
         else head = vcf ? ['CHROM', 'POS', 'ID', 'REF', 'ALT'] : head.length === 4 ? ['CHROM', 'POS', 'REF', 'ALT'] : ['POS', 'REF', 'ALT'];
         const records = lines.filter(x => !x.startsWith('#')).map(l => {
-            const a = l.includes('\t') ? l.split('\t') : l.includes(',') ? l.split(',').map(a => a.trim().replace(/^"|"$/g, '')) : split(l),
+            const a = split(l),
                 get = k => (a[head.indexOf(k)] || '').trim();
             return [get('CHROM'), +get('POS'), get('REF').toUpperCase(), get('ALT').toUpperCase(), get('ID')]
         });
@@ -102,9 +126,9 @@
             }
             // In a protein a variant is one amino acid for another, as UniProt lists them: 7,E,V.
             const letter = kind === 'Protein' ? /^[ACDEFGHIKLMNPQRSTVWY]$/ : /^[ACGTU]$/;
-            for (const a of alt.split(',')) {
-                if (!letter.test(a) || !letter.test(r) || a.replace('U', 'T') === r.replace('U', 'T')) skip(kind === 'Protein' ? 'not one amino acid' : 'not SNV');
-                else if (columns[i].ref.replace('U', 'T') !== r.replace('U', 'T')) skip('REF mismatch');
+            for (const a of alt.split(/ *, */)) {
+                if (!letter.test(a) || !letter.test(r) || SS.asDna(a, kind) === SS.asDna(r, kind)) skip(kind === 'Protein' ? 'not one amino acid' : 'not SNV');
+                else if (SS.asDna(columns[i].ref, kind) !== SS.asDna(r, kind)) skip('REF mismatch');
                 else {
                     const x = { i, p, r, a, id, chr };
                     found.push(x);

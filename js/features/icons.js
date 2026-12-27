@@ -15,7 +15,7 @@ const ICONS = {
         2: 'M3 7c0-2 14-2 14 0v6c0 2-14 2-14 0zM3 7c0 2 14 2 14 0M6 2l3 4M14 2l-3 4', 3: 'M10 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2z',
         4: 'M2 16c4 0 4-12 8-12s4 12 8 12M2 17.5h16', 5: 'M3 4h14v12H3zM3 8h14M3 12h14M8 4v12M13 4v12',
         6: 'M3 4h14v12H3zM8 7v6l5-3z', 8: 'M10 2l7 4v8l-7 4-7-4V6z',
-        9: 'M3 7h14M3 13h14M13 4l4 3-4 3M7 10l-4 3 4 3', 10: 'M10 2l7 4v8l-7 4-7-4V6zM3 6l7 4 7-4M10 10v8',
+        10: 'M10 2l7 4v8l-7 4-7-4V6zM3 6l7 4 7-4M10 10v8',
         11: 'M7 17l3-14 3 14zM10 12l4-5M5 17h10', 12: 'M3 3h7l7 7-7 7-7-7zM7 7h.01',
         13: 'M4 9a5 5 0 0 1 9-3l2 2M16 11a5 5 0 0 1-9 3l-2-2M15 4v4h-4M5 16v-4h4', 14: 'M3 17l1-4 9-9 3 3-9 9zM12 5l3 3',
         15: 'M2 5h6l2 2h8v9H2z', 16: 'M3 5h9M3 10h9M3 15h9M15 7l3 3-3 3',
@@ -57,10 +57,15 @@ function fillRail() {
             const b = document.createElement('button');
             b.className = 'railIcon';
             b.dataset.group = MENU[k][1];
+            b.dataset.section = i;
             b.innerHTML = icon(SECTION_ICONS[i]);
             b.setAttribute('aria-label', pages[i]);
             b.title = pages[i];
-            b.onclick = () => (roomForPanel(), tab(i, true));
+            b.onclick = () => {
+                roomForPanel();
+                tab(i, true);
+                if (fromKeyboard()) focusByKey(tabButtons[i])
+            };
             return b
         })
     ]))

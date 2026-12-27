@@ -18,12 +18,12 @@ $('fastasave').onclick = () => download('alignment.fasta', rows.map(r => '>' + r
 $('events').onclick = () => csv('note-events', ['column', 'onset_s', 'duration_s', 'source', 'instrument', 'MIDI', 'Hz', 'gain', 'pan', 'brightness', 'roughness', 'edited'], events().map(e => [e.i + 1, e.at, e.l, e.src, e.sound, e.p, e.sound === 'Drums' ? '' : hz(e.p), e.v, e.pan, e.bright?.toFixed(3), e.rough?.toFixed(2), e.hand ? 'yes' : '']));
 
 function controls() {
-    return Array.from(document.querySelectorAll('input[id]:not([type=file]),select[id]')).filter(e => !['seek', 'from', 'to', 'example', 'manualSearch', 'midiOut', 'midiOnly', 'cmpA', 'cmpB', 'waveA', 'waveB', 'shapeWhich', 'shapeCut', 'mapOne', 'mapTwo', 'chanceRow', 'chanceKeep', 'chanceMotif', 'nearA', 'nearB', 'changeRow', 'changeBy', 'splitFrom', 'supportFade', 'keepWork', 'motif', 'shareLink', 'blastRow', 'askFirst', 'askFirst2', 'groupSet', 'shapeIds', 'shapeChain', 'gramFormat', 'gramDpi', 'gramColors', 'pace', 'blastPart', 'blastProgram', 'knownIds', 'knownOf', 'melodyRow', 'branch', 'videoShape', 'sheetColor'].includes(e.id) && !/^k(it|x)[A-Z]/.test(e.id))
+    return Array.from(document.querySelectorAll('input[id]:not([type=file]),select[id]')).filter(e => !['seek', 'from', 'to', 'example', 'manualSearch', 'midiOut', 'midiOnly', 'cmpA', 'cmpB', 'waveA', 'waveB', 'waveFormat', 'shapeWhich', 'shapeCut', 'mapOne', 'mapTwo', 'chanceRow', 'chanceKeep', 'chanceMotif', 'nearA', 'nearB', 'changeRow', 'changeBy', 'splitFrom', 'supportFade', 'keepWork', 'motif', 'shareLink', 'blastRow', 'askFirst', 'askFirst2', 'groupSet', 'shapeIds', 'shapeChain', 'gramFormat', 'gramDpi', 'gramColors', 'pace', 'blastPart', 'blastProgram', 'knownIds', 'knownOf', 'melodyRow', 'branch', 'videoShape', 'sheetColor'].includes(e.id) && !/^k(it|x)[A-Z]/.test(e.id))
 }
 const projectState = () => ({
     version: 1,
     view,
-    sounds: { ...sounds, [view]: takeSound() },
+    sounds: { ...sounds, [soundOf(view)]: takeSound(), arranged: { ...arrangedSound } },
     marks,
     raw,
     label,
@@ -71,7 +71,7 @@ function openProject(x) {
     if (!SS.safeMap(x.map)) throw Error('Its note map is damaged.');
     const settings = { ...oneEcho(x.settings), type: knownAlphabet(x.settings.type) ? x.settings.type : 'Auto' };
     // Files saved before the two views had their own sound carry no view.
-    let home = ['music', 'science', 'stats'].includes(x.view) ? x.view : x.settings.mode === 'Arranged' ? 'music' : bioModes.includes(x.settings.mode) ? 'science' : view;
+    let home = Object.hasOwn(VIEW_NAMES, x.view) ? x.view : x.settings.mode === 'Arranged' ? 'music' : bioModes.includes(x.settings.mode) ? 'science' : view;
     setView(home, false);
     $('type').value = settings.type;
     plainMapping();
@@ -142,7 +142,10 @@ function openSession(text) {
 $('restore').onchange = async function() {
     const file = this.files[0];
     if (file?.size > 2e7) tell('That file is larger than 20 MB, so it was not opened.');
-    else if (file) openSession(await file.text());
+    else if (file) {
+        const text = await file.text().catch(unread);
+        if (typeof text === 'string') openSession(text)
+    }
     this.value = ''
 };
 
@@ -321,14 +324,18 @@ $('stems').onclick = async function() {
     }
     const seconds = plan.length * timing().dt + soundTail();
     if (seconds * parts.size > STEM_SECONDS) return $('progress').textContent = 'That is ' + parts.size + ' tracks of ' + Math.round(seconds) + ' seconds, which is more than the browser can hold. Choose a shorter range or fewer rows.';
+    const jobs = [...parts].map(([id, list], k) => ({ list, name: String(k + 1).padStart(2, '0') + ' ' + partTitle(id, rows[/^Row (\d+)/.exec(id)?.[1] - 1]?.sound) })),
+        // All that the tracks depend on. The page can be used while they are made.
+        state = () => JSON.stringify([raw, A, B, val('volume'), madeIn(projectState().settings), rows.map(rowMix), map, take, edits]),
+        made = state();
     this.disabled = true;
     silence();
     try {
         const files = [];
-        for (const [id, list] of parts) {
+        for (const { name, list } of jobs) {
             $('progress').textContent = 'Rendering track ' + (files.length + 1) + ' of ' + parts.size + '…';
-            const name = String(files.length + 1).padStart(2, '0') + ' ' + partTitle(id, rows[/^Row (\d+)/.exec(id)?.[1] - 1]?.sound);
-            files.push({ name: name.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim().slice(0, 80) + '.wav', data: new Uint8Array(wavBytes(await renderRange(soundTail(), list))) })
+            files.push({ name: name.replace(/[^\p{L}\p{N} ._-]+/gu, ' ').trim().slice(0, 80) + '.wav', data: new Uint8Array(wavBytes(await renderRange(soundTail(), list))) });
+            if (state() !== made) throw Error('The music changed while the tracks were made. Try again.')
         }
         if (!files.length) throw Error('Nothing sounds in this range.');
         download('nucleotune-tracks.zip', new Blob(SS.zip(files), { type: 'application/zip' }), 'application/zip');

@@ -48,10 +48,10 @@ test('Help, tooltips and pages say where things are now', () => {
         page = read('help.html');
     for (const gone of ['Export panel then says', 'RNA JSON', 'downloaded HTML', 'Human and Swing', 'Under Find, choose', 'imported variants, low']) assert.doesNotMatch(manual, new RegExp(gone), gone);
     assert.doesNotMatch(tips, /turning points|set under Effects\./);
-    assert.match(page, /Keep my work in this browser<\/b> under Menu/);
+    assert.match(page, /Keep my work in this browser<\/b> in the Data tab, under Export, in Sessions and sharing/);
     assert.doesNotMatch(page, /Open Compare and/);
-    // The databases the page may ask are the ones the README counts: four for sequences and two for structures.
-    assert.match(read('README.md'), /the four sequence databases and two structure databases/);
-    // And Arena3D, which receives the motif network.
+    // The addresses the page may reach are the ones the README counts: four for sequences, two for structures, and
+    // Arena3D, which receives the motif network.
+    assert.match(read('README.md'), /the four sequence databases, two structure databases, Arena3D and the NCBI BLAST form/);
     assert.equal(read('studio.html').match(/connect-src ([^;]*)/)[1].match(/https:/g).length, 7)
 });

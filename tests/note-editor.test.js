@@ -336,3 +336,92 @@ test('the names at the edge of the note editor do not cover each other', () => {
             for (let k = 1; k < said.length; k++) assert.ok(said[k] - said[k - 1] >= 12, key + ' ' + said.join())
         }
 });
+
+test('an empty place that was clicked is forgotten when its line or its column goes', () => {
+    const { run, $ } = open();
+    run("$('editPart').value = 'Row 1'; showEditor(); spot = { i: 4, p: 61 }; showEditor(); 1");
+    assert.match($('editSaid').textContent, /C#4, column 5, is empty/);
+    run("rows[0].sound = 'Drums'; refresh(); 1");
+    assert.equal($('editSaid').textContent, 'No note is chosen.');
+    run("rows[0].sound = 'Piano'; refresh(); spot = { i: 4, p: 61 }; $('from').value = 50; $('to').value = 100; range(); 1");
+    assert.equal($('editSaid').textContent, 'No note is chosen.');
+    assert.equal(run('spot'), null);
+    // The preview walks over the whole alignment, and the editor stays in the range.
+    run('pos = 15; followEditor(); 1');
+    assert.match($('editWhere').textContent, /^Columns 50 to /)
+});
+
+test('what an edit gives is what a session keeps', () => {
+    const { run } = open('?lib=0&tab=14&mode=Direct'),
+        again = () => run("(openSession(sessionText()), 1)");
+    run("$('editPart').value = 'Row 1'; addNote(3, 118); applyEdit({ p: 123 }); 1");
+    assert.equal(run('edits.added[0].p'), 119);
+    again();
+    assert.equal(run('edits.added.length'), 1);
+    run("chooseNote(editable().find(x => x.tag.kind === 'made').tag); applyEdit({ long: 90 }); 1");
+    const long = run("events().find(e => e.hand && e.l > 5).l");
+    again();
+    assert.equal(run("events().find(e => e.hand && e.l > 5).l"), long)
+});
+
+test('a note is followed to another page, and one that was removed no longer changes', () => {
+    const { run, $ } = open('?lib=0&tab=14&mode=Direct');
+    run("chooseNote(editable().findLast(x => x.e.i < 32).tag); 1");
+    assert.match($('editWhere').textContent, /^Columns 1 to 32/);
+    for (let k = run('chosenEvent().i'); k < 33; k++) run("editNote('later'); 1");
+    assert.match($('editWhere').textContent, /^Columns 33 to 64/);
+    run("editNote('reset'); 1");
+    assert.match($('editWhere').textContent, /^Columns 1 to 32/);
+    const { p } = run('chosenEvent()');
+    run("editNote('remove'); 1");
+    assert.equal(run("editNote('up')"), false);
+    run("editNote('remove'); 1");
+    assert.deepEqual([run('chosenEvent().p'), run('chosenGhost()')], [p, false])
+});
+
+test('the count of letters that sound leaves out the rows that play drums', () => {
+    const { run, $ } = open('?lib=0&tab=14&mode=Direct');
+    run("rows.forEach((r, j) => (r.sound = 'Piano', r.mute = j > 0)); refresh(); 1");
+    const alone = run('mappingShare()');
+    run("rows.forEach((r, j) => (r.sound = j ? 'Drums' : 'Piano', r.mute = false)); refresh(); 1");
+    assert.deepEqual(run('mappingShare()'), alone);
+    run("rows[0].sound = 'Drums'; refresh(); 1");
+    assert.match($('mapFollow').textContent, /^No letter sounds as a note/)
+});
+
+test('the note map says which listening modes play it', () => {
+    const { run, $ } = open('?lib=0');
+    for (const [mode, plays] of [['Direct', true], ['Imported SNVs', true], ['Helix stability', false]]) {
+        run(`$('mode').value = '${mode}'; tab(5); showFit(); 1`);
+        assert.equal(!/does not play this note map/.test($('fit').innerHTML), plays, mode)
+    }
+});
+
+test('a very soft note is as soft after a session is opened', () => {
+    const { run } = open();
+    first(run);
+    run("for (let k = 0; k < 40; k++) editNote('softer'); 1");
+    const soft = "events().filter(e => e.hand).map(e => e.v)",
+        before = run(soft);
+    assert.equal(before.length, 1);
+    run('(openProject(projectState()), 1)');
+    assert.deepEqual(run(soft), before)
+});
+
+test('a note moved out of the range is not counted', () => {
+    const { run, $ } = open();
+    first(run);
+    run("for (let k = 0; k < 10; k++) editNote('later'); $('to').value = 5; range(); 1");
+    assert.equal(+/([\d,]+) events?$/.exec($('length').textContent)[1], run('events().length'))
+});
+
+test('the Data tab, where files are saved, keeps the edits and the recorded part, and the Bioscientist plays neither', () => {
+    const { run } = open(), e = first(run);
+    run("$('editFit').checked = false; editNote('up'); take = [{ at: 3, length: 1, p: 60, v: .8, sound: 'Piano' }]; refresh(); 1");
+    const made = run('events()');
+    assert.ok(made.some(x => x.src === 'You') && made.some(x => x.hand && x.p === e.p + 1));
+    run("setView('data')");
+    assert.deepEqual(run('events()'), made);
+    run("setView('science')");
+    assert.ok(!run("events().some(x => x.src === 'You' || x.hand)"))
+});

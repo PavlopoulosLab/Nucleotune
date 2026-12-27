@@ -221,5 +221,83 @@ test('the picture moves with the hand while the camera waits', () => {
     assert.ok(run('zoomed') > 1);
     assert.ok(run('waitUntil') > 0);
     $('shapeReset').click();
-    assert.deepEqual([run('slid'), run('zoomed')], [[0, 0], 1])
+    assert.deepEqual([run('slid'), run('zoomed')], [[0, 0], 1]);
+    // With Cmd or Ctrl the keys belong to the browser.
+    let taken = false;
+    $('shape3d').onkeydown({ key: '=', metaKey: true, preventDefault() { taken = true }, stopPropagation() { taken = true } });
+    assert.deepEqual([run('zoomed'), taken], [1, false])
+});
+
+test('the camera keeps to the first row with a structure when the reference has none', () => {
+    const { run } = inTab("$('ref').value = 2; $('ref').onchange(); $('shapeFit').value = 'As in the files'; $('shapeFit').onchange?.()");
+    // Seen from both sides, so that each row is once the farthest.
+    assert.deepEqual(run('[[[0, 0, -1], [0, 1, 0], [1, 0, 0]], [[0, 0, 1], [0, 1, 0], [-1, 0, 0]]].map(t => (turned = t, slid = [0, 0], pos = 15, drawShapes().map(m => m.j)))'), [[0, 1], [0, 1]])
+});
+
+test('what is cut away does not answer to the mouse', () => {
+    const { run } = inTab("solidOnes = () => ({ lost: () => false, paint: () => $('shape3d') })");
+    const answers = () => run('drawShapes(), spots.map(s => residueAt(s.x, s.y)).filter(Boolean).map(s => s.z)'),
+        cut = () => run("shapeScene().radius * (1.6 - 2.4 * num('shapeCut') / 100)");
+    assert.equal(answers().length, 40);
+    run("$('shapeCut').value = 70; 1");
+    assert.ok(run('spots.some(s => s.z > ' + cut() + ')'));
+    assert.ok(answers().length && answers().every(z => z <= cut()));
+    // Without solid shapes nothing is cut away.
+    run('solidOnes = () => null; 1');
+    assert.equal(answers().length, 40)
+});
+
+test('a right click shifts the picture and does not move the place in the sequence', () => {
+    const { $, run } = inTab("residueAt = () => ({ j: 0, k: 7 })");
+    const click = button => {
+        const e = { pointerId: 1, clientX: 5, clientY: 5, button, target: { setPointerCapture() {} } };
+        $('shape3d').onpointerdown(e);
+        $('shape3d').onpointerup(e);
+        return run('pos')
+    };
+    assert.deepEqual([click(2), click(0)], [0, 7])
+});
+
+test('a stray atom far away leaves the surface style without a marker, not broken', () => {
+    const { run } = inTab("solidOnes = () => ({ lost: () => false, paint: () => $('shape3d') }); shapes = [{ ...helix(0), ca: helix(0).ca.map((p, i) => i === 19 ? [9999, 9999, 9999] : p) }, null, null]; refresh(); $('shapeStyle').value = 'Surface'");
+    assert.deepEqual(run('drawShapes()'), []);
+    assert.equal(run('(seek(4), pos)'), 4)
+});
+
+test('a chain too short to be matched is refused, and the open sequences stay', () => {
+    const { run, $ } = openStudio();
+    run(add([['tiny.pdb', pdb('GK')]]) + '1');
+    const before = run('label');
+    $('shapeLoad').click();
+    assert.match($('shapeMsg').textContent, /too short/);
+    assert.deepEqual([run('label'), run('shapes')], [before, []])
+});
+
+test('a new protein is seen whole, not as the last one was left', () => {
+    const { run, $ } = open("slid = [400, 300]; zoomed = 5; $('shapeCut').value = 60; pick(0)");
+    run(align + add() + '1');
+    assert.deepEqual(run("[slid, zoomed, num('shapeCut')]"), [[0, 0], 1, 0]);
+    // One more for the same rows leaves the view alone.
+    run('zoomed = 3;' + add([['new.pdb', pdb(ONE)]]) + '1');
+    assert.equal(run('zoomed'), 3);
+    run('pick(0);' + add([['one.pdb', pdb(ONE)]]) + '1');
+    $('shapeLoad').click();
+    assert.equal(run('zoomed'), 1);
+    // A session brings its structures along with its sequences.
+    run('var saved = sessionText(); pick(0); slid = [400, 300]; zoomed = 5; openSession(saved); 1');
+    assert.deepEqual([run('shapes.length'), run('slid'), run('zoomed')], [1, [0, 0], 1]);
+    // Undo of a setting leaves the view alone.
+    run("zoomed = 3; $('tempo').value = 77; refresh(); remember(); undo()");
+    assert.deepEqual([run('shapes.length'), run('zoomed')], [1, 3])
+});
+
+test('a model that comes after other sequences were opened is not used, and the line says so', async () => {
+    for (const answer of ["{ name: 'x', text: '' }", null]) {
+        const { run, $ } = openStudio();
+        run("(modelRecord = async () => ({}), SS.modelFasta = () => '>m\\n" + ONE + "', modelFile = () => new Promise((yes, no) => { late = { yes, no } }), late = null, asked = getModel('P69905'), 1)");
+        for (let i = 0; i < 9 && !run('!!late'); i++) await new Promise(setImmediate);
+        run('pick(0); ' + (answer ? `late.yes(${answer})` : "late.no(Error('HTTP 500'))") + '; 1');
+        await new Promise(setImmediate);
+        assert.equal($('remote').textContent, 'The sequences changed, so the model of P69905 was not used.')
+    }
 });

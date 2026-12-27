@@ -4,9 +4,6 @@ const FRAME = 'ss-frame',
     STAGES = { showMoving: 'score', showSheet: 'sheet', showRows: 'rows', showStructure: 'structure', showMaps: 'maps', showWaves: 'waves', showPianoView: 'piano', showPlots: 'plots' },
     // What each tab can show in the middle. The first is where it starts. The musician has the letters under every picture.
     VIEW_STAGES = { data: ['rows'], music: ['score', 'sheet', 'waves', 'piano'], science: ['rows', 'structure', 'maps'], stats: ['plots'] },
-    SCIENCE_STAGES = VIEW_STAGES.science,
-    STATS_STAGES = VIEW_STAGES.stats,
-    MUSIC_STAGES = VIEW_STAGES.music,
     kept = { data: 'rows', music: 'score', science: 'rows', stats: 'plots', piano: false, width: 0 };
 try {
     const before = JSON.parse(stored('localStorage', FRAME));
@@ -76,12 +73,19 @@ function redraw() {
 }
 // The panel is as wide as its right edge was dragged, between 300 pixels and 60% of the window. 0 is the usual width.
 const panelLimits = () => [300, Math.max(300, Math.min(900, innerWidth * .6))];
+function panelRange() {
+    const [low, high] = panelLimits(),
+        now = $('panel').getBoundingClientRect().width || kept.width || low;
+    for (const [name, value] of [['min', low], ['max', high], ['now', clamp(now, low, high)]]) $('panelEdge').setAttribute('aria-value' + name, String(Math.round(value)))
+}
+// The window may have changed since.
+$('panelEdge').onfocus = panelRange;
 function panelWidth(px) {
     const [low, high] = panelLimits();
     kept.width = px ? Math.round(Math.min(high, Math.max(low, px))) : 0;
     document.body.style.setProperty('--panel-w', kept.width ? kept.width + 'px' : null);
     if (!kept.width) document.body.style.removeProperty('--panel-w');
-    $('panelEdge').setAttribute('aria-valuenow', String(Math.round($('panel').getBoundingClientRect().width || kept.width)))
+    panelRange()
 }
 $('panelEdge').onpointerdown = e => {
     const edge = $('panelEdge');

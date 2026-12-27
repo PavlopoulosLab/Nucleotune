@@ -5,8 +5,15 @@ document.body.insertAdjacentHTML('beforeend', '<dialog id="pickBox" aria-labelle
     '<div id="pickScroll"><table id="pickTable"></table></div><p id="pickNote" class="hint"></p><div class="row" id="pickActions"></div></dialog>');
 
 // Opens the window and answers with the rows chosen and the button pressed, or with nothing when it is closed.
-// columns: headings; items: rows of cells; checked: the rows ticked at first; actions: [{ label, value, primary, least }].
-function pickFrom({ title, intro = '', note = '', columns, items, checked = [], single = false, actions }) {
+// columns: headings; items: rows of cells; checked: the rows ticked at first; actions: [{ label, value, primary, least }]; most: how many rows may be ticked.
+// There is one window, so a second list waits until the first is answered.
+let pickTurn = Promise.resolve();
+function pickFrom(options) {
+    const turn = pickTurn.then(() => showPick(options));
+    pickTurn = turn.catch(() => {});
+    return turn
+}
+function showPick({ title, intro = '', note = '', columns, items, checked = [], single = false, most = Infinity, actions }) {
     $('pickTitle').textContent = title;
     $('pickIntro').textContent = intro;
     $('pickNote').textContent = note;
@@ -20,8 +27,8 @@ function pickFrom({ title, intro = '', note = '', columns, items, checked = [], 
         picked = () => boxes().filter(b => b.checked).map(b => +b.dataset.i),
         update = () => {
             const n = picked().length;
-            $('pickCount').textContent = n + ' of ' + items.length + ' chosen';
-            for (const b of $('pickActions').querySelectorAll('[data-least]')) b.disabled = n < +b.dataset.least
+            $('pickCount').textContent = n + ' of ' + items.length + ' chosen' + (n > most ? '. Choose ' + most + ' or fewer.' : '');
+            for (const b of $('pickActions').querySelectorAll('[data-least]')) b.disabled = n < +b.dataset.least || n > most
         };
     return new Promise(done => {
         let answer = null;

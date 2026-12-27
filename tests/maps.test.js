@@ -67,7 +67,7 @@ test('Maps is for the scientist, and is remembered there', () => {
     assert.equal($('maps').hidden, true);
     run("(setView('science'), 1)");
     assert.equal($('maps').hidden, false);
-    assert.deepEqual(run('SCIENCE_STAGES'), ['rows', 'structure', 'maps'])
+    assert.deepEqual(run('VIEW_STAGES.science'), ['rows', 'structure', 'maps'])
 });
 
 test('each map says what it shows, and those that need structures say so', () => {
@@ -79,9 +79,11 @@ test('each map says what it shows, and those that need structures say so', () =>
     choose('Dot plot');
     assert.equal($('mapOne').parentElement.hidden, false);
     assert.match($('mapNote').textContent, /diagonal/i);
+    assert.ok(!$('mapNote').classList.contains('need'));
     for (const kind of ['Contact map', 'Distance difference']) {
         choose(kind);
-        assert.match($('mapNote').textContent, /structure/)
+        assert.match($('mapNote').textContent, /structure/);
+        assert.ok($('mapNote').classList.contains('need'), 'so that a phone shows it too')
     }
 });
 
@@ -151,4 +153,51 @@ test('the track of helices and strands is there only with a structure', () => {
     assert.match($('foldTrack').getAttribute('aria-label'), /helix/i);
     run("($('foldOn').checked = false, draw(), 1)");
     assert.equal($('foldTrack').hidden, true)
+});
+
+test('a map without cells says why, and the page goes on', () => {
+    const { $, run } = open("load('>one\\nMKTAYIAKQRQISFVKSHFS\\n>two\\n--------------------\\n>three\\nMQTAYIAKERQISFVKSHLL'); $('showMaps').click()");
+    const choose = kind => run(`($('mapKind').value = '${kind}', $('mapKind').onchange(), 1)`);
+    choose('Dot plot');
+    assert.equal($('mapNote').textContent, 'One of these rows has no letters.');
+    run('(seek(5), 1)');
+    assert.equal(run('pos'), 5);
+    // Structures of the two halves have no column in common.
+    run("(load('>one\\nMKTAYIAKQR----------\\n>two\\n----------QISFVKSHFS'), globalThis.oneChain = n => ({ name: 'x', chain: 'A', identity: 1, exposure: Array(n).fill(.5), ca: Array.from({ length: n }, (_, i) => [3 * i, i % 2, 0]), trust: Array(n).fill(null), plddt: false, atoms: '' }), shapes = [oneChain(10), oneChain(10)], refresh(), 1)");
+    choose('Distance difference');
+    assert.equal($('mapNote').textContent, 'These two structures share no column.');
+    assert.equal($('mapPng').disabled, true)
+});
+
+test('a structure map follows its settings, and is refused only for a row that is in it', () => {
+    const { $, run } = open("globalThis.oneChain = n => ({ name: 'x', chain: 'A', identity: 1, exposure: Array(n).fill(.5), ca: Array.from({ length: n }, (_, i) => [3 * i, i % 2, 0]), trust: Array(n).fill(null), plddt: false, atoms: '' }); shapes = [oneChain(20), oneChain(19), null]; refresh(); $('showMaps').click()");
+    const choose = kind => run(`($('mapKind').value = '${kind}', $('mapKind').onchange(), 1)`);
+    choose('Distance difference');
+    run("($('shapeFar').value = '10', draw(), 1)");
+    assert.deepEqual(run('mapMade.ends'), ['10 Å closer', '10 Å farther apart']);
+    run("(load('>one\\nMKTAYIAKQRQISFVKSHFS' + '-'.repeat(2030) + '\\n>two\\n' + 'A'.repeat(2050)), shapes = [oneChain(20), oneChain(2050)], refresh(), 1)");
+    choose('Contact map');
+    assert.match($('mapNote').textContent, /How close residues of one lie/);
+    // The key runs from the background at 30 Å over the low color to the color of a contact.
+    run("(globalThis.keyInks = [], rect = (g, color, x, y, w) => w === 1 && keyInks.push(color), drawMaps(), 1)");
+    assert.deepEqual(run('[keyInks.length, keyInks[0], keyInks.at(-1)]'), run('[90, css(rgb(P.bg)), css(shapeRamp()[1])]'));
+    const parts = color => color.match(/[\d.]+/g).map(Number);
+    parts(run('keyInks[76]')).forEach((v, k) => near(v, parts(run('css(shapeRamp()[0])'))[k], 6))
+});
+
+test('pointing at a row in Rows as points compares nothing again', () => {
+    const { run } = open("$('showMaps').click(); $('mapKind').value = 'Rows as points'; $('mapKind').onchange()");
+    const said = run('sayPoint(0)');
+    run("(SS.rowDistances = () => { throw Error('compared again') }, 1)");
+    assert.equal(run('sayPoint(0)'), said);
+    assert.match(said, /^one: closest to /)
+});
+
+test('one strand has one arrowhead, also across a gap', () => {
+    const { $, run } = open("load('>one\\nMKTAY---IAKQRQISF\\n>two\\nMKTAYLAKQRQISFVKS')");
+    run("(shapes = [{ name: 'x', chain: 'A', identity: 1, exposure: Array(14).fill(.5), ca: Array.from({ length: 14 }, (_, i) => [3.35 * i, 0, i % 2 ? .9 : -.9]), trust: Array(14).fill(null), plddt: false, atoms: '' }, null], refresh(), 1)");
+    assert.match(run("solidOf(shapes[0], 'fold')"), /^C*E{10,}C*$/);
+    run(`(globalThis.heads = 0, surface = () => [new Proxy({ measureText: () => ({ width: 0 }), lineTo(x, y) { heads += y === 19 } }, { get: (o, k) => o[k] ?? (() => {}) }), 800], drawFoldTrack(), 1)`);
+    assert.equal($('foldTrack').hidden, false);
+    assert.equal(run('heads'), 1)
 });

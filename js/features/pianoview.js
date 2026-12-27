@@ -9,15 +9,24 @@ $('keysBox').insertAdjacentHTML('afterend', '<div id="playedBox" class="row comp
 
 // The piano sits in the Piano view while that is shown, and in its drawer otherwise.
 function placePiano() {
-    const inView = document.body.dataset.show === 'piano' && view === 'music';
+    const inView = document.body.dataset.show === 'piano' && view === 'music',
+        arrives = inView && !document.body.classList.contains('piano-view');
     document.body.classList.toggle('piano-view', inView);
     if (inView) {
         if ($('piano').parentElement !== $('pianoStage')) $('pianoStage').append($('piano'));
-        $('piano').hidden = false
+        $('piano').hidden = false;
+        // Where the keys do not fit they scroll, and start at middle C.
+        if (arrives) $('keysBox').scrollLeft = $('keysBox').scrollWidth / 3;
+        // On a phone the drawer takes the place of the panel. This view does not.
+        document.body.classList.remove('playing-along')
     } else {
         if ($('piano').parentElement === $('pianoStage')) $('pianoHome').after($('piano'));
-        $('piano').hidden = !(kept.piano && view === 'music')
+        $('piano').hidden = !(kept.piano && view === 'music');
+        document.body.classList.toggle('playing-along', !$('piano').hidden)
     }
+    // In the view the piano is always there, so its button has nothing to do.
+    $('pianoOpen').disabled = inView;
+    $('pianoOpen').setAttribute('aria-expanded', String(!$('piano').hidden))
 }
 const showStageBeforePiano = showStage,
     showPianoBeforeView = showPiano;

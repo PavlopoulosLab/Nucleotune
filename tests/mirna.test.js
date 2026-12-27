@@ -51,6 +51,14 @@ test('the bundled copy is complete and readable', () => {
     assert.equal(all.length, 74463);
     assert.equal(new Set(all.map(x => x.name.split('-')[0])).size, 323);
     assert.ok(all.every(x => /^[ACGU]{15,60}$/.test(x.seq) && /^MIMAT\d{7}$/.test(x.id)));
+    // Official gene names, with a letter, a copy number or both.
+    const genes = name => SS.findMirna(name, SS.MIRBASE).found.map(x => x.name).join(' ');
+    assert.equal(genes('MIR125B1'), 'hsa-miR-125b-5p hsa-miR-125b-1-3p');
+    assert.equal(genes('MIR125B-1'), genes('MIR125B1'));
+    assert.equal(genes('MIR16-1'), 'hsa-miR-16-5p hsa-miR-16-1-3p');
+    assert.equal(genes('MIRLET7A1'), 'hsa-let-7a-5p hsa-let-7a-3p');
+    assert.match(genes('MIRLET7A2'), /^hsa-let-7a-5p hsa-let-7a-2-3p$/);
+    for (const name of ['MIR199A1', 'MIR29B1', 'MIR133A1', 'MIR9-1', 'MIR1-1', 'MIR550A1', 'MIRLET7B']) assert.ok(genes(name), name);
     // Two letters longer than in release 22.
     assert.equal(SS.findMirna('hsa-miR-21-5p', SS.MIRBASE).found[0].seq, 'UAGCUUAUCAGACUGAUGUUGACU');
     SS.MIRBASE = was

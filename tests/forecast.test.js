@@ -101,7 +101,10 @@ test('Play first shows the scores, plays on confirmation, and can be told not to
     $('play').click();
     assert.equal($('playBox').open, false);
     assert.equal(run('plays'), 2);
-    assert.equal(openStudio({ localStorage: page.localStorage }).$('askFirst2').checked, false)
+    assert.equal(openStudio({ localStorage: page.localStorage }).$('askFirst2').checked, false);
+    run("$('askFirst').checked = true; playing = false; $('type').value = 'DNA'; load('>x\\nACG', 'x'); $('mode').value = 'Direct'; $('tempo').value = 90; refresh(); timing = (was => () => ({ ...was(), dt: 1 / 3 }))(timing); 1");
+    $('play').click();
+    assert.match($('playWhat').textContent, /, 1 second\.$/)
 });
 
 test('a long opening of the band alone does not hide the tune that follows', () => {

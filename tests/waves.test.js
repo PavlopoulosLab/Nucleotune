@@ -237,3 +237,42 @@ test('the waves are saved as a table of loudness under the names beside them, an
     $('waveSave').onclick();
     assert.deepEqual(run('asked'), ['SVG'])
 });
+
+test('your own part rests while two sequences are compared or another part has Solo', () => {
+    const { run, $ } = open(),
+        sources = () => run('[...new Set(events().map(e => e.src))]');
+    run("(take = safeTake([{ at: 0, length: 1, p: 60, v: .8, sound: 'Piano' }]), refresh(), 1)");
+    assert.ok(sources().includes('You') && run("partList().includes('You')"));
+    $('showWaves').click();
+    $('waveTwo').click();
+    assert.deepEqual(sources().sort(), ['Row 1', 'Row 2']);
+    run('(openProject(projectState()), 1)');
+    assert.deepEqual(sources().sort(), ['Row 1', 'Row 2'], 'also in a session that is opened');
+    assert.ok(!Array.from($('editPart').options).some(o => o.value === 'You'), 'nor does the Note editor offer it');
+    $('waveAll').click();
+    assert.ok(sources().includes('You'));
+    for (const [on, off] of [['rows[0].solo = true', 'rows[0].solo = false'], ["$('bandSolo1').checked = true", "$('bandSolo1').checked = false"]]) {
+        run(`(${on}, refresh(), 1)`);
+        assert.ok(!sources().includes('You') && !run("partList().includes('You')"), on);
+        run(`(${off}, refresh(), 1)`);
+        assert.ok(sources().includes('You'))
+    }
+});
+
+test('the picture of the waves has every channel, also those scrolled out of sight', () => {
+    const { run, $ } = open('?lib=44');
+    $('showWaves').click();
+    run('var drawn = []; drawWave = (g, w, ch) => drawn.push(ch); var saved = wavePicture(); 1');
+    assert.deepEqual(run('drawn'), [...run('rows.map((r, i) => String(i))'), 'band0', 'band1', 'band2', 'master']);
+    assert.equal(run('saved.height'), 6 + run('drawn.length') * 46)
+});
+
+test('a spectrogram saved from Waves leaves the menus under Figures as its format needs them', () => {
+    const { run, $ } = open();
+    run("$('gramSave').onclick = () => 1; 1");
+    for (const [format, off] of [['Spectrogram data as CSV', true], ['Spectrogram as PNG', false]]) {
+        $('waveFormat').value = format;
+        $('waveSave').onclick();
+        assert.deepEqual([$('gramDpi').disabled, $('gramColors').disabled], [off, off], format)
+    }
+});

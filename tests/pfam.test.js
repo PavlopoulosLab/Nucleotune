@@ -148,3 +148,37 @@ test('a long chain finds the row that is one of its domains', async () => {
     assert.equal(hit.at.filter(j => j >= 0).length, domain.length);
     assert.equal(SS.matchChain(chain, 'LLLLKKKKEEEEDDDDAAAAWWWWYYYYHHHH'), null)
 });
+
+test('no more members can be ticked than the app can load', async () => {
+    const { run, give, $ } = openStudio(),
+        many = '# STOCKHOLM 1.0\n#=GF ID Big\n' + Array.from({ length: 80 }, (_, i) => 'M' + i + '/1-4 MKVL\n').join('') + '//\n';
+    give('fetch', answer(200, many));
+    run("($('db').value = 'Pfam · protein family', $('accession').value = 'PF00001', void $('fetchBtn').click(), 1)");
+    await settle();
+    assert.match($('pickIntro').textContent, /up to 64\./);
+    const load = () => $('pickActions').querySelectorAll('button')[1];
+    assert.equal(load().disabled, false);
+    run("($('pickAll').onclick(), 1)");
+    assert.equal(load().disabled, true);
+    run("(Array.from($('pickTable').querySelectorAll('input')).slice(64).forEach(b => b.checked = false), $('pickTable').onchange(), 1)");
+    load().click();
+    await settle();
+    assert.equal(run('rows.length'), 64)
+});
+
+test('a family plays at once, and structures are not offered for other sequences', async () => {
+    const { run, give, $ } = openStudio();
+    let known;
+    give('fetch', url => url.includes('rest.uniprot.org') ? new Promise(done => known = done) : answer(200, SEED)(url));
+    run("(globalThis.played = [], play = async () => { played.push(label) }, 1)");
+    run("($('db').value = 'Pfam · protein family', $('accession').value = 'PF00034', void $('fetchBtn').click(), 1)");
+    await settle();
+    run("($('pickActions').querySelector('button').click(), 1)");
+    await settle();
+    assert.deepEqual(run('played'), ['Cytochrome c · PF00034']);
+    run("(load('>mine\\nACGT', 'mine'), 1)");
+    known({ ok: true, json: async () => ({ results: [] }) });
+    await settle();
+    assert.equal(run('played.length'), 1);
+    assert.match($('remote').textContent, /The sequences changed, so no structures were added\.$/)
+});

@@ -183,3 +183,13 @@ test('saved structures are checked before use', () => {
     for (const bad of [null, 5, {}, { ...good, exposure: [1] }, { ...good, exposure: [9, 0, 0, 0, 0] }, { ...good, ca: [[1, 2], 0, 0, 0, 0] }, { ...good, name: 5 }]) assert.equal(SS.safeShape(bad, 5), null);
     assert.equal(SS.safeShape(good, 6), null)
 });
+
+test('an amino acid bound as a ligand is not part of the chain', () => {
+    const seq = 'GASKVLDTPNHFGASKVLDTPNHFGASM',
+        pdb = chainOf(seq) + '\nTER\n' + atom({ type: 'HETATM', aa: 'GLU', n: 900, x: 500 });
+    assert.equal(SS.readStructure(pdb)[0].seq, seq);
+    const row = (group, aa, n, seqId, x) => [group, 'C', 'CA', aa, 'A', seqId, n, x, 0, 0, 1].join(' '),
+        cif = 'loop_\n' + ['group_PDB', 'type_symbol', 'label_atom_id', 'label_comp_id', 'auth_asym_id', 'label_seq_id', 'auth_seq_id', 'Cartn_x', 'Cartn_y', 'Cartn_z', 'pdbx_PDB_model_num'].map(x => '_atom_site.' + x).join('\n') + '\n' +
+            [...Array.from(seq, (x, i) => row(x === 'M' ? 'HETATM' : 'ATOM', NAMES[x], i + 1, i + 1, i)), row('HETATM', 'GLU', 900, '.', 500)].join('\n') + '\n#';
+    assert.equal(SS.readStructure(cif)[0].seq, seq)
+});

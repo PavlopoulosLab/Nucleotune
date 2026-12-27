@@ -109,12 +109,14 @@ function saveWork() {
 }
 
 $('keepWork').onchange = () => {
+    let refused;
     if ($('keepWork').checked) {
-        storage('localStorage', s => s.setItem(KEEP, '1'));
+        refused = storage('localStorage', s => void s.setItem(KEEP, '1'));
         // Ticked here, so it is the work of this tab that is meant.
         lastKept.projects.clear()
     } else for (const key of [KEEP, WORK]) storage('localStorage', s => s.removeItem(key));
-    saveWork()
+    saveWork();
+    if (refused) $('autosaveNote').textContent = 'This browser has no room for a copy, or does not allow one. ' + $('autosaveNote').textContent
 };
 
 const isTrial = t => Array.isArray(t) && t.length === 12 && t.every(x => ['string', 'number'].includes(typeof x));

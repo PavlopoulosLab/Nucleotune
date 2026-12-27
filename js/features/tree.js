@@ -10,7 +10,7 @@ const TREE_LETTERS = 2e8;
 function rowTree() {
     if (treeFor === rows) return treeNow;
     treeFor = rows;
-    treeNow = rows.length < 3 || rows.length > 300 || rows.length ** 2 / 2 * L > TREE_LETTERS ? null : SS.neighborJoining(SS.rowDistances(rows.map(r => r.seq)));
+    treeNow = rows.length < 3 || rows.length > 300 || rows.length ** 2 / 2 * L > TREE_LETTERS ? null : SS.neighborJoining(SS.rowDistances(rows.map(r => r.seq), kind));
     branches = [];
     const collect = node => {
         if (!node.children) return;
@@ -55,7 +55,7 @@ async function testBranches() {
         rounds = supportRounds(),
         run = ++supportRuns;
     if (!tree || rows.length < 4 || !rounds) return;
-    const draws = SS.treeSupport(rows.map(r => r.seq), SS.dice(1));
+    const draws = SS.treeSupport(rows.map(r => r.seq), SS.dice(1), kind);
     $('supportGo').disabled = true;
     try {
         if (!await inPieces(rounds, draws.again, share => $('supportNote').textContent = 'Building ' + rounds + ' trees, ' + Math.round(100 * share) + '%', () => run === supportRuns && rowTree() === tree)) return
@@ -63,7 +63,10 @@ async function testBranches() {
         showSupport()
     }
     support = { tree, rounds, share: new Map(branches.map(b => [b.node, draws.share(b.node)])) };
+    const chosen = val('branch');
     fillBranches();
+    // The tree is the same, so its branches have the same numbers.
+    $('branch').value = chosen;
     if (!treeShown()) $('treeShow').click();
     else draw()
 }

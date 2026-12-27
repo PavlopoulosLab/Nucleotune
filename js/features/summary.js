@@ -61,7 +61,8 @@ function drawSummary(end) {
 function columnFacts(i) {
     const c = cols[i],
         n = rows.length,
-        gaps = n - c.n,
+        stops = rows.filter(r => r.seq[i] === '*').length,
+        gaps = n - c.n - stops,
         lead = leaders(c),
         out = [];
     if (kind === 'Protein') {
@@ -70,6 +71,7 @@ function columnFacts(i) {
         out.push(!SS.hasKnown(c, kind) ? 'No known residue, so no conservation score' : 'Conservation ' + score + ' of 11' + (score < 11 && why.length ? ': ' + why.join('; ') : ''))
     }
     if (c.n) out.push(lead.join(' and ') + ' in ' + c.c[lead[0]] + ' of ' + n + ' rows' + (lead.length > 1 ? ' each' : ''));
+    if (stops) out.push(stops + (stops === 1 ? ' stop' : ' stops'));
     out.push(gaps ? gaps + (gaps === 1 ? ' gap' : ' gaps') : 'No gaps');
     return out.join('. ') + '.'
 }

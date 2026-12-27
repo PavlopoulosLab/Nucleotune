@@ -76,3 +76,30 @@ test('one sequence has no tree', () => {
     const { $ } = openStudio({ url: '?lib=7&view=science' });
     assert.equal($('treeBox').hidden, true)
 });
+
+test('testing the branches keeps the branch that was chosen', async () => {
+    const { openStudio } = await import('./helpers/studio.js'),
+        { run, give } = openStudio({ url: '?view=science' });
+    run("($('type').value = 'DNA', load(['ACGTACGTAC', 'ACGTACGTAA', 'TTGTACGTAA', 'TTGTCCGTAA', 'TTGTCCGGGG', 'GTGTCCGGGG'].map((s, j) => '>r' + j + '\\n' + s).join('\\n')), breathe = () => Promise.resolve(), $('branch').value = '2', 1)");
+    await new Promise((ended, failed) => {
+        give('workDone', ended);
+        give('workFailed', failed);
+        run('(testBranches().then(workDone, workFailed), 1)')
+    });
+    assert.equal(run('support !== null'), true);
+    assert.equal(run("val('branch')"), '2')
+});
+
+test('uncertain letters put no two rows together', () => {
+    const N = 'N'.repeat(12),
+        page = openStudio();
+    page.run(`($('type').value = 'DNA', load('>a\\nACGT${N}\\n>b\\nCATG${N}\\n>c\\nACGTACGTACGTACGT\\n>d\\nCATGACGTACGTACGT', 'x'), 1)`);
+    assert.equal(page.run('SS.rowDistances(rows.map(r => r.seq), kind)[0][1]'), 1);
+    assert.equal(page.run('SS.identities(rows.map(r => r.seq), kind)[0][1]'), 0);
+    // a goes with c, though it shares twelve N with b.
+    assert.deepEqual(page.run("SS.orderRows(rows, 'Most like the reference', 0, kind).slice(0, 2)"), [0, 2]);
+    assert.ok(page.run('(rowTree(), branches.map(b => b.list.join()))').some(x => x === '0,2' || x === '1,3'));
+    // The support of the branches counts the same columns.
+    assert.equal(page.run('(() => { const d = SS.treeSupport(rows.map(r => r.seq), SS.dice(1), kind); d.again(); return d.share({ children: [{ row: 0 }, { row: 1 }] }) })()'), 0);
+    assert.equal(page.run("SS.identityGap(rows[0].seq, rows[1].seq, rows[2].seq, SS.dice(1), 50, kind).gap"), -1)
+});

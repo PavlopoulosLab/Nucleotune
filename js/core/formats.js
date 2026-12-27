@@ -27,7 +27,7 @@
 
     // Clustal and Stockholm text becomes FASTA. Anything else passes through.
     SS.toFasta = text => {
-        const lines = text.replace(/^\uFEFF/, '').split(/\r?\n/),
+        const lines = text.replace(/^\uFEFF/, '').split(/\r\n?|\n/),
             head = lines.findIndex(l => l.trim()),
             title = head < 0 ? '' : lines[head].trim(),
             format = STOCKHOLM.test(title) ? 'Stockholm' : CLUSTAL.test(title) ? 'Clustal' : null;

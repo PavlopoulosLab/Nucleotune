@@ -22,9 +22,9 @@
         return list
     };
 
-    // One name: an accession, a full name, a human gene such as MIR21, or part of a name, with or without the species.
+    // One name: an accession, a full name, a human gene such as MIR21 or MIRLET7A1, or part of a name, with or without the species.
     function matches(word, list, codes) {
-        const asked = word.toLowerCase().replace(/^mir(\d)/, 'hsa-mir-$1'),
+        const asked = word.toLowerCase().replace(/^mir(let)?(\d+)([a-z]*)-?(\d*)(?=$|-[35]p$)/, (_, family, n, letter, copy) => 'hsa-' + (family ? 'let-' : 'mir-') + n + letter + (copy ? '-' + copy : '')),
             exact = list.filter(x => x.id.toLowerCase() === asked || x.code + '-' + x.low === asked);
         if (exact.length) return exact;
         const [, code, base, arm] = /^(?:([a-z0-9]+)-(?=[a-z]))?(.+?)(-[35]p)?$/.exec(asked) ?? [],
@@ -32,8 +32,14 @@
             stem = known || !code ? base : code + '-' + base;
         if (!stem || !/^[a-z0-9-]+$/.test(stem)) return [];
         // let-7 also stands for let-7a and let-7a-2, miR-21 for miR-21a, and never for miR-210.
-        const fits = new RegExp('^' + stem + (/\d$/.test(stem) ? '[a-z]*' : '') + '(-\\d+)?' + (arm ?? '(-[35]p)?') + '$');
-        return list.filter(x => (!known || x.code === code) && fits.test(x.low)).map((x, i) => [x, i]).sort(([a, i], [b, j]) => rank(a) - rank(b) || i - j).map(([x]) => x)
+        const [, family, copy] = /^((?:mir|let)-\d+[a-z]*)(-\d+)$/.exec(stem) ?? [],
+            fits = new RegExp('^' + (family ? family + '(' + copy + ')?' : stem + (/\d$/.test(stem) ? '[a-z]*' : '') + '(-\\d+)?') + (arm ?? '(-[35]p)?') + '$'),
+            hits = list.filter(x => (!known || x.code === code) && fits.test(x.low)),
+            own = x => copy && x.low.replace(/-[35]p$/, '') === stem,
+            side = x => x.code + SS.mirnaArm(x.name),
+            taken = new Set(hits.filter(own).map(side));
+        // MIR16-1 gives miR-16-5p and miR-16-1-3p: an arm with the number of the copy stands for that arm.
+        return hits.filter(x => own(x) || !taken.has(side(x))).map((x, i) => [x, i]).sort(([a, i], [b, j]) => rank(a) - rank(b) || i - j).map(([x]) => x)
     }
 
     SS.findMirna = (query, text) => {

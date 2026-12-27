@@ -4,18 +4,19 @@
 $('p30').insertAdjacentHTML('afterbegin', card('', '<p>Choose two rows, and a third if you like. The tests use the columns of the selected range where the rows have letters.</p>' +
     '<div class="fields"><label>Row A<select id="duoA"></select></label><label>Row B<select id="duoB"></select></label><label>Row C<select id="duoC"></select></label><label>Window<select id="duoWindow">' + opts(PLOT_WINDOWS) + '</select></label></div>' +
     '<div id="duoOut"></div><div class="row">' + button('duoPlot', 'See it in 3D') + button('duoTriangle', 'Triangle') + button('duoCsv', 'Results CSV') + '</div>' +
-    '<details class="fold"><summary>How these are worked out</summary><p>Identity is the share of shared columns with the same letter, with the 95% interval of Wilson (1927). Whether the differences cluster is the index of dispersion test: the differing columns are counted in windows, and if they fell evenly at random the variance of the counts would be close to their mean, so the sum of squared deviations over the mean is compared with a chi-square with one less degree of freedom than there are windows. ' +
+    '<details class="fold"><summary>How these are worked out</summary><p>Identity is the share of shared columns with the same letter, with the 95% interval of Wilson (1927). Whether the differences cluster is a chi-square test: the share of differing letters in each window, among the columns that both rows have there, is compared with the share over the whole range, with one less degree of freedom than there are windows. A window with fewer than half its columns shared is joined to the next. The dispersion index is the chi-square over its degrees of freedom, and is close to 1 when differences fell evenly. ' +
     'With three rows, the relative rate test of Tajima (1993, <a target="_blank" rel="noopener" href="https://doi.org/10.1093/genetics/135.2.599">doi:10.1093/genetics/135.2.599</a>) takes C as the outgroup and compares the columns where only A differs with those where only B differs. If A and B changed equally often since they parted, the two counts differ only by chance; the test is a chi-square with one degree of freedom. The odd-one-out test compares the three counts of a single row differing with an even split, with two degrees of freedom. Neither test corrects for several changes in one column, so with distant rows it understates the changes.</p></details>'));
 $('duoWindow').value = '20';
 
 $('p31').innerHTML = card('', '<p>All rows of the selected range at once.</p><div id="manyOut"></div>') +
     card('Rows in space', '<p id="manySpace"></p><div class="row">' + button('manyPca', 'Principal components in 3D') + button('manyMds', 'Distances in 3D') + '</div>') +
-    card('Which rows fit the family', '<p>The site-independent energy of a row is minus the summed logarithm of how often the other rows use each of its letters. Low means letters the family uses; a z above 2 marks a row that fits badly. It is the Potts model without its couplings, so letters that only work in pairs escape it.</p><div id="energyTable" class="scroll"></div><div class="row">' + button('energyCsv', 'Energy CSV') + '</div>') +
-    card('Columns that change together', '<p>Mutual information between two columns, with the average product correction of Dunn et al. (2008, <a target="_blank" rel="noopener" href="https://doi.org/10.1093/bioinformatics/btm604">doi:10.1093/bioinformatics/btm604</a>) that takes out what comes from shared history and variable columns. p comes from shuffling each column\'s letters among the rows and asks whether any pair reaches the value. With fewer than about a hundred varied rows few pairs can stand out, and that is what the test is for.</p><div class="row">' + button('coupledGo', 'Find coupled columns') + '</div><div id="coupledOut" class="scroll"></div>') +
+    card('Which rows fit the family', '<p>The site-independent energy of a row is minus the summed logarithm of how often the other rows use each of its letters. Low means letters the family uses; a z above 2 marks a row that fits badly, which takes six rows or more, since in fewer no z can reach 2. It is the Potts model without its couplings, so letters that only work in pairs escape it.</p><div id="energyTable" class="scroll"></div><div class="row">' + button('energyCsv', 'Energy CSV') + '</div>') +
+    card('Columns that change together', '<p>Mutual information between two columns, with the average product correction of Dunn et al. (2008, <a target="_blank" rel="noopener" href="https://doi.org/10.1093/bioinformatics/btm604">doi:10.1093/bioinformatics/btm604</a>) that takes out what comes from shared history and variable columns. p comes from shuffling each column\'s letters among the rows and asks whether any pair reaches the value. With fewer than about a hundred varied rows few pairs can stand out, and that is what the test is for.</p><div class="row">' + button('coupledGo', 'Find coupled columns') + '</div><p id="coupledNote" role="status"></p><div id="coupledOut" class="scroll"></div>') +
     card('Conservation landscape', '<p id="landNote"></p><div class="row">' + button('landPlot', 'Landscape in 3D') + '</div>');
 
 const rangeRows = () => rows.map(r => r.seq.slice(A, B + 1));
-let duoResult = null;
+let duoResult = null,
+    duoFor = null;
 
 function fillDuo() {
     for (const [id, k] of [['duoA', 0], ['duoB', 1], ['duoC', 2]]) {
@@ -25,43 +26,62 @@ function fillDuo() {
         $(id).replaceChildren(...list);
         $(id).value = keep !== '' && +keep < rows.length || id === 'duoC' && keep === '' && $(id).dataset.chosen ? keep : id === 'duoC' ? (rows.length > 2 ? '2' : '') : String(Math.min(k, rows.length - 1))
     }
+    // After a single sequence every menu is on row 1. With new rows they go to different ones; the same row chosen twice by hand stays.
+    if (duoFor === rows) return;
+    duoFor = rows;
+    const chosen = ['duoA', 'duoB', 'duoC'].map(val).filter(Boolean);
+    if (rows.length < 2 || new Set(chosen).size === chosen.length) return;
+    $('duoA').value = '0';
+    $('duoB').value = '1';
+    if (val('duoC')) $('duoC').value = rows.length > 2 ? '2' : ''
 }
 
 // Two rows: identity with its interval, the most common changes, and whether the differences cluster.
 function twoRows(a, b) {
     let both = 0, same = 0;
     const changes = new Map,
-        differ = [];
-    for (let i = 0; i < a.length; i++) {
-        if (gap(a[i]) || gap(b[i])) continue;
-        both++;
-        if (a[i] === b[i]) same++;
-        else {
-            changes.set(a[i] + '→' + b[i], (changes.get(a[i] + '→' + b[i]) ?? 0) + 1);
-            differ.push(i)
+        width = num('duoWindow'),
+        windows = []; // [columns both rows have, how many differ]
+    for (let from = 0, n = 0, k = 0; from < a.length; from += width) {
+        for (let i = from; i < Math.min(a.length, from + width); i++) {
+            if (!SS.isKnown(a[i], kind) || !SS.isKnown(b[i], kind)) continue;
+            both++;
+            n++;
+            if (a[i] === b[i]) same++;
+            else {
+                k++;
+                changes.set(a[i] + '→' + b[i], (changes.get(a[i] + '→' + b[i]) ?? 0) + 1)
+            }
+        }
+        // A window needs half its columns. One with fewer goes on into the next, and the last into the one before.
+        if (n * 2 >= width) {
+            windows.push([n, k]);
+            n = k = 0
+        } else if (from + width >= a.length && windows.length) {
+            windows.at(-1)[0] += n;
+            windows.at(-1)[1] += k
         }
     }
-    const width = num('duoWindow'),
-        counts = [];
-    for (let s = 0; s + width <= a.length; s += width) counts.push(differ.filter(i => i >= s && i < s + width).length);
-    const mean = counts.reduce((x, y) => x + y, 0) / (counts.length || 1),
-        chi2 = mean ? counts.reduce((t, k) => t + (k - mean) ** 2 / mean, 0) : null;
+    const rate = both ? 1 - same / both : 0,
+        chi2 = windows.length > 1 && rate > 0 && rate < 1 ? windows.reduce((t, [n, k]) => t + (k - n * rate) ** 2 / (n * rate * (1 - rate)), 0) : null;
     return {
         both, same, ci: SS.wilson(same, both),
         changes: [...changes].sort((p, q) => q[1] - p[1]).slice(0, 8),
-        windows: counts.length, dispersion: mean ? counts.reduce((t, k) => t + (k - mean) ** 2, 0) / Math.max(1, counts.length - 1) / mean : null,
-        chi2, p: chi2 !== null && counts.length > 1 ? SS.chiSquareP(chi2, counts.length - 1) : null
+        windows: windows.length, dispersion: chi2 === null ? null : chi2 / (windows.length - 1),
+        chi2, p: chi2 === null ? null : SS.chiSquareP(chi2, windows.length - 1)
     }
 }
 const pText = p => p === null ? '' : p < .001 ? 'p < 0.001' : 'p = ' + p.toFixed(3);
 
 function showDuo() {
-    if (!$('p30').isConnected || !rows.length) return;
+    if (!rows.length) return;
     fillDuo();
     const seqs = rangeRows(),
         [a, b] = ['duoA', 'duoB'].map(num),
         c = val('duoC') === '' ? null : num('duoC');
-    $('duoTriangle').disabled = c === null;
+    duoResult = null;
+    $('duoCsv').disabled = $('duoPlot').disabled = rows.length < 2 || a === b || c === a || c === b;
+    $('duoTriangle').disabled = c === null || $('duoPlot').disabled;
     if (rows.length < 2) return $('duoOut').innerHTML = '<p>Load two rows or more.</p>';
     if (a === b || c === a || c === b) return $('duoOut').innerHTML = '<p>Choose different rows.</p>';
     const two = twoRows(seqs[a], seqs[b]),
@@ -70,7 +90,7 @@ function showDuo() {
     if (!two.both) html += '<p>They share no column with letters in the range.</p>';
     else {
         html += '<p>The same letter in ' + two.same + ' of ' + two.both + ' columns: ' + pct(two.same / two.both) + ' identity (95% interval ' + pct(two.ci[0]) + ' to ' + pct(two.ci[1]) + ').</p>';
-        if (two.p !== null) html += '<p>' + (two.both - two.same) + ' differences in ' + two.windows + ' windows of ' + num('duoWindow') + ' columns, dispersion index ' + two.dispersion.toFixed(2) + ', ' + pText(two.p) + '. ' +
+        if (two.p !== null) html += '<p>' + (two.both - two.same) + (two.both - two.same === 1 ? ' difference in ' : ' differences in ') + two.windows + ' windows of ' + num('duoWindow') + ' columns, dispersion index ' + two.dispersion.toFixed(2) + ', ' + pText(two.p) + '. ' +
             (two.p < .05 ? 'The differences cluster in some stretches more than chance would put them.' : 'This is no more clustered than differences falling at random.') + '</p>';
         if (two.changes.length) html += table(['Change', 'Columns'], two.changes.map(([k, n]) => [esc(k), n]))
     }
@@ -80,7 +100,7 @@ function showDuo() {
             nc = esc(rows[c].name);
         duoResult.three = t;
         html += '<h4>With ' + nc + ' as C</h4>' + table(['All the same', 'Only A differs', 'Only B differs', 'Only C differs', 'All differ'], [[t.same, t.aOnly, t.bOnly, t.cOnly, t.allDiffer]]);
-        html += t.rate ? '<p>Relative rate, with C as the outgroup: ' + t.aOnly + ' changes on A against ' + t.bOnly + ' on B, chi-square ' + t.rate.chi2.toFixed(2) + ', ' + pText(t.rate.p) + '. ' +
+        html += t.rate ? '<p>Relative rate, with C as the outgroup: ' + t.aOnly + (t.aOnly === 1 ? ' change' : ' changes') + ' on A against ' + t.bOnly + ' on B, chi-square ' + t.rate.chi2.toFixed(2) + ', ' + pText(t.rate.p) + '. ' +
             (t.rate.p < .05 ? (t.aOnly > t.bOnly ? na : nb) + ' changed more often since the two parted.' : 'No sign that A and B changed at different rates.') + '</p>' : '<p>No column where only A or only B differs, so the rates cannot be compared.</p>';
         if (t.odd) {
             const most = [t.aOnly, t.bOnly, t.cOnly].indexOf(Math.max(t.aOnly, t.bOnly, t.cOnly));
@@ -114,21 +134,31 @@ $('duoCsv').onclick = () => {
 
 /* many rows */
 
-let energies = [];
+let energies = [],
+    coupledFor = '',
+    coupling = false;
+const coupledKey = () => [kind, A, B, ...rows.map(r => r.seq)].join('|');
 function showMany() {
-    if (!$('p31').isConnected || !rows.length) return;
+    if (!rows.length) return;
     const seqs = rangeRows(),
         n = seqs.length;
-    $('manyOut').innerHTML = '<p>' + n + ' rows, columns ' + (A + 1) + ' to ' + (B + 1) + '.</p>';
+    // Coupled columns belong to these rows and this range.
+    if (coupledFor && coupledFor !== coupledKey()) {
+        coupledFor = '';
+        $('coupledNote').textContent = $('coupledOut').innerHTML = ''
+    }
+    $('manyOut').innerHTML = '<p>' + n + (n === 1 ? ' row' : ' rows') + ', columns ' + (A + 1) + ' to ' + (B + 1) + '.</p>';
     if (n < 3) {
         $('manySpace').textContent = 'Three rows or more are needed to place rows in space.';
         $('energyTable').innerHTML = '';
-        $('manyPca').disabled = $('manyMds').disabled = $('coupledGo').disabled = true;
+        energies = [];
+        $('manyPca').disabled = $('manyMds').disabled = $('coupledGo').disabled = $('energyCsv').disabled = true;
         return
     }
-    $('manyPca').disabled = $('manyMds').disabled = $('coupledGo').disabled = false;
+    $('manyPca').disabled = $('manyMds').disabled = $('energyCsv').disabled = false;
+    $('coupledGo').disabled = coupling;
     const { explained } = SS.pca(seqs, 3);
-    $('manySpace').textContent = 'The first three principal components hold ' + explained.map(pct).join(', ') + ' of the variation between rows, ' + pct(explained.reduce((x, y) => x + y, 0)) + ' together. ' +
+    $('manySpace').textContent = !explained.some(x => x > 0) ? 'All rows are the same in this range, so there is nothing to place in space.' : 'The first three principal components hold ' + explained.map(pct).join(', ') + ' of the variation between rows, ' + pct(explained.reduce((x, y) => x + y, 0)) + ' together. ' +
         (explained[0] > .5 ? 'One direction dominates: the rows mostly part into two groups, or along one gradient.' : 'The variation spreads over several directions.');
     energies = SS.siteEnergy(seqs, kind).map((e, j) => ({ ...e, j })).sort((p, q) => (q.perSite ?? -1) - (p.perSite ?? -1));
     $('energyTable').innerHTML = table(['Row', 'Energy per letter', 'z', ''], energies.map(e => [esc(rows[e.j].name), e.perSite === null ? '' : e.perSite.toFixed(3), e.z === null ? '' : e.z.toFixed(2), e.z !== null && e.z > 2 ? 'Fits badly' : '']));
@@ -149,25 +179,47 @@ $('manyPca').onclick = () => showPlot('Rows by principal components');
 $('manyMds').onclick = () => showPlot('Rows by distance');
 $('landPlot').onclick = () => showPlot('Conservation landscape');
 $('energyCsv').onclick = () => csv('site-energy', ['row', 'name', 'energy', 'letters', 'energy_per_letter', 'z'], energies.map(e => [e.j + 1, rows[e.j].name, e.energy.toFixed(4), e.sites, e.perSite?.toFixed(4) ?? '', e.z?.toFixed(4) ?? '']));
-$('coupledGo').onclick = () => {
+async function findCoupled() {
     const seqs = rangeRows(),
-        found = SS.coupledColumns(seqs, kind, { random: SS.dice(1), rounds: seqs[0].length > 300 ? 49 : 99, most: 15 });
-    if (!found.pairs.length) return $('coupledOut').innerHTML = '<p>Fewer than two columns vary, so there is nothing to pair.</p>';
-    $('coupledOut').innerHTML = '<p>' + found.columns + ' varying columns were paired.</p>' + table(['Column', 'Column', 'Corrected MI', 'p'],
-        found.pairs.map(q => [jumpLink(A + q.a), jumpLink(A + q.b), q.score.toFixed(3), q.p.toFixed(3)]))
-};
+        key = coupledKey(),
+        rounds = seqs[0].length > 300 ? 49 : 99,
+        found = SS.coupledColumns(seqs, kind, { random: SS.dice(1), later: true, most: 15 });
+    $('coupledNote').textContent = $('coupledOut').innerHTML = '';
+    coupledFor = key;
+    if (!found.pairs.length) return void ($('coupledNote').textContent = 'Fewer than two columns vary, so there is nothing to pair.');
+    coupling = $('coupledGo').disabled = true;
+    try {
+        if (!await inPieces(rounds, found.again, share => $('coupledNote').textContent = 'Comparing with shuffled columns, ' + Math.round(100 * share) + '%', () => coupledFor === key && coupledKey() === key)) {
+            if (coupledFor === key) coupledFor = $('coupledNote').textContent = '';
+            return
+        }
+    } finally {
+        coupling = false;
+        $('coupledGo').disabled = rows.length < 3
+    }
+    $('coupledNote').textContent = found.columns + ' varying columns were paired.' + (found.vary > found.columns ? ' These are the first of ' + found.vary.toLocaleString('en') + '. Choose a smaller range for the others.' : '');
+    $('coupledOut').innerHTML = table(['Column', 'Column', 'Corrected MI', 'p'],
+        found.result().map(q => [jumpLink(A + q.a), jumpLink(A + q.b), q.score.toFixed(3), q.p.toFixed(3)])) +
+        (found.columns === 2 ? '<p class="hint">With only two varying columns there is nothing to correct for, so this is the plain mutual information.</p>' : '')
+}
+$('coupledGo').onclick = () => findCoupled().catch(e => tell(e.message));
 
+// Nothing here depends on the column that plays, so a section is filled again only when its rows or range changed.
+const shownFor = {},
+    showStats = { 30: showDuo, 31: showMany, 18: showLandscape },
+    newlyShown = () => {
+        const old = shownFor[page] ?? [];
+        return (shownFor[page] = [rows, A, B, kind]).some((x, i) => x !== old[i])
+    };
 const drawBeforeStatsView = draw;
 draw = function() {
     drawBeforeStatsView();
-    if (page === 30) showDuo();
-    if (page === 31) showMany();
-    if (page === 18) showLandscape()
+    if (showStats[page] && newlyShown()) showStats[page]()
 };
 const tabBeforeStatsView = tab;
 tab = function(i, scroll) {
     tabBeforeStatsView(i, scroll);
-    if (page === 30) showDuo();
-    if (page === 31) showMany();
-    if (page === 18) showLandscape()
+    if (!showStats[page]) return;
+    newlyShown();
+    showStats[page]()
 };

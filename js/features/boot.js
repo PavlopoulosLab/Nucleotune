@@ -9,7 +9,7 @@ const CLEAN = snapshot();
 const ADDRESS = new URLSearchParams(location.search),
     // A number in the address, or null when it is missing or stands for nothing here.
     fromAddress = (name, list) => {
-        const i = ADDRESS.has(name) ? Number(ADDRESS.get(name)) : -1;
+        const i = ADDRESS.get(name) ? Number(ADDRESS.get(name)) : -1;
         return within(i, list) ? i : null
     };
 
@@ -21,13 +21,14 @@ function openSampleLink() {
     const pair = ADDRESS.get('pair');
     if (pair && Object.hasOwn(ensCache, pair)) openPair(ensCache[pair], pair.includes('DNA') ? 1 : pair.includes('RNA') ? 2 : 0, pair);
     if (Object.hasOwn(VIEW_TABS, ADDRESS.get('view'))) setView(ADDRESS.get('view'));
+    // The tab first: each view has a sound of its own, and the mode and the mapping belong to the one that opens.
+    if ((i = fromAddress('tab', pages)) !== null) tab(i);
     const mode = ADDRESS.get('mode');
     if (mode && Array.from($('mode').options).some(o => o.value === mode)) {
         $('mode').value = mode;
         $('mode').onchange()
     }
-    if ((i = fromAddress('method', bioModes)) !== null) chooseBio(i);
-    if ((i = fromAddress('tab', pages)) !== null) tab(i)
+    if ((i = fromAddress('method', bioModes)) !== null) chooseBio(i)
 }
 
 // Returns false when there was a link and it could not be read.

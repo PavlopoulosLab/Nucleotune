@@ -34,6 +34,9 @@ function openOrthologs(list, mode, id) {
     preset(mode ? 3 : 2)
 }
 
+$('symbol').onkeydown = e => {
+    if (e.key === 'Enter' && !$('homolog').disabled) $('homolog').click()
+};
 $('homolog').onclick = async function() {
     const id = val('symbol').trim().toUpperCase(),
         m = $('molecule').selectedIndex;
@@ -55,7 +58,7 @@ $('homolog').onclick = async function() {
         const order = ORTHOLOG_SPECIES.map(s => s[1]);
         found.sort((a, b) => order.indexOf(a.target.species) - order.indexOf(b.target.species) || (b.target.perc_id ?? 0) - (a.target.perc_id ?? 0));
         const first = found.flatMap((h, i) => found.findIndex(x => x.target.species === h.target.species) === i ? [i] : []);
-        $('pairInfo').textContent = found.length + ' orthologs found in ' + first.length + ' species.';
+        $('pairInfo').textContent = found.length + (found.length === 1 ? ' ortholog' : ' orthologs') + ' found in ' + first.length + ' species.';
         const answer = await pickFrom({
             title: 'Orthologs of human ' + id,
             intro: 'Ensembl found these. Choose the ones to import. Each is set beside the human sequence, which always comes first.',
@@ -69,14 +72,14 @@ $('homolog').onclick = async function() {
         const chosen = answer.picked.map(i => found[i]);
         chosen.length === 1 ? openPair(chosen[0], m, id + ' / ' + speciesName(chosen[0].target.species)) : openOrthologs(chosen, m, id);
         $('pairInfo').textContent = 'Imported human ' + id + ' with ' + chosen.length + (chosen.length === 1 ? ' ortholog.' : ' orthologs.');
-        if (answer.action === 'play') play()
+        if (answer.action === 'play') play().catch(e => tell(e.message))
     } catch (e) {
-        $('pairInfo').textContent = e.message + '. Try the stored pairs above.'
+        $('pairInfo').textContent = e.message.replace(/\.$/, '') + '. Try the stored pairs above.'
     } finally {
         this.disabled = false
     }
 };
-$('desc').insertAdjacentHTML('afterend', '<div class="row compact science-only" id="easy"><span class="hint">Quick start</span><button data-do="compareRows">Compare rows</button><button data-do="differences">Hear differences</button></div>');
+$('desc').insertAdjacentHTML('afterend', '<div class="row compact" id="easy"><span class="hint">Quick start</span><button data-do="compareRows">Compare rows</button><button data-do="differences">Hear differences</button></div>');
 
 function resetCuts() {
     $('rare').value = 0;

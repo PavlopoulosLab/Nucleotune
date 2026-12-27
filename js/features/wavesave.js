@@ -6,23 +6,33 @@ $('waveNote').insertAdjacentHTML('afterend', '<div class="row compact" id="waveS
 
 // One picture of what the view shows: the two waves compared, or every channel under its name.
 function wavePicture() {
-    const scale = Math.min(globalThis.devicePixelRatio || 1, 2);
     if (comparing()) return $('wavePair');
-    const lines = Array.from($('waveRows').querySelectorAll('.waveRow')).map(r => [r.querySelector('.name')?.textContent ?? '', r.querySelector('canvas')]).filter(([, c]) => c?.width),
-        room = 160 * scale,
-        w = room + Math.max(...lines.map(([, c]) => c.width), 200),
-        h = lines.reduce((s, [, c]) => s + c.height + 6 * scale, 6 * scale),
+    const scale = Math.min(globalThis.devicePixelRatio || 1, 2),
+        // The page draws only the channels in sight. The picture has all of them.
+        lines = Array.from($('waveRows').querySelectorAll('.waveRow'), r => [r.querySelector('.name')?.textContent ?? '', r.querySelector('canvas')]),
+        room = 160,
+        w = Math.max(...lines.map(([, c]) => c.clientWidth || 0), 200),
+        high = c => c.clientHeight || WAVE_ROW,
+        h = lines.reduce((s, [, c]) => s + high(c) + 6, 6),
         out = document.createElement('canvas');
-    out.width = w;
-    out.height = h;
-    const g = out.getContext('2d');
-    rect(g, P.bg, 0, 0, w, h);
-    g.font = 13 * scale + 'px Arial, Helvetica, sans-serif';
-    let y = 6 * scale;
+    out.width = Math.round((room + w) * scale);
+    out.height = Math.round(h * scale);
+    const g = out.getContext('2d'),
+        // Where the next channel is drawn, from its own corner.
+        from = (x, y) => g.setTransform(scale, 0, 0, scale, x * scale, y * scale);
+    from(0, 0);
+    rect(g, P.bg, 0, 0, room + w, h);
+    g.font = '13px Arial, Helvetica, sans-serif';
+    let y = 6;
     for (const [name, c] of lines) {
-        text(g, name.slice(0, 22), 8 * scale, y + c.height / 2 + 4 * scale, P.label);
-        g.drawImage(c, room, y);
-        y += c.height + 6 * scale
+        const mid = high(c) / 2;
+        from(room, y);
+        drawWave(g, w, c.dataset.wave, waveColor(c.dataset.wave), mid, mid - 1, mid - 1);
+        // A wave begins a little before its left edge, so the name goes on top.
+        from(0, y);
+        rect(g, P.bg, 0, 0, room, high(c));
+        text(g, SS.shorten(name, 13, room - 14), 8, mid + 4, P.label);
+        y += high(c) + 6
     }
     return out
 }
@@ -41,6 +51,7 @@ $('waveSave').onclick = async () => {
     if (what.startsWith('Spectrogram')) {
         // The same as Save a spectrogram under Data, Export, Figures, with its colors and resolution.
         $('gramFormat').value = what.includes('CSV') ? 'CSV' : what.split(' ').pop();
+        $('gramFormat').onchange();
         return $('gramSave').onclick()
     }
     if (!waveLog.length) return tell('Press Play first: the waves are drawn from the sound as it plays.');

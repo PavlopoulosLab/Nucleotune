@@ -5,7 +5,9 @@ const MOTIF_MOST = 8, // motifs that get chords; more would leave little of the 
     MOTIF_WIDTH = 6; // columns of a conserved block
 let motifFound = [], // the motifs found, strongest first: { name, text, places, p, kind }
     motifFor = null, // the rows and range they were found in
-    motifMap = null; // column -> { degree, motif }
+    motifMap = null, // column -> { degree, motif }
+    motifScale = null, // the scale its degrees were chosen in
+    motifHtml = ''; // the list as it stands on the page
 
 $('p0').insertAdjacentHTML('beforeend', card('Chords from motifs', '<p>Each motif found gets a short chord progression of its own, the same wherever it occurs. Motifs alike sit a fifth apart, unrelated ones farther. The chord journey plays everywhere else.</p>' +
     '<div class="row compact"><button id="findMotifChords">Find motifs</button><label class="check"><input type="checkbox" id="motifChords"> Motifs choose the chords</label></div>' +
@@ -21,7 +23,7 @@ function motifChordName(d) {
         key = names.indexOf(val('key')),
         at = x => key + di[x % 7] + 12 * Math.floor(x / 7),
         root = at(d) % 12;
-    return names[root] + (at(d + 2) - at(d) === 3 ? 'm' : '')
+    return names[root] + chordKind(at(d + 2) - at(d), at(d + 4) - at(d))
 }
 
 // The degrees whose chord is diminished in the present scale: its fifth is six half steps above it.
@@ -31,13 +33,23 @@ function motifAvoid() {
     return [0, 1, 2, 3, 4, 5, 6].filter(d => at(d + 4) - at(d) === 6)
 }
 
+// The chords of the motifs in the present scale.
+function mapMotifs() {
+    motifScale = val('scale');
+    motifMap = SS.motifChordMap(motifFound, SS.motifHomes(motifFound.map(m => m.text), motifAvoid()), motifAvoid())
+}
+// A part of the range that was searched keeps its motifs, so that hearing one of them does not undo its chords.
+const motifsStale = () => !motifFor || motifFor[0] !== rows || A < motifFor[1] || B > motifFor[2],
+    // The searched range is kept with the sounds, so that Undo, a refresh and a session file bring the same motifs back.
+    motifRange = () => sounds.motifRange?.[0] <= A && sounds.motifRange[1] >= B ? sounds.motifRange : [A, B];
+
 // Known motifs, words that come back and conserved blocks, the strongest of all of them first.
-function findMotifChords() {
+function findMotifChords([from, to] = [A, B]) {
     let k = 1;
     const random = () => rnd(k++ * 7919),
-        known = SS.knownMotifs(rows, kind, A, B).map(m => ({ ...m, kind: 'Known motif' })),
-        words = SS.repeatedWords(rows, A, B, 10).map(m => ({ ...m, kind: 'Comes back' })),
-        blocks = rows.length >= 3 ? SS.conservedBlocks(rows, kind, A, B, MOTIF_WIDTH, random, 199).map(m => ({ ...m, kind: 'Conserved block' })) : [];
+        known = SS.knownMotifs(rows, kind, from, to).map(m => ({ ...m, kind: 'Known motif' })),
+        words = SS.repeatedWords(rows, from, to, 10, kind).map(m => ({ ...m, kind: 'Comes back' })),
+        blocks = rows.length >= 3 ? SS.conservedBlocks(rows, kind, from, to, MOTIF_WIDTH, random, 199).map(m => ({ ...m, kind: 'Conserved block' })) : [];
     // A word shifted by a letter along a longer repeat is the same finding: a motif is kept when most of its places are new.
     const spans = m => m.places.map(p => [p.row, Math.min(...p.columns), Math.max(...p.columns)]),
         meets = ([r, a, b], [s, c, d]) => r === s && a <= d && c <= b;
@@ -48,28 +60,30 @@ function findMotifChords() {
             old = mine.filter(x => motifFound.some(k => spans(k).some(y => meets(x, y)))).length;
         if (old * 2 < mine.length) motifFound.push(m)
     }
-    motifFor = [rows, A, B];
-    motifMap = SS.motifChordMap(motifFound, SS.motifHomes(motifFound.map(m => m.text), motifAvoid()), motifAvoid());
+    motifFor = [rows, from, to];
+    mapMotifs();
     showMotifChords()
 }
 
 function showMotifChords() {
     $('motifNet').hidden = !motifFound.length;
     if (!motifFound.length) {
-        $('motifChordList').innerHTML = '';
+        $('motifChordList').innerHTML = motifHtml = '';
         $('motifChordNote').textContent = motifFor ? 'No motif stands out in this range: the chord journey plays throughout.' : '';
         return
     }
     const avoid = motifAvoid(),
         homes = SS.motifHomes(motifFound.map(m => m.text), avoid);
-    $('motifChordNote').textContent = motifFound.length + ' motifs, strongest first.' + (val('mode') === 'Arranged' ? '' : ' Chords play in the Arranged listening mode.');
-    $('motifChordList').innerHTML = '<ol class="motifChords">' +
+    $('motifChordNote').textContent = motifFound.length + (motifFound.length === 1 ? ' motif' : ' motifs, strongest first') + (motifFor[1] < A || motifFor[2] > B ? ', found in columns ' + (motifFor[1] + 1) + ' to ' + (motifFor[2] + 1) : '') + '.' + (val('mode') === 'Arranged' ? '' : ' Chords play in the Arranged listening mode.');
+    const html = '<ol class="motifChords">' +
         motifFound.map((m, k) => {
             const first = motifFirst(m),
                 chords = motifProgression(m, homes[k], avoid).join(' → ');
             return '<li><button ' + act('listen', first[0], first[1]) + ' aria-label="Hear ' + esc(m.text.slice(0, 24)) + ', columns ' + (first[0] + 1) + ' to ' + (first[1] + 1) + '">▶︎</button>' +
-                '<span class="mono">' + esc(m.text.slice(0, 24)) + '</span><span class="hint">' + esc(m.kind) + ', ' + m.places.length + ' places</span><span class="chords">' + esc(chords) + '</span></li>'
-        }).join('') + '</ol>'
+                '<span class="mono">' + esc(m.text.slice(0, 24)) + '</span><span class="hint">' + esc(m.kind) + ', ' + m.places.length + (m.places.length === 1 ? ' place' : ' places') + '</span><span class="chords">' + esc(chords) + '</span></li>'
+        }).join('') + '</ol>';
+    // Written only when it changed, or every refresh would take the focus from the button just pressed.
+    if (html !== motifHtml) $('motifChordList').innerHTML = motifHtml = html
 }
 
 // The first place of a motif, as [from, to] columns, and the chords it plays there.
@@ -81,7 +95,7 @@ const motifFirst = m => m.places.map(p => [Math.min(...p.columns), Math.max(...p
 
 // The motifs found as a network of rows, motifs and chords. A row's name links to its record where it names one.
 function motifNetwork() {
-    if (!motifFor || motifFor[0] !== rows || motifFor[1] !== A || motifFor[2] !== B) findMotifChords();
+    if (motifsStale()) findMotifChords(motifRange());
     const avoid = motifAvoid(),
         homes = SS.motifHomes(motifFound.map(m => m.text), avoid);
     return SS.motifNetwork(rows.map(r => ({ name: r.name, url: SS.sourceLinks(r.name).find(x => x.url)?.url })),
@@ -147,8 +161,10 @@ $('toNorma').onclick = () => {
 // The chord of each column a motif covers, or nothing when the motifs do not choose the chords.
 function motifChords() {
     if (!$('motifChords').checked || val('mode') !== 'Arranged') return null;
-    // Other sequences or another range: the motifs are looked for again.
-    if (!motifFor || motifFor[0] !== rows || motifFor[1] !== A || motifFor[2] !== B) findMotifChords();
+    // Other sequences or a wider range: the motifs are looked for again.
+    if (motifsStale()) findMotifChords(motifRange());
+    else if (motifScale !== val('scale')) mapMotifs();
+    sounds.motifRange = motifFor.slice(1);
     return motifMap
 }
 const motifChordAt = i => motifChords()?.get(i)?.degree;
@@ -158,6 +174,32 @@ $('findMotifChords').onclick = () => {
     if ($('motifChords').checked) refresh()
 };
 $('motifChords').onchange = () => {
-    if ($('motifChords').checked && !motifFor) findMotifChords();
+    if ($('motifChords').checked && motifsStale()) findMotifChords(motifRange());
+    refresh()
+};
+
+// The list follows the key and the scale, and goes with the sequences or the range it was found in.
+const refreshBeforeMotifs = refresh;
+refresh = function() {
+    refreshBeforeMotifs();
+    if (!motifFor) return;
+    if (motifsStale()) {
+        motifFor = motifMap = null;
+        motifFound = []
+    }
+    showMotifChords()
+};
+const loadBeforeMotifs = load;
+load = function(src, title) {
+    sounds.motifRange = null;
+    loadBeforeMotifs(src, title)
+};
+const openBeforeMotifs = openProject;
+openProject = function(x) {
+    openBeforeMotifs(x);
+    const [from, to] = Array.isArray(x.sounds?.motifRange) ? x.sounds.motifRange : [];
+    if (!within(from, cols) || !within(to, cols) || from > A || to < B || from === A && to === B) return;
+    sounds.motifRange = [from, to];
+    motifFor = null;
     refresh()
 };

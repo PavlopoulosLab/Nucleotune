@@ -1,7 +1,6 @@
 'use strict';
 // Loads microRNAs by name. The names come with the app, so nothing is sent anywhere.
 const MIRNA_MOST = 64;
-let mirnaFound = [];
 
 const mirbase = () => SS.MIRBASE ? Promise.resolve() : new Promise((done, failed) => {
     const script = document.createElement('script');
@@ -39,7 +38,6 @@ async function getMirna(text) {
     const arms = Map.groupBy(found, x => SS.mirnaArm(x.name)),
         named = found.length <= text.split(/[\s,;]+/).filter(Boolean).length;
     if (named && found.length === 1) return loadMirnas(found, note);
-    mirnaFound = found;
     // More than one: a window to choose from. The largest arm is ticked, since the two arms are different molecules.
     const largest = [...arms].sort((a, b) => b[1].length - a[1].length)[0][0];
     $('remote').textContent = 'Found ' + found.length + '. Choose which to import.' + note;
@@ -53,12 +51,6 @@ async function getMirna(text) {
         actions: [{ label: 'Import and play', value: 'play', primary: true }, { label: 'Import', value: 'load' }]
     });
     if (!answer?.picked.length) return void ($('remote').textContent = 'Nothing imported.');
-    if (rows !== previous) return void ($('remote').textContent = 'Another example is active.');
     loadMirnas(answer.picked.map(i => found[i]), note);
-    if (answer.action === 'play') play()
+    if (answer.action === 'play') play().catch(e => tell(e.message))
 }
-
-function mirnaArm(arm) {
-    loadMirnas(mirnaFound.filter(x => (SS.mirnaArm(x.name) || 'none') === arm))
-}
-ACTIONS.mirnaArm = mirnaArm;

@@ -303,3 +303,18 @@ test('a closed panel has a button at the edge that brings it back', () => {
     page.$('unfold').click();
     assert.equal(page.run("document.body.classList.contains('folded')"), false)
 });
+
+test('the arrows move between the two group tabs, and only the chosen one is in the Tab order', () => {
+    const { run } = openStudio({ url: '?view=music' }),
+        press = (id, key) => run(`$('${id}').onkeydown({ key: '${key}', preventDefault() {}, stopPropagation() {} }); ['groupSound', 'groupNotes'].map(x => [$(x).getAttribute('aria-selected'), $(x).tabIndex])`);
+    assert.deepEqual(press('groupSound', 'ArrowRight'), [['false', -1], ['true', 0]]);
+    assert.deepEqual(press('groupNotes', 'Home'), [['true', 0], ['false', -1]])
+});
+
+test('a long note is cut only where a sentence ends', () => {
+    const { run } = openStudio();
+    for (const text of run("[...$('panes').querySelectorAll('.moreTip')].map(b => b.parentElement.childNodes.slice(0, b.parentElement.childNodes.indexOf(b)).map(n => n.textContent).join(''))")) {
+        assert.match(text, /[^\s][.?]$/, text);
+        assert.doesNotMatch(text, /\bal\.$/, text)
+    }
+});
