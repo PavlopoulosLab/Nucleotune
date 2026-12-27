@@ -25,6 +25,17 @@ const works = {
         page.run("(() => { tab(4); const { letters, columns } = chanceLetters(), [f] = findPatterns(letters, ''); showFindings([{ ...f, shuffled: [1], reached: 0, p: .5, corrected: .5, row: 0, letters, columns }]) })(); 1");
         return page
     },
+    contrast: () => {
+        const page = openStudio({ url: '?lib=0&view=science' });
+        page.run(`(() => {
+            load('>a\\nMKTAYIAKQRQISFVKSHFSRQ\\n>b\\nMKTAYIAKQRQISFVKSHFSRE\\n>c\\nMRTAYIAKQRQISFVKSHFSRQ\\n>d\\nMRTAYIAKQRQISFVKSHFSRE', 'x');
+            tab(4);
+            showTracts([{ from: 0, to: 9, row: 0, size: 10, p: .001, says: 'x' }, { from: 10, to: 21, row: 0, size: 12, says: 'y' }]);
+            const c = { i: 1, count: { K: [2, 0], R: [0, 2] }, p: .01, corrected: .01 };
+            showSplit({ key: '', from: 0, to: 21, tested: [c], clear: [c] })
+        })(); 1`);
+        return page
+    },
     waves: () => {
         const page = openStudio({ url: '?lib=0' });
         page.$('showWaves').click();

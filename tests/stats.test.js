@@ -156,6 +156,61 @@ test('the logo correction is the entropy that a few letters lack', () => {
     near(SS.logo(column, 'DNA', 3, true)[0].bits, 2 - SS.fewRows(3, 'DNA'))
 });
 
+test('the exact test of two groups agrees with Fisher and with trying every split', () => {
+    // Fisher's tea: 3 of 4 against 1 of 4.
+    near(SS.exactSplit([3, 1], [1, 3]), 34 / 70);
+    near(SS.exactSplit([8, 0], [0, 8]), 2 / 12870);
+    near(SS.exactSplit([3, 0], [0, 3]), .1);
+    const slow = (a, b) => {
+            const letters = a.flatMap((x, i) => Array(x + b[i]).fill(i)),
+                left = a.reduce((s, x) => s + x, 0),
+                times = {},
+                name = list => a.map((_, i) => list.filter(x => x === i).length).join(),
+                pick = (from, list) => {
+                    if (list.length === left) return times[name(list)] = (times[name(list)] ?? 0) + 1;
+                    for (let i = from; i < letters.length; i++) pick(i + 1, [...list, letters[i]])
+                };
+            pick(0, []);
+            const all = Object.values(times).reduce((s, x) => s + x, 0);
+            return Object.values(times).filter(x => x <= times[a.join()]).reduce((s, x) => s + x, 0) / all
+        },
+        random = SS.dice(6);
+    for (let i = 0; i < 40; i++) {
+        const k = 2 + i % 4,
+            [a, b] = [0, 1].map(() => Array.from({ length: k }, () => Math.floor(random() * 4)));
+        a[0]++;
+        b[1]++;
+        near(SS.exactSplit(a, b), slow(a, b), 1e-9)
+    }
+    // Sixty-four rows with twenty letters.
+    const start = performance.now(),
+        p = SS.exactSplit([1, 2, 3, 4, 1, 2, 3, 4, 1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0], [9, 7, 5, 3, 1, 1, 1, 0, 1, 0, 0, 0, 0, 1, 0, 1, 0, 1, 0, 1]);
+    assert.ok(p > 0 && p < 1);
+    assert.ok(performance.now() - start < 1500, performance.now() - start)
+});
+
+test('a column of two groups leaves gaps out, and needs something to compare', () => {
+    const seqs = ['AK-', 'AK-', 'AT-', 'A-C'],
+        first = [true, true, false, false];
+    assert.equal(SS.splitColumn(seqs, first, 0), null);
+    assert.deepEqual(SS.splitColumn(seqs, first, 1).count, { K: [2, 0], T: [0, 1] });
+    assert.equal(SS.splitColumn(seqs, first, 2), null)
+});
+
+test('the biggest change lies where the mix or the mean changes', () => {
+    assert.equal(SS.biggestChange([...'ACACACACACACGTGTGTGTGTGTGT'], 5).at, 12);
+    assert.equal(SS.biggestChange([1, 2, 1, 2, 1, 2, 8, 9, 8, 9, 8, 9, 8], 3).at, 6);
+    // Its size, by the formula: n times the entropy of all, less those of the two sides. Here 12 bits.
+    near(SS.biggestChange([...'AAAAAACCCCCC'], 3).value, 12);
+    assert.equal(SS.biggestChange([...'ACGT'], 3), null);
+    // In shuffled letters, each cut keeps the shortest side.
+    const random = SS.dice(3);
+    for (let i = 0; i < 50; i++) {
+        const { at } = SS.biggestChange(SS.shuffleList([...'AAAAACCCCCGGGGGTTTTT'], random), 6);
+        assert.ok(at >= 6 && at <= 14)
+    }
+});
+
 const { openStudio } = await import('./helpers/studio.js');
 // Eight letters that come back every eight places, and three relatives.
 const REPEATED = 'MKTAYIAK'.repeat(5),
@@ -272,5 +327,114 @@ test('the logo is corrected unless asked otherwise, and the choice is kept with 
     run("($('logo').checked = true, draw(), 1)");
     assert.equal($('logoFixLabel').hidden, false);
     assert.equal(run('projectState().settings.logoFix'), true);
-    for (const id of ['chanceRow', 'chanceMotif', 'nearA', 'supportFade']) assert.equal(run('projectState().settings.' + id), undefined, id)
+    for (const id of ['chanceRow', 'chanceMotif', 'nearA', 'supportFade', 'changeRow', 'changeBy', 'splitFrom']) assert.equal(run('projectState().settings.' + id), undefined, id)
+});
+
+// The first half holds only letters that repel water, the second only charged ones.
+const TWO_PARTS = '>one\n' + 'LIVALVAILVIALLVAIVLA' + 'KDERKEDRKEDDKRREKDEK';
+
+test('a border is found where the letters change, and marked, heard and saved', async () => {
+    const { $, run, wait } = studio(TWO_PARTS);
+    run('(tab(4), 1)');
+    for (const by of ['Letters', 'Water affinity']) {
+        $('changeBy').value = by;
+        await wait('findBorders()');
+        assert.deepEqual(run('parts.map(p => [p.from, p.to])'), [[0, 19], [20, 39]], by);
+        assert.ok(run('parts[0].p') < .01)
+    }
+    assert.match($('changeNote').textContent, /^1 border in 40 letters/);
+    assert.match($('changeList').textContent, /1 to 20 average water affinity 3\.\d, repels water/);
+    assert.match($('changeList').textContent, /21 to 40 average water affinity −\d\.\d, attracts water/);
+    // Twenty letters on each side, with a tick where the second part begins.
+    const notes = run('borderNotes(0)'),
+        tick = notes.find(n => n.sound === 'Drums');
+    assert.equal(notes.length, 41);
+    assert.equal(Math.round(tick.at / .16), 20);
+    assert.ok(notes.filter(n => n !== tick).every(n => n.pan === (n.at < tick.at ? -.5 : .5)));
+    assert.equal($('changeCsv').disabled, false);
+    run("($('to').value = 30, range(), 1)");
+    run('(tab(4), 1)');
+    assert.equal(run('parts.length'), 0);
+    assert.match($('changeNote').textContent, /Search again/)
+});
+
+test('letters without a pattern have no border, and what cannot be searched says why', async () => {
+    const say = async fasta => {
+        const { $, run, wait } = studio(fasta);
+        run('(tab(4), 1)');
+        await wait('findBorders()');
+        return $('changeNote').textContent
+    };
+    assert.match(await say('>a\n' + 'ACDEFGHIKLMNPQRSTVWY'.repeat(4)), /No border found/);
+    assert.match(await say('>a\nMKTAYIAK'), /20 letters or more/);
+    assert.match(await say('>a\n' + 'A'.repeat(40)), /Everything in this range is the same/)
+});
+
+test('in shuffled letters a border is rarely found', async () => {
+    const { run, wait } = studio('>x\n' + REPEATED);
+    run('(tab(4), 1)');
+    let found = 0;
+    for (let i = 0; i < 40; i++) {
+        run(`(load('>x\\n' + SS.shuffleLetters('${'ACDEFGHIKL'.repeat(6)}', SS.dice(${i + 10}))), tab(4), 1)`);
+        await wait('findBorders()');
+        found += run('parts.length') > 0
+    }
+    assert.ok(found <= 2, found)
+});
+
+// Ten rows. Column 2 has K in one half and R in the other, and column 5 varies in both alike.
+const TEN = Array.from({ length: 10 }, (_, j) => '>r' + j + '\nM' + (j < 5 ? 'K' : 'R') + 'TA' + 'YF'[j % 2] + 'IAKQR').join('\n');
+
+test('columns that tell two groups apart are found, listed and heard on two sides', async () => {
+    const { $, run, wait } = studio(TEN);
+    run('(tab(4), 1)');
+    run("(firstGroup = new Set([0, 1, 2, 3, 4]), showSplitGroups(), 1)");
+    assert.equal($('splitSizes').textContent, '5 rows against the other 5.');
+    await wait('compareGroups()');
+    assert.deepEqual(run('split.tested.map(c => c.i)'), [1, 4]);
+    assert.deepEqual(run('split.clear.map(c => c.i)'), [1]);
+    // Two of the 252 ways to deal five K and five R, corrected for two columns.
+    near(run('split.clear[0].corrected'), 4 / 252);
+    assert.match($('splitNote').textContent, /^1 of the 2 columns that vary differs between the groups by more than chance\. In 1 of them/);
+    assert.match($('splitList').textContent, /2K 5R 50\.02/);
+    assert.deepEqual(run('splitNotes()').map(n => n.pan), [-.8, .8]);
+    // Another choice of rows makes the result stale.
+    const box = run('1') && $('splitRows').querySelectorAll('input')[0];
+    box.checked = false;
+    box.onchange();
+    assert.equal(run('split'), null);
+    assert.equal($('splitFrom').value, 'own');
+    assert.match($('splitNote').textContent, /Compare again/);
+    assert.match($('splitSizes').textContent, /4 rows against the other 6/)
+});
+
+test('too few rows are told so before anything is compared', () => {
+    const three = studio('>a\nMKTAYIAKQRQI\n>b\nMKTAYIAKQRQV\n>c\nMRTAYIAKQRQI');
+    three.run('(tab(4), 1)');
+    assert.match(three.$('splitFew').textContent, /four rows or more/);
+    assert.equal(three.$('splitWorks').hidden, true);
+    // Two against two: a third is the smallest p there can be.
+    const { $, run } = studio();
+    run('(tab(4), 1)');
+    run('(firstGroup = new Set([0, 1]), showSplitGroups(), 1)');
+    assert.match($('splitSizes').textContent, /smallest p there can be is 0\.33/);
+    run('(firstGroup = new Set, showSplitGroups(), 1)');
+    assert.equal($('splitGo').disabled, true)
+});
+
+test('the sixteen globins fall into their two families', async () => {
+    const page = openStudio({ url: '?view=science' }),
+        { $, run } = page;
+    run("(pick(shelf.findIndex(x => x[0] === 'Sixteen globins')), breathe = () => Promise.resolve(), tab(4), 1)");
+    assert.equal(run('rows.length'), 16);
+    assert.ok(run('rows.every(r => r.seq.length === 149)'));
+    const names = run('[...firstGroup].map(j => rows[j].name.slice(0, 3))');
+    assert.deepEqual(names, Array(8).fill(names[0]));
+    await new Promise((ended, failed) => {
+        page.give('workDone', ended);
+        page.give('workFailed', failed);
+        page.run('(compareGroups().then(workDone, workFailed), 1)')
+    });
+    assert.ok(run('split.clear.length') > 40);
+    assert.ok(run('split.clear.every(c => c.p <= c.corrected)'))
 });

@@ -263,5 +263,94 @@
             lacks.set(key, Math.log2(s) - mean)
         }
         return lacks.get(key)
-    }
+    };
+
+    // Do two groups of rows have different letters in a column? The exact test of Fisher, for any number of letters
+    // (Freeman and Halton, 1951): the chance of a split of the same letters over the two groups that is as rare as this
+    // one or rarer. `a` and `b` count each letter in the two groups.
+    const ways = [0];
+    const logChoose = (n, k) => {
+        for (let i = ways.length; i <= n; i++) ways.push(ways[i - 1] + Math.log(i));
+        return ways[n] - ways[k] - ways[n - k]
+    };
+    const splits = new Map;
+    SS.exactSplit = (a, b) => {
+        const sizes = a.map((x, i) => x + b[i]).sort((x, y) => x - y),
+            left = a.reduce((s, x) => s + x, 0),
+            seen = a.reduce((s, x, i) => s + logChoose(x + b[i], x), 0),
+            key = sizes.join() + '/' + left;
+        // Every split, letter by letter: how many letters went to the left, and in how many ways. Splits that are
+        // equally rare are kept together, or there would be too many. The same sizes come back in many columns.
+        if (!splits.has(key)) {
+            let made = Array.from({ length: left + 1 }, () => new Map);
+            made[0].set(0, [0, 1]);
+            for (const n of sizes) {
+                const next = made.map(() => new Map);
+                made.forEach((list, at) => {
+                    for (const [log, times] of list.values())
+                        for (let k = 0; k <= n && at + k <= left; k++) {
+                            const sum = log + logChoose(n, k),
+                                name = Math.round(sum * 1e8),
+                                had = next[at + k].get(name);
+                            if (had) had[1] += times;
+                            else next[at + k].set(name, [sum, times])
+                        }
+                });
+                made = next
+            }
+            splits.set(key, [...made[left].values()])
+        }
+        const all = logChoose(sizes.reduce((s, x) => s + x, 0), left);
+        let p = 0;
+        for (const [log, times] of splits.get(key)) if (log <= seen + 1e-6) p += times * Math.exp(log - all);
+        return Math.min(1, p)
+    };
+    // The letters of a column in two groups of rows, gaps left out, or null where there is nothing to compare:
+    // one letter in all rows, or a group with only gaps.
+    SS.splitColumn = (seqs, inFirst, i) => {
+        const count = {};
+        seqs.forEach((s, j) => {
+            if (!SS.isGap(s[i]))(count[s[i]] ??= [0, 0])[inFirst[j] ? 0 : 1]++
+        });
+        const both = Object.values(count),
+            [a, b] = [0, 1].map(k => both.map(x => x[k]));
+        return both.length > 1 && [a, b].every(x => x.some(Boolean)) ? { count, a, b } : null
+    };
+
+    // Where a sequence changes most: the cut after `at` letters that sets its two sides farthest apart. Each side keeps
+    // `least` letters. Letters are compared by their mix (Bernaola-Galvan and others, 1996), numbers by their mean.
+    const xlogx = [0];
+    SS.biggestChange = (list, least) => {
+        const n = list.length;
+        let best = -1,
+            at = 0;
+        if (n < 2 * least) return null;
+        if (typeof list[0] === 'number') {
+            const all = list.reduce((s, x) => s + x, 0);
+            for (let k = 1, sum = 0; k <= n - least; k++) {
+                sum += list[k - 1];
+                const apart = (sum - k / n * all) ** 2 / k / (n - k) * n;
+                if (k >= least && apart > best)[best, at] = [apart, k]
+            }
+            return { at, value: best }
+        }
+        for (let i = xlogx.length; i <= n; i++) xlogx.push(i * Math.log2(i));
+        const right = {},
+            left = {};
+        for (const x of list) {
+            right[x] = (right[x] ?? 0) + 1;
+            left[x] = 0
+        }
+        let mixed = 0;
+        for (const x in right) mixed += xlogx[right[x]];
+        const whole = mixed;
+        for (let k = 1; k <= n - least; k++) {
+            const x = list[k - 1];
+            mixed += xlogx[left[x] + 1] - xlogx[left[x]++] + xlogx[right[x] - 1] - xlogx[right[x]--];
+            const apart = mixed - whole + xlogx[n] - xlogx[k] - xlogx[n - k];
+            if (k >= least && apart > best)[best, at] = [apart, k]
+        }
+        return { at, value: best }
+    };
+    SS.shuffleList = (list, random) => mix([...list], random)
 })();

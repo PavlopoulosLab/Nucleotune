@@ -1,6 +1,6 @@
 'use strict';
 // The Maps tab: rows, letters and structures against each other, in squares.
-const MAP_KINDS = ['Similarity of rows', 'Dot plot', 'Contact map', 'Distance difference'],
+const MAP_KINDS = ['Similarity of rows', 'Rows as points', 'Dot plot', 'Contact map', 'Distance difference'],
     MOST_PAIRS = 4e6; // pairs of letters in one map
 $('maps').innerHTML = '<div class="row compact"><label>Map <select id="mapKind">' + opts(MAP_KINDS) + '</select></label><label>Across <select id="mapOne"></select></label><label>Down <select id="mapTwo"></select></label><label>Window <select id="mapWindow"><option>1</option><option>5</option><option selected>11</option><option>21</option></select></label><button id="mapPng" class="push">Save picture</button></div><div class="scope"><canvas id="mapCanvas" role="img"></canvas></div><p id="mapNow" role="status"></p><p class="hint" id="mapNote"></p>';
 let mapBox = null, // where the square lies in the picture, and how many cells it has each way
@@ -18,7 +18,7 @@ function fillMapRows() {
         $(id).innerHTML = list.map(j => '<option value="' + j + '">' + (j + 1) + ' ' + esc(rows[j].name.slice(0, 40)) + '</option>').join('');
         $(id).value = had !== '' && list.includes(+had) ? had : list[Math.min(nth, list.length - 1)] ?? ''
     }
-    $('mapOne').parentElement.hidden = kind === MAP_KINDS[0] || !list.length;
+    $('mapOne').parentElement.hidden = [MAP_KINDS[0], MAP_KINDS[1]].includes(kind) || !list.length;
     $('mapTwo').parentElement.hidden = !['Dot plot', 'Distance difference'].includes(kind) || !list.length;
     $('mapWindow').parentElement.hidden = kind !== 'Dot plot';
     return list
@@ -33,7 +33,7 @@ function makeMap() {
     const what = val('mapKind'),
         list = fillMapRows(),
         [a, b] = [+val('mapOne'), +val('mapTwo')],
-        key = [what, a, b, val('mapWindow'), P.bg, P.cursor, teal, val('ref'), look('rowOrder'), mapPixels()].join();
+        key = [what, a, b, val('mapWindow'), P.bg, P.cursor, teal, [...firstGroup].join('.'), val('ref'), look('rowOrder'), mapPixels()].join();
     if (mapMade?.cols === cols && mapMade.shapes === shapes && mapMade.key === key) return mapMade;
     const [low, high] = shapeRamp(),
         paper = rgb(P.bg),
@@ -51,6 +51,13 @@ function makeMap() {
             ends: [pct(least), '100%'],
             note: 'How many letters every two rows have in common.' + (rows.length > 200 ? ' The first 200 rows are shown.' : '') + ' Click a square to see and hear those two rows against each other.'
         })
+    } else if (what === 'Rows as points') {
+        const D = SS.rowDistances(rows.map(r => r.seq)),
+            // Without one group chosen from several rows, all points look alike.
+            grouped = groupsReady();
+        if (rows.length < 3) out.note = 'This map needs three rows or more.';
+        else Object.assign(out, SS.rowPoints(D), { grouped });
+        if (out.points) out.note = 'Each point is a row. The nearer two points, the more letters they share. A plane cannot keep every distance: this one holds about ' + Math.round(100 * out.share) + '% of them.' + (grouped ? ' Filled points are the first group chosen under Statistics.' : '') + ' Click a point to hear that row.'
     } else if (what === 'Dot plot') {
         if (seqLength(a) * seqLength(b) > MOST_PAIRS) out.note = 'These sequences are too long for a dot plot, ' + seqLength(a) + ' by ' + seqLength(b) + ' letters. Up to 2000 by 2000 fit.';
         else {
@@ -135,6 +142,8 @@ function paintMap(g, w, h) {
     const map = makeMap();
     rect(g, P.bg, 0, 0, w, h);
     mapBox = null;
+    pointSpots = [];
+    if (map.points) paintPoints(g, w, h, map);
     if (!map.tile) return map;
     const { n, m } = map,
         rowsMap = !!map.order,
@@ -189,6 +198,64 @@ function paintMap(g, w, h) {
     return map
 }
 
+// The rows as points, one scale both ways, so that distances can be compared. A name goes where no other name or point is.
+let pointSpots = [];
+function paintPoints(g, w, h, map) {
+    const side = i => map.points.map(p => p[i]),
+        [x0, x1, y0, y1] = [Math.min(...side(0)), Math.max(...side(0)), Math.min(...side(1)), Math.max(...side(1))],
+        room = Math.min(130, w * .2),
+        scale = Math.min((w - 2 * room) / (x1 - x0 || 1e-9), (h - 90) / (y1 - y0 || 1e-9)),
+        ends = scale > 1e6 ? 0 : scale,
+        taken = [];
+    pointSpots = map.points.map(([x, y], j) => ({ j, x: w / 2 + (x - (x0 + x1) / 2) * ends, y: (h - 34) / 2 - (y - (y0 + y1) / 2) * ends }));
+    for (const s of pointSpots) taken.push([s.x - 6, s.y - 6, 12, 12]);
+    // A bar as long as a tenth, or a hundredth, of the letters.
+    const unit = [.2, .1, .05, .02, .01, .005].find(u => u * ends < w / 4) ?? .005;
+    if (ends) {
+        rect(g, P.label, 12, h - 16, unit * ends, 2);
+        text(g, 100 * unit + '% of the letters differ', 12, h - 22, P.label)
+    }
+    for (const { j, x, y } of pointSpots) {
+        g.beginPath();
+        g.arc(x, y, 5.5, 0, 2 * Math.PI);
+        g.fillStyle = !map.grouped || firstGroup.has(j) ? teal : P.bg;
+        g.fill();
+        g.lineWidth = 2;
+        g.strokeStyle = teal;
+        g.stroke();
+        g.lineWidth = 1
+    }
+    for (const { j, x, y } of pointSpots) {
+        const name = rows[j].name.slice(0, 18),
+            wide = g.measureText(name).width,
+            free = ([a, b, c, d]) => a > 2 && a + c < w - 2 && b > 2 && b + d < h - 40 && !taken.some(([p, q, r, s]) => a < p + r && p < a + c && b < q + s && q < b + d),
+            box = [[x + 10, y - 7], [x - 10 - wide, y - 7], [x - wide / 2, y - 22], [x - wide / 2, y + 9], [x + 8, y - 20], [x + 8, y + 7], [x - 8 - wide, y - 20], [x - 8 - wide, y + 7]].map(([a, b]) => [a, b, wide, 14]).find(free);
+        if (!box) continue;
+        taken.push(box);
+        text(g, name, box[0], box[1] + 11, P.label)
+    }
+}
+// The nearest point within reach of a finger, or null.
+function rowPointAt(e) {
+    const box = $('mapCanvas').getBoundingClientRect(),
+        far = s => Math.hypot(e.clientX - box.left - s.x, e.clientY - box.top - s.y),
+        near = pointSpots.reduce((a, b) => !a || far(b) < far(a) ? b : a, null);
+    return near && far(near) < 22 ? near.j : null
+}
+const POINT_LETTERS = 40;
+function sayPoint(j) {
+    const D = SS.rowDistances(rows.map(r => r.seq))[j],
+        others = D.map((d, k) => ({ d, k })).filter(o => o.k !== j).sort((a, b) => a.d - b.d),
+        same = pointSpots.filter(s => s.j !== j && Math.hypot(s.x - pointSpots[j].x, s.y - pointSpots[j].y) < 3).map(s => s.j);
+    return rows[j].name + ': closest to ' + rows[others[0].k].name + ', ' + pct(1 - others[0].d) + ' the same letters.' + (same.length ? ' On the same spot: ' + shortNames(same) + '.' : '')
+}
+function hearPoint(j) {
+    const letters = [...rows[j].seq.slice(A, B + 1)].filter(x => !gap(x)).slice(0, POINT_LETTERS),
+        sound = rows[j].sound === 'Drums' ? 'Piano' : rows[j].sound;
+    playAside(letters.flatMap((x, k) => map[x] >= 0 ? [{ sound, p: map[x], l: LETTER_SECONDS * 1.4, v: 1, pan: 0, at: k * LETTER_SECONDS }] : [])).catch(e => tell(e.message));
+    $('mapNow').textContent = 'You hear the first ' + letters.length + ' letters of ' + rows[j].name + ' in the range.'
+}
+
 function drawMaps() {
     if (!mapsShown() || !cols.length) return;
     const h = Math.max(200, $('mapCanvas').parentElement.clientHeight || 400),
@@ -196,7 +263,7 @@ function drawMaps() {
         map = paintMap(g, w, h);
     $('mapCanvas').setAttribute('aria-label', val('mapKind') + '. ' + map.note);
     $('mapNote').textContent = map.note;
-    $('mapPng').disabled = !map.tile;
+    $('mapPng').disabled = !map.tile && !map.points;
     sayMap()
 }
 const mapCell = e => {
@@ -217,10 +284,17 @@ function sayMap(cell) {
     $('mapNow').textContent = cell ? map.say(...cell) : ''
 }
 $('mapCanvas').onpointermove = e => {
-    if (e.pointerType === 'mouse') sayMap(mapCell(e))
+    if (e.pointerType !== 'mouse') return;
+    if (!pointSpots.length) return sayMap(mapCell(e));
+    const j = rowPointAt(e);
+    $('mapNow').textContent = j === null ? '' : sayPoint(j)
 };
 $('mapCanvas').onpointerleave = () => sayMap();
 $('mapCanvas').onclick = e => {
+    if (pointSpots.length) {
+        const j = rowPointAt(e);
+        return j === null ? undefined : hearPoint(j)
+    }
     const cell = mapCell(e);
     if (!cell) return;
     if (!mapMade.order) return seek(mapMade.across[cell[1]]);

@@ -46,6 +46,7 @@
     const TAYLOR = { A: '#ccff00', V: '#99ff00', I: '#66ff00', L: '#33ff00', M: '#00ff00', F: '#00ff66', Y: '#00ffcc', W: '#00ccff', H: '#0066ff', R: '#0000ff', K: '#6600ff', N: '#cc00ff', Q: '#ff00cc', E: '#ff0066', D: '#ff0000', S: '#ff3300', T: '#ff6600', G: '#ff9900', P: '#ffcc00', C: '#ffff00' };
     // Kyte and Doolittle 1982.
     const HYDROPATHY = { I: 4.5, V: 4.2, L: 3.8, F: 2.8, C: 2.5, M: 1.9, A: 1.8, G: -.4, T: -.7, S: -.8, W: -.9, Y: -1.3, P: -1.6, H: -3.2, E: -3.5, Q: -3.5, D: -3.5, N: -3.5, K: -3.9, R: -4.5 };
+    SS.hydropathy = x => HYDROPATHY[x];
     const two = v => Math.round(v).toString(16).padStart(2, '0'),
         water = v => {
             const pale = two(255 * (1 - Math.abs(v) / 4.5));

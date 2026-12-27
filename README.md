@@ -102,6 +102,8 @@ The Studio asks who you are, **I am a musician** or **I am a BioMedical Scientis
 - Consensus share, Shannon entropy, low complexity, sequence periodicity
 - Could this be chance? The strongest rhythm, the longest repeat and a motif of a sequence against 999 shuffled versions, with corrected p values, and each finding can be heard
 - Bootstrap support for the branches of the tree, 95% intervals for identities and for the difference of two rows, and a sequence logo corrected for few rows
+- Where a sequence changes: borders between parts that differ in letters, water affinity, G and C, or agreement of the rows, each tested against shuffled versions and heard across
+- Two groups of rows, such as two branches of the tree, compared column by column with an exact test, corrected for all columns, and heard on two sides
 - Single nucleotide variants from VCF, CSV or TSV
 - Note mappings from molecular properties: water affinity and residue size for proteins, purines and pyrimidines or base pairing for DNA and RNA
 - A fit score for any mapping, against BLOSUM62 (with a Mantel test) or transitions and transversions
@@ -114,7 +116,7 @@ The Studio asks who you are, **I am a musician** or **I am a BioMedical Scientis
 - Five property mappings adapted from Martin, Meagher and Barker (2021), a region finder and a small listening experiment
 - Letter groups of your own for the group mappings, or the published ones of Dayhoff and Murphy
 - Protein structures from PDB or mmCIF files, or by PDB code or UniProt accession: superposed in 3D as ribbon, tube, putty, balls and sticks, atoms or molecular surface, colored by conservation, exposure, distance, uncertainty, palette or fold. A marker walks along each chain as the music plays, and you can turn, zoom, cut and travel over the surface meanwhile. Solvent exposure or the distance from a reference structure can set loudness or roughness, and exposure also pitch. A structure without an alignment plays its own sequence
-- Maps: percent identity of every two rows, a dot plot of two sequences, the contact map of a structure and the distance difference of two
+- Maps: percent identity of every two rows, the rows as points in a plane, a dot plot of two sequences, the contact map of a structure and the distance difference of two
 - How sure a structure is, heard as roughness: B-factors from an experiment, or pLDDT from a predicted model, where the scale turns round
 - Hear the tree itself: every branch a note that begins where the branch begins, lasts as long as it, and rises in pitch away from the root
 - Uncertain letters such as X, B, Z or N heard as a rougher tone
@@ -216,7 +218,7 @@ The tests need a current Node.js (written on version 26) and no packages. They r
 
 ## Data sources
 
-Protein records from [UniProtKB](https://www.uniprot.org/) ([CC BY 4.0](https://www.uniprot.org/help/license); [The UniProt Consortium 2026](https://doi.org/10.1093/nar/gkag1225)), with globin examples aligned offline using FAMSA2 ([Gudyś et al. 2026](https://doi.org/10.1038/s41587-026-03095-3)). DNA and other RNA from [NCBI Nucleotide](https://www.ncbi.nlm.nih.gov/nuccore/). Short RNA from [RNAcentral](https://rnacentral.org/). Mature microRNAs from [miRBase](https://www.mirbase.org/) 23.1 (public domain). Ortholog pairs from [Ensembl](https://www.ensembl.org/). Accessions are kept in the FASTA headers.
+Protein records from [UniProtKB](https://www.uniprot.org/) ([CC BY 4.0](https://www.uniprot.org/help/license); [The UniProt Consortium 2026](https://doi.org/10.1093/nar/gkag1225)), with the alpha and beta globin examples aligned offline using FAMSA2 ([Gudyś et al. 2026](https://doi.org/10.1038/s41587-026-03095-3)), and Sixteen globins by fitting both families to a global alignment of the human pair (BLOSUM62, gap costs 11 and 1). DNA and other RNA from [NCBI Nucleotide](https://www.ncbi.nlm.nih.gov/nuccore/). Short RNA from [RNAcentral](https://rnacentral.org/). Mature microRNAs from [miRBase](https://www.mirbase.org/) 23.1 (public domain). Ortholog pairs from [Ensembl](https://www.ensembl.org/). Accessions are kept in the FASTA headers.
 
 Palette rules: [Clustal X as documented by Jalview](https://www.jalview.org/help/html/colourSchemes/clustal.html), [Taylor (1997)](https://doi.org/10.1093/protein/10.7.743), hydropathy from [Kyte and Doolittle (1982)](https://doi.org/10.1016/0022-2836%2882%2990515-0), helix, strand and turn propensities from Chou and Fasman (1978) ([AAindex](https://www.genome.jp/entry/aaindex:CHOP780201)), conservation after [Livingstone and Barton (1993)](https://doi.org/10.1093/bioinformatics/9.6.745), color-blind safe set by [Okabe and Ito](https://jfly.uni-koeln.de/color/).
 

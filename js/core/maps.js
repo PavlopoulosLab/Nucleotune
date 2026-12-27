@@ -59,5 +59,43 @@
                 same += a[c] === b[c]
             }
         return both ? same / both : null
-    }))
+    }));
+
+    // Rows as points in a plane, so that their distances there come as near as they can to the real ones (Gower, 1966).
+    // `share` is how much of all the distance the plane holds, from 0 to 1.
+    SS.rowPoints = D => {
+        const n = D.length,
+            mean = D.map(r => r.reduce((s, d) => s + d * d, 0) / n),
+            all = mean.reduce((s, x) => s + x, 0) / n,
+            M = D.map((r, i) => r.map((d, j) => (mean[i] + mean[j] - all - d * d) / 2)),
+            V = D.map((_, i) => D.map((_, j) => +(i === j)));
+        // Jacobi: turns two axes at a time until none depends on another.
+        for (let round = 0; round < 60; round++) {
+            let off = 0;
+            for (let p = 0; p < n; p++)
+                for (let q = p + 1; q < n; q++) {
+                    if (Math.abs(M[p][q]) < 1e-14) continue;
+                    off += M[p][q] ** 2;
+                    const w = (M[q][q] - M[p][p]) / 2 / M[p][q],
+                        t = (w < 0 ? -1 : 1) / (Math.abs(w) + Math.sqrt(w * w + 1)),
+                        c = 1 / Math.sqrt(t * t + 1),
+                        s = t * c;
+                    for (let k = 0; k < n; k++)[M[k][p], M[k][q]] = [c * M[k][p] - s * M[k][q], s * M[k][p] + c * M[k][q]];
+                    for (let k = 0; k < n; k++)[M[p][k], M[q][k]] = [c * M[p][k] - s * M[q][k], s * M[p][k] + c * M[q][k]];
+                    for (let k = 0; k < n; k++)[V[k][p], V[k][q]] = [c * V[k][p] - s * V[k][q], s * V[k][p] + c * V[k][q]]
+                }
+            if (off < 1e-20) break
+        }
+        const size = M.map((r, i) => r[i]),
+            [x, y] = size.map((_, i) => i).sort((a, b) => size[b] - size[a]),
+            total = size.reduce((s, v) => s + Math.abs(v), 0),
+            // An axis has no direction of its own. The row farthest out on it is on its right, or on top.
+            axis = k => {
+                if (k === undefined || size[k] <= 1e-12) return Array(n).fill(0);
+                const far = V.reduce((b, r) => Math.abs(r[k]) > Math.abs(b) + 1e-9 ? r[k] : b, 0);
+                return V.map(r => r[k] * Math.sqrt(size[k]) * Math.sign(far))
+            },
+            [xs, ys] = [axis(x), axis(y)];
+        return { points: xs.map((v, i) => [v, ys[i]]), share: total > 1e-12 ? (Math.max(0, size[x]) + Math.max(0, size[y] ?? 0)) / total : 1 }
+    }
 })();

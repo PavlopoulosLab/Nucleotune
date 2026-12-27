@@ -39,6 +39,18 @@ test('identity counts the columns that both rows have', () => {
     assert.deepEqual(SS.identities(['ACGT', 'AC-A', '--G-']), [[1, 2 / 3, 1], [2 / 3, 1, null], [1, null, 1]])
 });
 
+test('rows become points that keep their distances where a plane can hold them', () => {
+    const spots = [[0, 0], [3, 0], [3, 4], [-1, 2], [6, -2]],
+        D = spots.map(a => spots.map(b => Math.hypot(a[0] - b[0], a[1] - b[1]))),
+        { points, share } = SS.rowPoints(D);
+    points.forEach((a, i) => points.forEach((b, j) => near(Math.hypot(a[0] - b[0], a[1] - b[1]), D[i][j], 1e-7)));
+    near(share, 1);
+    // Four rows that are all equally far apart need three directions, all of the same size.
+    near(SS.rowPoints([0, 1, 2, 3].map(i => [0, 1, 2, 3].map(j => +(i !== j)))).share, 2 / 3);
+    // Equal rows lie on one spot.
+    assert.deepEqual(SS.rowPoints([[0, 0], [0, 0]]), { points: [[0, 0], [0, 0]], share: 1 })
+});
+
 const open = (extra = '') => {
     const page = openStudio({ url: '?view=science' });
     page.run("($('type').value = 'Protein', load('>one\\nMKTAYIAKQRQISFVKSHFS\\n>two\\nMKTAYLAKQR-ISFVRSHFS\\n>three\\nMQTAYIAKERQISFVKSH--'), 1)");
@@ -70,6 +82,28 @@ test('each map says what it shows, and those that need structures say so', () =>
         choose(kind);
         assert.match($('mapNote').textContent, /structure/)
     }
+});
+
+test('rows as points: near ones share more letters, and a click plays the row without touching the mix', () => {
+    const { $, run } = open("load('>one\\nMKTAYIAKQRQISFVKSHFS\\n>two\\nMKTAYLAKQRMISFVRSHFS\\n>three\\nMQTAYIAKERQISFVKSHLL'); $('showMaps').click()");
+    run("($('mapKind').value = 'Rows as points', $('mapKind').onchange(), 1)");
+    assert.equal($('mapOne').parentElement.hidden, true);
+    assert.match($('mapNote').textContent, /nearer two points/);
+    assert.equal($('mapPng').disabled, false);
+    const spots = run('pointSpots'),
+        D = run('SS.rowDistances(rows.map(r => r.seq))'),
+        far = (a, b) => Math.hypot(spots[a].x - spots[b].x, spots[a].y - spots[b].y);
+    // Three rows without gaps always fit a plane, so the picture keeps their distances to scale.
+    near(far(0, 1) / far(0, 2), D[0][1] / D[0][2], 1e-3);
+    run('(globalThis.asideNotes = null, playAside = list => (asideNotes = list, Promise.resolve()), 1)');
+    const before = run('JSON.stringify([A, B, pos, rows.map(r => r.mute)])');
+    $('mapCanvas').onclick({ target: $('mapCanvas'), clientX: spots[1].x + 3, clientY: spots[1].y });
+    assert.ok(run('asideNotes.length') > 10);
+    assert.match($('mapNow').textContent, /You hear the first \d+ letters/);
+    assert.equal(run('JSON.stringify([A, B, pos, rows.map(r => r.mute)])'), before);
+    // Back in another map the points are gone.
+    run("($('mapKind').value = 'Dot plot', $('mapKind').onchange(), 1)");
+    assert.equal(run('pointSpots.length'), 0)
 });
 
 test('a click on a map goes to that place, or compares those two rows', () => {

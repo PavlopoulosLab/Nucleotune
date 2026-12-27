@@ -676,6 +676,21 @@ body:has(#manual[open]) { overflow: hidden; }
 .histo .bar { fill: var(--muted); opacity: .55; }
 .histo .here { fill: var(--accent); }
 .histo .floor { stroke: var(--line); }
+.histo .limit { stroke: var(--text); stroke-dasharray: 5 4; fill: none; vector-effect: non-scaling-stroke; }
+#splitPlot { height: 80px; cursor: pointer; }
+#changeNote:empty, #splitNote:empty, #splitFew:empty { display: none; }
+.partsBar { display: flex; gap: 3px; height: 18px; margin: 12px 0; }
+.partsBar i { min-width: 2px; border-radius: 3px; background: var(--accent); }
+.partsList { margin: 0; padding: 0; list-style: none; }
+.partsList p { margin: 8px 0; color: var(--text); }
+.partsList button, .splitTable button { padding: 4px 8px; }
+.partsList .row { padding-left: 12px; border-left: 3px solid var(--accent); }
+#splitRows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr)); gap: 4px 14px; max-height: 240px; }
+#splitRows label { display: flex; align-items: center; gap: 8px; }
+.splitTable { max-height: 340px; margin-top: 12px; }
+.part .splitTable table { display: table; }
+.splitTable :is(th, td) { padding: 6px; white-space: normal; }
+.splitTable :is(th, td):last-child { white-space: nowrap; }
 #nearPair .fields { align-items: end; }
 .nearRows { max-height: 300px; }
 .nearRows > div { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(70px, 1.4fr) 118px; align-items: center; gap: 12px; padding: 5px 0; font-size: 15px; }
