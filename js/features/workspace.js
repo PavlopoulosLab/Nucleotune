@@ -68,7 +68,8 @@ const needsProtein = () => kind === 'Protein' ? '' : 'needs protein sequences',
         Structure: {
             Exposure: asButton('hearExposure', needsShape, () => direct() && val('shapeLoud') === 'Exposure'),
             'Structural deviation': asButton('hearDistance', needsShape, () => direct() && val('shapeRough') === 'Distance from reference'),
-            Confidence: asButton('hearTrust', needsShape, () => direct() && val('shapeRough') === 'Uncertainty')
+            'B-factor': asButton('hearTrust', () => needsShape() || (shapes.some(s => s && !s.plddt) ? '' : 'needs a structure from an experiment'), () => direct() && val('shapeRough') === 'B-factor'),
+            'Low pLDDT': asButton('hearModel', () => needsShape() || (shapes.some(s => s?.plddt) ? '' : 'needs a predicted model'), () => direct() && val('shapeRough') === 'Low pLDDT')
         },
         Evolution: { 'Imported SNVs': asMode('Imported SNVs', () => cols.some(c => c.v.length) ? '' : 'needs variants'), 'Tree, played once': asButton('treeHear', needsTree, () => false), 'Branch left, others right': asButton('branchSides', needsTree, () => false) },
         Music: { Arranged: asMode('Arranged') }
@@ -122,7 +123,7 @@ $('listenMore').onclick = () => showListenBox($('listenBox').hidden);
 $('listenBox').append($('soundNote'), $('codonSettings'), $('logoSound'), $('mapFollow'));
 $('listenBox').insertAdjacentHTML('beforeend', '<div class="row compact"><button id="listenHome"></button></div>');
 // The section that holds the rest of the settings of the mode in use.
-const listeningHome = () => val('mode') === 'Arranged' ? 11 : bioID() >= 0 ? 8 : inLogo() ? 42 : ['Exposure', 'Structural deviation', 'Confidence'].includes(listeningName()) ? 10 : listeningName() === 'Custom values' ? 37 : 5;
+const listeningHome = () => val('mode') === 'Arranged' ? 11 : bioID() >= 0 ? 8 : inLogo() ? 42 : ['Exposure', 'Structural deviation', 'B-factor', 'Low pLDDT'].includes(listeningName()) ? 10 : listeningName() === 'Custom values' ? 37 : 5;
 $('listenHome').onclick = () => tab(listeningHome(), true);
 const refreshBeforeListening = refresh;
 refresh = function() {

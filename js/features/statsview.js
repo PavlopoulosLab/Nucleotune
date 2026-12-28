@@ -10,8 +10,8 @@ $('duoWindow').value = '20';
 
 $('p31').innerHTML = card('', '<p>All rows of the selected range at once.</p><div id="manyOut"></div>') +
     card('Rows in space', '<p id="manySpace"></p><div class="row">' + button('manyPca', 'Principal components in 3D') + button('manyMds', 'Distances in 3D') + '</div>') +
-    card('Which rows fit the family', '<p>The site-independent energy of a row is minus the summed logarithm of how often the other rows use each of its letters. Low means letters the family uses; a z above 2 marks a row that fits badly, which takes six rows or more, since in fewer no z can reach 2. It is the Potts model without its couplings, so letters that only work in pairs escape it.</p><div id="energyTable" class="scroll"></div><div class="row">' + button('energyCsv', 'Energy CSV') + '</div>') +
-    card('Columns that change together', '<p>Mutual information between two columns, with the average product correction of Dunn et al. (2008, <a target="_blank" rel="noopener" href="https://doi.org/10.1093/bioinformatics/btm604">doi:10.1093/bioinformatics/btm604</a>) that takes out what comes from shared history and variable columns. p comes from shuffling each column\'s letters among the rows and asks whether any pair reaches the value. With fewer than about a hundred varied rows few pairs can stand out, and that is what the test is for.</p><div class="row">' + button('coupledGo', 'Find coupled columns') + '</div><p id="coupledNote" role="status"></p><div id="coupledOut" class="scroll"></div>') +
+    card('Which rows fit the family', '<p>The site-independent energy of a row is minus the summed logarithm of how often the other rows use each of its letters. The rows with the least usual letters come first. The list is a ranking and has no limit beyond which a row is wrong: some row always comes first, and in a small family, or one with several branches, it may fit well. It is the Potts model without its couplings, so letters that only work in pairs escape it.</p><div id="energyTable" class="scroll"></div><div class="row">' + button('energyCsv', 'Energy CSV') + '</div>') +
+    card('Columns that change together', '<p>Mutual information between two columns, with the average product correction of Dunn et al. (2008, <a target="_blank" rel="noopener" href="https://doi.org/10.1093/bioinformatics/btm604">doi:10.1093/bioinformatics/btm604</a>) that takes off what a column shares with all others. The list describes this alignment and has no p values. Related rows change together because of their common descent, also where two columns have nothing to do with each other, so a high value is no evidence of a contact or of a shared function.</p><div class="row">' + button('coupledGo', 'Find coupled columns') + '</div><p id="coupledNote" role="status"></p><div id="coupledOut" class="scroll"></div>') +
     card('Conservation landscape', '<p id="landNote"></p><div class="row">' + button('landPlot', 'Landscape in 3D') + '</div>');
 
 const rangeRows = () => rows.map(r => r.seq.slice(A, B + 1));
@@ -137,10 +137,9 @@ $('duoCsv').onclick = () => {
 
 let energies = [],
     coupledFor = '',
-    // What was found for them: { columns, vary, rounds, pairs }.
-    coupledFound = null,
-    coupling = false;
-const coupledKey = () => [kind, A, B, testKey(), ...rows.map(r => r.seq)].join('|');
+    // What was found for them: { columns, vary, pairs }.
+    coupledFound = null;
+const coupledKey = () => [kind, A, B, ...rows.map(r => r.seq)].join('|');
 function showMany() {
     if (!rows.length) return;
     const seqs = rangeRows(),
@@ -159,13 +158,12 @@ function showMany() {
         $('manyPca').disabled = $('manyMds').disabled = $('coupledGo').disabled = $('energyCsv').disabled = true;
         return
     }
-    $('manyPca').disabled = $('manyMds').disabled = $('energyCsv').disabled = false;
-    $('coupledGo').disabled = coupling;
+    $('manyPca').disabled = $('manyMds').disabled = $('energyCsv').disabled = $('coupledGo').disabled = false;
     const { explained } = SS.pca(seqs, 3);
     $('manySpace').textContent = !explained.some(x => x > 0) ? 'All rows are the same in this range, so there is nothing to place in space.' : 'The first three principal components hold ' + explained.map(pct).join(', ') + ' of the variation between rows, ' + pct(explained.reduce((x, y) => x + y, 0)) + ' together. ' +
         (explained[0] > .5 ? 'One direction dominates: the rows mostly part into two groups, or along one gradient.' : 'The variation spreads over several directions.');
     energies = SS.siteEnergy(seqs, kind).map((e, j) => ({ ...e, j })).sort((p, q) => (q.perSite ?? -1) - (p.perSite ?? -1));
-    $('energyTable').innerHTML = table(['Row', 'Energy per letter', 'z', ''], energies.map(e => [esc(rows[e.j].name), e.perSite === null ? '' : e.perSite.toFixed(3), e.z === null ? '' : e.z.toFixed(2), e.z !== null && e.z > 2 ? 'Fits badly' : '']));
+    $('energyTable').innerHTML = table(['Row', 'Energy per letter', 'Letters'], energies.map(e => [esc(rows[e.j].name), e.perSite === null ? '' : e.perSite.toFixed(3), e.sites]));
 }
 // The conservation landscape, under Conserved stretches.
 function showLandscape() {
@@ -182,34 +180,17 @@ function showLandscape() {
 $('manyPca').onclick = () => showPlot('Rows by principal components');
 $('manyMds').onclick = () => showPlot('Rows by distance');
 $('landPlot').onclick = () => showPlot('Conservation landscape');
-$('energyCsv').onclick = () => csv('site-energy', ['row', 'name', 'energy', 'letters', 'energy_per_letter', 'z'], energies.map(e => [e.j + 1, rows[e.j].name, e.energy.toFixed(4), e.sites, e.perSite?.toFixed(4) ?? '', e.z?.toFixed(4) ?? '']));
-async function findCoupled() {
-    const seqs = rangeRows(),
-        key = coupledKey(),
-        // A tenth of the versions of other tests, because every pair of columns is measured in each.
-        rounds = Math.round((shuffles() + 1) / (seqs[0].length > 300 ? 20 : 10)) - 1,
-        found = SS.coupledColumns(seqs, kind, { random: testDice(), later: true, most: 15 });
-    $('coupledNote').textContent = $('coupledOut').innerHTML = '';
-    coupledFor = key;
-    coupledFound = null;
-    if (!found.pairs.length) return void ($('coupledNote').textContent = 'Fewer than two columns vary, so there is nothing to pair.');
-    coupling = $('coupledGo').disabled = true;
-    try {
-        if (!await inPieces(rounds, found.again, share => $('coupledNote').textContent = 'Comparing with shuffled columns, ' + Math.round(100 * share) + '%', () => coupledFor === key && coupledKey() === key)) {
-            if (coupledFor === key) coupledFor = $('coupledNote').textContent = '';
-            return
-        }
-    } finally {
-        coupling = false;
-        $('coupledGo').disabled = rows.length < 3
-    }
-    coupledFound = { columns: found.columns, vary: found.vary, rounds, pairs: found.result() };
-    $('coupledNote').textContent = found.columns + ' varying columns were paired.' + (found.vary > found.columns ? ' These are the first of ' + found.vary.toLocaleString('en') + '. Choose a smaller range for the others.' : '');
-    $('coupledOut').innerHTML = table(['Column', 'Column', 'Corrected MI', 'p'],
-        coupledFound.pairs.map(q => [jumpLink(A + q.a), jumpLink(A + q.b), q.score.toFixed(3), q.p.toFixed(3)])) +
-        (found.columns === 2 ? '<p class="hint">With only two varying columns there is nothing to correct for, so this is the plain mutual information.</p>' : '')
+$('energyCsv').onclick = () => csv('site-energy', ['row', 'name', 'energy', 'letters', 'energy_per_letter'], energies.map(e => [e.j + 1, rows[e.j].name, e.energy.toFixed(4), e.sites, e.perSite?.toFixed(4) ?? '']));
+function findCoupled() {
+    const { columns, vary, pairs } = SS.coupledColumns(rangeRows(), kind, { most: 15 });
+    coupledFor = coupledKey();
+    coupledFound = pairs.length ? { columns, vary, pairs } : null;
+    $('coupledNote').textContent = !pairs.length ? 'Fewer than two columns vary, so there is nothing to pair.' : columns + ' varying columns were paired. The ' + pairs.length + ' with the highest values are listed.' + (vary > columns ? ' These columns are the first of ' + vary.toLocaleString('en') + '. Choose a smaller range for the others.' : '');
+    $('coupledOut').innerHTML = !pairs.length ? '' : table(['Column', 'Column', 'Corrected MI', 'MI'],
+        pairs.map(q => [jumpLink(A + q.a), jumpLink(A + q.b), q.score.toFixed(3), q.mi.toFixed(3)])) +
+        (columns === 2 ? '<p class="hint">With only two varying columns there is nothing to correct for, so both numbers are the same.</p>' : '')
 }
-$('coupledGo').onclick = () => findCoupled().catch(e => tell(e.message));
+$('coupledGo').onclick = () => findCoupled();
 
 // Nothing here depends on the column that plays, so a section is filled again only when its rows or range changed.
 const shownFor = {},

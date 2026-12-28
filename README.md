@@ -127,7 +127,7 @@ Around them:
 - Two or three rows: identity with its 95% Wilson interval, whether the differences cluster (chi-square test over windows), the most common letter changes, and with a third row the relative rate test of Tajima (1993) and an odd-one-out test
 - An analysis report in one archive, to keep or to deposit with a paper: a page that says what was tested, how and with what result, the alignment, a session that opens again and a table for every result
 - The release version, the build date and the version of every algorithm in Help, and in every session, analysis report and report of the Explorer. A saved result keeps the versions it was made with
-- Many rows: principal components, the site-independent energy of every row with a z that marks rows that fit the family badly, columns that change together (mutual information with the correction of Dunn et al. 2008, tested against shuffled columns), and a conservation landscape in which conserved letters pull the plane into wells (a picture to explore, whose depth has no physical or evolutionary meaning)
+- Many rows: principal components, the rows ranked by their site-independent energy, that is by how usual their letters are in the family, a list of the columns that change together most (mutual information with the correction of Dunn et al. 2008, as a description without p values), and a conservation landscape in which conserved letters pull the plane into wells (a picture to explore, whose depth has no physical or evolutionary meaning)
 - Plots that turn in three dimensions: rows by principal components or by distance, every two rows along the alignment as a surface, three rows window by window, three rows in a triangle, and the landscape. Each saves a picture and its numbers as CSV, and shows where the music is
 
 **In the Biology tab**
@@ -157,9 +157,9 @@ Around them:
 - One press to open NCBI BLAST with a chosen sequence filled in
 - Five property mappings adapted from Martin, Meagher and Barker (2021), a region finder and a small listening experiment
 - Letter groups of your own for the group mappings, or the published ones of Dayhoff and Murphy
-- Protein structures from PDB or mmCIF files, or by PDB code or UniProt accession: superposed in 3D as ribbon, tube, putty, balls and sticks, atoms or molecular surface, colored by conservation, exposure, distance, uncertainty, palette or fold. A marker walks along each chain as the music plays, and you can turn, zoom, cut and travel over the surface meanwhile. Solvent exposure or the distance from a reference structure can set loudness or roughness, and exposure also pitch. A structure without an alignment plays its own sequence
+- Protein structures from PDB or mmCIF files, or by PDB code or UniProt accession: superposed in 3D as ribbon, tube, putty, balls and sticks, atoms or molecular surface, colored by conservation, exposure, distance, B-factor, pLDDT, palette or fold. A marker walks along each chain as the music plays, and you can turn, zoom, cut and travel over the surface meanwhile. Solvent exposure or the distance from a reference structure can set loudness or roughness, and exposure also pitch. A structure without an alignment plays its own sequence
 - Maps: percent identity of every two rows, the rows as points in a plane, a dot plot of two sequences, the contact map of a structure and the distance difference of two
-- How sure a structure is, heard as roughness: B-factors from an experiment, or pLDDT from a predicted model, where the scale turns round
+- The B-factors of a structure from an experiment, or the pLDDT of a predicted model, heard as roughness. They measure different things, so each has its own setting and is never read as the other
 - Hear the tree itself: every branch a note that begins where the branch begins, lasts as long as it, and rises in pitch away from the root
 - Uncertain letters such as X, B, Z or N heard as a rougher tone, with one note for all of them if you like
 - Print-ready figures (alignment, sequence logo, column profile, periodicity, notes, spectrogram): vector SVG and PDF, or PNG, JPG and TIFF at 300, 600 or 1200 dpi

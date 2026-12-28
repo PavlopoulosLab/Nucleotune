@@ -133,7 +133,7 @@ function applyState(state) {
         state = { tab: 0, ...state, c: { ...usual, ...state.v === 2 ? before : {}, ...state.c }, v: 1 }
     }
     if (state?.v !== 1 || !state.c) return false;
-    state = { ...state, c: oneEcho(state.c) };
+    state = { ...state, c: namedApart(oneEcho(state.c)) };
     setView(['science', 'stats'].includes(state.view) ? state.view : 'music', false);
     const s = state.s;
     let loaded = false;

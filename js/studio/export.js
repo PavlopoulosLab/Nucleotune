@@ -85,7 +85,7 @@ function openProject(x) {
     if (!isProject(x)) throw Error('It is not a Nucleotune session.');
     if (!x.rows.every(r => r && instruments.includes(r.sound) && roles.includes(r.role) && ['octave', 'level', 'pan'].every(k => Number.isFinite(r[k]) && Math.abs(r[k]) <= 100))) throw Error('Its mixer settings are damaged.');
     if (!SS.safeMap(x.map)) throw Error('Its note map is damaged.');
-    const settings = { ...oneEcho(x.settings), type: knownAlphabet(x.settings.type) ? x.settings.type : 'Auto' };
+    const settings = { ...namedApart(oneEcho(x.settings), x.shapes), type: knownAlphabet(x.settings.type) ? x.settings.type : 'Auto' };
     // Files saved before the two views had their own sound carry no view.
     let home = Object.hasOwn(VIEW_NAMES, x.view) ? x.view : x.settings.mode === 'Arranged' ? 'music' : bioModes.includes(x.settings.mode) ? 'science' : view;
     setView(home, false);
@@ -99,7 +99,7 @@ function openProject(x) {
         if (settings[e.id] != null) putControl(e, settings[e.id])
     });
     let other = soundOf(home) === 'music' ? 'science' : 'music';
-    if (x.sounds?.[other]) sounds[other] = oneEcho(x.sounds[other]);
+    if (x.sounds?.[other]) sounds[other] = namedApart(oneEcho(x.sounds[other]), x.shapes);
     rows.forEach((r, i) => {
         const { sound, role, octave, level, pan, mute, solo } = x.rows[i];
         Object.assign(r, { sound, role, octave: clamp(Math.round(octave), -3, 3), level: clamp(level, 0, 100), pan, mute: mute === true, solo: solo === true, ...safeTone(x.rows[i]) })

@@ -46,14 +46,14 @@ async function runForReport(say, same) {
     const jobs = [
         ['the patterns of one sequence', () => !findings.length && testChance()],
         ['the borders in one sequence', () => bordersFor !== changeKey() && findBorders()],
-        ['the branches of the tree', () => !supportOf() && testBranches(false)],
-        ['the pairs of columns', () => rows.length > 2 && !(coupledFound && coupledFor === coupledKey()) && findCoupled()]
+        ['the branches of the tree', () => !supportOf() && testBranches(false)]
     ];
     for (const [k, [name, work]] of jobs.entries()) {
         say('Step ' + (k + 1) + ' of ' + jobs.length + ': testing ' + name);
         await work();
         if (!same()) return false
     }
+    if (rows.length > 2 && coupledFor !== coupledKey()) findCoupled();
     return true
 }
 
@@ -117,15 +117,14 @@ function reportParts() {
             (two.both ? 'The interval is that of Wilson {wilson}. ' : '') + (two.p !== null ? 'The dispersion index comes from a chi-square test over windows of ' + num('duoWindow') + ' columns. ' : '') + (three?.rate ? 'The relative rate test is that of Tajima {tajima}. ' : '') + (three?.rate || three?.odd ? 'With fewer than 25 changes the exact probabilities are used. ' : '') + 'p values here are not corrected for the number of rows one could have chosen.', tableBehind($('duoCsv').onclick))
     } else missing.push('Two or three rows against each other. ' + (n < 2 ? 'It takes two rows.' : 'Choose different rows.'));
 
-    if (n > 2) part('family', 'Which rows fit the family', [inRange, energies.filter(e => e.z > 2).length ? 'Rows that fit badly, with z above 2: ' + energies.filter(e => e.z > 2).map(e => rows[e.j].name).join('; ') + '.' : 'No row has a z above 2.' + (n < 6 ? ' With fewer than six rows none can.' : '')],
-        'The energy of a row is minus the summed logarithm of how often the other rows use each of its letters, for each letter it has.', tableBehind($('energyCsv').onclick));
+    if (n > 2) part('family', 'Which rows fit the family', [inRange, 'Highest energy per letter: ' + energies.filter(e => e.perSite !== null).slice(0, 3).map(e => rows[e.j].name + ' (' + e.perSite.toFixed(3) + ')').join('; ') + '.'],
+        'The energy of a row is minus the summed logarithm of how often the other rows use each of its letters, for each letter it has. It ranks the rows. No limit says from where on a row does not belong to the family.', tableBehind($('energyCsv').onclick));
 
     if (coupledFor && coupledFor === coupledKey() && coupledFound) {
-        const { columns, vary, rounds, pairs } = coupledFound,
-            sure = pairs.filter(q => q.p < SURE).length;
-        part('coupled', 'Columns that change together', [inRange, (vary > columns ? 'Only the first ' + columns + ' from the left of the ' + vary.toLocaleString('en') + ' columns that vary were paired. The others were not looked at. ' : several(columns, 'column that varies was', 'columns that vary were') + ' paired. ') + (sure ? sure + ' of the ' + pairs.length + ' strongest pairs' + (sure === 1 ? ' has' : ' have') + ' p below 0.05.' : 'No pair stands out from shuffled columns.')],
-            'Mutual information with the average product correction {dunn}. The letters of each column are shuffled among the rows ' + rounds + ' times, and p asks whether any pair of a shuffled version reaches the value. Related rows change together for that reason alone, which this test does not take out.',
-            { name: 'coupled-columns', header: ['first_column', 'second_column', 'corrected_mutual_information', 'p'], array: pairs.map(q => [A + q.a + 1, A + q.b + 1, q.score.toFixed(4), q.p.toFixed(3)]) })
+        const { columns, vary, pairs } = coupledFound;
+        part('coupled', 'Columns that change together', [inRange, (vary > columns ? 'Only the first ' + columns + ' from the left of the ' + vary.toLocaleString('en') + ' columns that vary were paired. The others were not looked at. ' : several(columns, 'column that varies was', 'columns that vary were') + ' paired. ') + 'The table lists the ' + pairs.length + ' with the highest values.'],
+            'Mutual information with the average product correction {dunn}. The values describe the alignment and were not tested. Related rows change together because of their common descent, so a high value is no evidence of a contact or of a shared function.',
+            { name: 'coupled-columns', header: ['first_column', 'second_column', 'corrected_mutual_information', 'mutual_information'], array: pairs.map(q => [A + q.a + 1, A + q.b + 1, q.score.toFixed(4), q.mi.toFixed(4)]) })
     } else missing.push('Columns that change together. ' + (n < 3 ? 'It takes three rows.' : $('coupledNote').textContent));
 
     if (motifFor && !motifsStale() && motifFound.length) part('motifs', 'Motifs that give chords', (motifFound.length === MOTIF_MOST ? 'The ' + MOTIF_MOST + ' strongest motifs' : several(motifFound.length, 'motif', 'motifs')) + ' in columns ' + (motifFor[1] + 1) + ' to ' + (motifFor[2] + 1) + '.',

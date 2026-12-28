@@ -218,10 +218,10 @@
     /* many rows */
 
     // Columns that change together: mutual information with the average product correction of Dunn et al. (2008).
-    // Columns that are the same in every row, or that are more than half gaps, are left out. `random` adds a test:
-    // each column's letters are shuffled among the rows, and p is the share of shuffles whose best pair reaches the value.
-    // With `later` the shuffles are left to the caller: each call of `again` is one, and `result` gives the pairs with their p.
-    SS.coupledColumns = (seqs, kind = 'Protein', { random = null, rounds = 99, most = 20, longest = 400, later = false } = {}) => {
+    // Columns that are the same in every row, or that are more than half gaps, are left out. The value describes the
+    // alignment and has no test: rows related by descent change together without any contact, so letters shuffled among
+    // the rows are no fair comparison and would call far too many pairs significant.
+    SS.coupledColumns = (seqs, kind = 'Protein', { most = 20, longest = 400 } = {}) => {
         const n = seqs.length,
             L = seqs[0]?.length ?? 0,
             used = [];
@@ -273,20 +273,14 @@
                 for (let y = x + 1; y < m; y++) out.push([x, y, MI[x][y] - (m > 2 && all ? mean[x] * mean[y] / all : 0), MI[x][y]]);
             return out
         };
-        const found = score(codes).sort((p, q) => q[2] - p[2]).slice(0, most),
-            best = [],
-            again = () => best.push(score(codes.map(col => SS.shuffleList ? SS.shuffleList(col, random) : col)).reduce((m, p) => Math.max(m, p[2]), -Infinity)),
-            result = () => found.map(([x, y, apc, mi]) => ({ a: used[x], b: used[y], score: apc, mi, p: best.length ? (best.filter(t => t >= apc - 1e-12).length + 1) / (best.length + 1) : null }));
-        if (random && found.length && !later)
-            for (let k = 0; k < rounds; k++) again();
-        return { columns: used.length, vary, pairs: result(), again, result }
+        return { columns: used.length, vary, pairs: score(codes).sort((p, q) => q[2] - p[2]).slice(0, most).map(([x, y, apc, mi]) => ({ a: used[x], b: used[y], score: apc, mi })) }
     };
 
     const SIZE = { Protein: 20, DNA: 4, RNA: 4 };
     // A site-independent statistical energy for each row: minus the summed log frequency of its letters among the other rows.
     // It is a profile model, the Potts model without couplings, so it cannot see letters that only work in pairs.
     // One pseudocount is spread evenly over the 4 or 20 letters.
-    // Low energy means letters that the family uses; `z` says how far a row lies from the others.
+    // Low energy means letters that the family uses. It ranks the rows and has no limit beyond which a row is wrong.
     SS.siteEnergy = (seqs, kind = 'Protein') => {
         const q = SIZE[kind] ?? 20,
             // How often each letter stands in a column, in all rows. Each row takes its own letter off again.
@@ -299,21 +293,17 @@
                         n++
                     }
                 return { count, n }
-            }),
-            raw = seqs.map(s => {
-                let energy = 0,
-                    sites = 0;
-                for (let c = 0; c < s.length; c++) {
-                    if (!known(s[c], kind) || columns[c].n < 2) continue;
-                    energy -= Math.log((columns[c].count[s[c]] - 1 + 1 / q) / columns[c].n);
-                    sites++
-                }
-                return { energy, sites, perSite: sites ? energy / sites : null }
-            }),
-            per = raw.map(x => x.perSite).filter(x => x !== null),
-            mean = per.reduce((a, b) => a + b, 0) / (per.length || 1),
-            sd = Math.sqrt(per.reduce((a, b) => a + (b - mean) ** 2, 0) / Math.max(1, per.length - 1));
-        return raw.map(x => ({ ...x, z: x.perSite === null || !sd ? null : (x.perSite - mean) / sd }))
+            });
+        return seqs.map(s => {
+            let energy = 0,
+                sites = 0;
+            for (let c = 0; c < s.length; c++) {
+                if (!known(s[c], kind) || columns[c].n < 2) continue;
+                energy -= Math.log((columns[c].count[s[c]] - 1 + 1 / q) / columns[c].n);
+                sites++
+            }
+            return { energy, sites, perSite: sites ? energy / sites : null }
+        })
     };
 
     // The alignment as a plane, with every letter that agrees with its column's most common letter as a mass,

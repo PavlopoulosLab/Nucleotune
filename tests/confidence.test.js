@@ -84,23 +84,42 @@ const open = () => {
     return page
 };
 
-test('uncertainty is offered beside exposure and distance', () => {
-    const { run } = open();
-    assert.ok(SHAPE_KINDS_HAS_UNCERTAINTY(run), 'the menus offer it');
-    // A high B-factor means an uncertain place, so it counts as more.
-    assert.deepEqual(run("[0, 1, 2].map(i => shapeValue('Uncertainty', 0, i))"), [12.5 / 60, 44 / 60, 1])
+test('B-factor and pLDDT are two choices, and one is never read as the other', () => {
+    const { run, $ } = open();
+    assert.deepEqual(run("Array.from($('shapeRough').options, o => o.value).slice(3)"), ['B-factor', 'Low pLDDT']);
+    assert.deepEqual(run("[0, 1, 2].map(i => shapeValue('B-factor', 0, i))"), [12.5 / 60, 44 / 60, 1]);
+    assert.deepEqual(run("[0, 1, 2].map(i => shapeValue('Low pLDDT', 0, i))"), [null, null, null]);
+    run('showShapes(); 1');
+    assert.deepEqual([$('hearTrust').hidden, $('hearModel').hidden], [false, true]);
+    run("shapes = [{ ...shapes[0], plddt: true, trust: [90, 70, 30] }]; refresh(); showShapes(); 1");
+    assert.deepEqual(run("[0, 1, 2].map(i => shapeValue('B-factor', 0, i))"), [null, null, null]);
+    assert.deepEqual([$('hearTrust').hidden, $('hearModel').hidden], [true, false]);
+    run("hearShape('Nothing', 'B-factor', 'B-factor'); showShapes(); 1");
+    assert.match($('shapeWorks').textContent, /no B-factors for .*predicted model/)
 });
-const SHAPE_KINDS_HAS_UNCERTAINTY = run => run("SHAPE_KINDS.includes('Uncertainty') && Array.from($('shapeRough').options, o => o.value).includes('Uncertainty')");
+
+test('sessions and links from when both were called Uncertainty open with the right one', () => {
+    const { run } = open();
+    run("$('shapeRough').value = 'B-factor'; refresh(); 1");
+    const old = run('sessionText()').replaceAll('"B-factor"', '"Uncertainty"');
+    assert.ok(old.includes('Uncertainty'));
+    run(`openSession(${JSON.stringify(old)}); 1`);
+    assert.equal(run("val('shapeRough')"), 'B-factor');
+    const x = JSON.parse(old);
+    x.shapes[0].plddt = true;
+    run(`openSession(${JSON.stringify(JSON.stringify(x))}); 1`);
+    assert.equal(run("val('shapeRough')"), 'Low pLDDT')
+});
 
 test('for a predicted model the scale turns round, because there a high value is a sure one', () => {
     const { run } = open();
     run("shapes = [{ ...shapes[0], plddt: true, trust: [90, 70, 30] }]; refresh(); 1");
-    assert.deepEqual(run("[0, 1, 2].map(i => +shapeValue('Uncertainty', 0, i).toFixed(3))"), [.1, .3, .7])
+    assert.deepEqual(run("[0, 1, 2].map(i => +shapeValue('Low pLDDT', 0, i).toFixed(3))"), [.1, .3, .7])
 });
 
 test('the uncertain places sound rougher', () => {
     const { run } = open();
-    run("$('shapeRough').value = 'Uncertainty'; refresh(); 1");
+    run("$('shapeRough').value = 'B-factor'; refresh(); 1");
     const rough = run("events().filter(e => e.src === 'Row 1').map(e => e.rough)");
     assert.equal(rough.length, 3);
     assert.ok(rough[0] < rough[1] && rough[1] < rough[2], rough.join(' '))
@@ -109,5 +128,5 @@ test('the uncertain places sound rougher', () => {
 test('a button hears it in one press', () => {
     const { run, $ } = open();
     $('hearTrust').onclick();
-    assert.equal(run("val('shapeRough')"), 'Uncertainty')
+    assert.equal(run("val('shapeRough')"), 'B-factor')
 });

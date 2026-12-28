@@ -158,10 +158,10 @@ compareGroups = async function(...args) {
         { spots: (split.tree ? split.beyond : split.clear).map(c => c.i) })
 };
 const coupledBeforeResults = findCoupled;
-findCoupled = async function(...args) {
-    await coupledBeforeResults(...args);
-    if (coupledFound && coupledFor === coupledKey()) keepResult('Columns that change together', [$('coupledNote').textContent, ...coupledFound.pairs.slice(0, 5).map(q => 'Columns ' + (A + q.a + 1) + ' and ' + (A + q.b + 1) + ': corrected mutual information ' + q.score.toFixed(3) + ', p = ' + q.p.toFixed(3) + '.')],
-        { spots: coupledFound.pairs.slice(0, 5).flatMap(q => [A + q.a, A + q.b]), settings: coupledFound.rounds + ' shuffled versions, start number ' + testSeed() })
+findCoupled = function() {
+    coupledBeforeResults();
+    if (coupledFound) keepResult('Columns that change together', [$('coupledNote').textContent, ...coupledFound.pairs.slice(0, 5).map(q => 'Columns ' + (A + q.a + 1) + ' and ' + (A + q.b + 1) + ': corrected mutual information ' + q.score.toFixed(3) + '.'), 'A description of this alignment, without a test.'],
+        { spots: coupledFound.pairs.slice(0, 5).flatMap(q => [A + q.a, A + q.b]) })
 };
 const branchesBeforeResults = testBranches;
 testBranches = async function(...args) {

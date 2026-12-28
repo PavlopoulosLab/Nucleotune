@@ -155,7 +155,7 @@ test('the share that axes of distances hold is counted in one way', () => {
     near(share, explained[0] + explained[1], 1e-9)
 });
 
-test('two columns that change together stand out, and shuffles say they are no accident', () => {
+test('two columns that change together come first, without a claim that it is no accident', () => {
     // 40 rows. Columns 0 and 3 always change together; columns 1 and 2 are noise with the same letters.
     const random = SS.dice(7),
         seqs = Array.from({ length: 40 }, (_, r) => {
@@ -164,12 +164,12 @@ test('two columns that change together stand out, and shuffles say they are no a
                 z = random() < .5 ? 'C' : 'T';
             return x + y + z + (x === 'A' ? 'K' : 'E') + 'M'
         });
-    const { columns, pairs } = SS.coupledColumns(seqs, 'Protein', { random: SS.dice(1), rounds: 99 });
+    const { columns, pairs } = SS.coupledColumns(seqs, 'Protein');
     assert.equal(columns, 4);
     assert.deepEqual([pairs[0].a, pairs[0].b], [0, 3]);
     near(pairs[0].mi, Math.log(2), 1e-9);
-    assert.ok(pairs[0].p <= .02, 'p ' + pairs[0].p);
-    assert.ok(pairs.at(-1).p > .05)
+    assert.ok(pairs[0].score > 3 * Math.abs(pairs[1].score));
+    assert.deepEqual(Object.keys(pairs[0]), ['a', 'b', 'score', 'mi'])
 });
 
 test('the row with letters the family does not use has the highest energy', () => {
@@ -177,7 +177,7 @@ test('the row with letters the family does not use has the highest energy', () =
         e = SS.siteEnergy(seqs);
     const worst = e.reduce((m, x, i) => x.perSite > e[m].perSite ? i : m, 0);
     assert.equal(worst, 4);
-    assert.ok(e[4].z > 1.5);
+    assert.deepEqual(Object.keys(e[4]), ['energy', 'sites', 'perSite']);
     assert.equal(e[0].sites, 10);
     // An unseen letter costs log(n + 1) - log(1 / 20) with n = 4 other rows.
     near(e[4].perSite, Math.log(5) + Math.log(20), 1e-9)
@@ -343,9 +343,8 @@ test('turning a plot by hand, by touch and by keys leaves the place in the seque
 });
 
 test('two varying columns that go together are a pair, and columns past the limit are counted', () => {
-    const [pair] = SS.coupledColumns(['AC', 'AC', 'AC', 'GT', 'GT', 'GT', 'AC', 'GT'], 'DNA', { random: SS.dice(1) }).pairs;
+    const [pair] = SS.coupledColumns(['AC', 'AC', 'AC', 'GT', 'GT', 'GT', 'AC', 'GT'], 'DNA').pairs;
     near(pair.score, Math.log(2));
-    assert.ok(pair.p < .1);
     const made = SS.coupledColumns(['A'.repeat(30), 'C'.repeat(30), 'G'.repeat(30)], 'DNA', { longest: 10 });
     assert.deepEqual([made.columns, made.vary], [10, 30])
 });
@@ -396,12 +395,14 @@ test('two rows are compared anew after a single sequence, and results that are g
     assert.equal($('duoB').value, '0')
 });
 
-test('coupled columns and energies go with the rows and the range they came from', async () => {
+test('coupled columns and energies go with the rows and the range they came from', () => {
     const { run, $, put } = stats(ofRows('ACGTA', 'ACGTC', 'GTGTA', 'GTGTC', 'ACGTA', 'GTGTC'));
     run('(tab(31), 1)');
-    await run('findCoupled().then(() => globalThis.done = 1), 1');
-    for (let i = 0; i < 300 && !run('globalThis.done ?? 0'); i++) await new Promise(r => setTimeout(r, 10));
+    $('coupledGo').click();
     assert.match($('coupledNote').textContent, /^3 varying columns were paired/);
+    assert.doesNotMatch($('p31').innerHTML, /<th[^>]*>(p|z)<|Fits badly/);
+    assert.match($('p31').textContent, /no p values.*common descent/);
+    assert.match($('p31').textContent, /ranking and has no limit/);
     assert.ok($('coupledOut').innerHTML);
     run('(draw(), 1)');
     assert.ok($('coupledOut').innerHTML, 'playing does not clear them');

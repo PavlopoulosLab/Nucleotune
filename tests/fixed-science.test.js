@@ -242,10 +242,10 @@ test('the color key names what is colored, and only distances are in angstroms',
     assert.equal(key('Rows'), null);
     assert.deepEqual(key('Exposure'), ['Buried', 'Exposed']);
     assert.deepEqual(key('Distance from reference'), ['0 Å', '3 Å or more']);
-    assert.deepEqual(key('Uncertainty'), ['Certain', 'Uncertain']);
+    assert.deepEqual(key('B-factor'), ['0 Å²', '60 Å² or more']);
     // Every kind that can be chosen has its own pair, so a new one cannot fall back to angstroms.
     assert.deepEqual(run('SHAPE_KINDS.slice(1).filter(k => !SHAPE_ENDS[k])'), []);
-    assert.ok($('shapeKey').textContent.includes('Certain'))
+    assert.ok($('shapeKey').textContent.includes('60 Å²'))
 });
 
 test('a structure with one B-factor for every residue is not taken for a certain one', () => {
@@ -255,12 +255,12 @@ test('a structure with one B-factor for every residue is not taken for a certain
     show(run, 'Protein', [WILD, OTHER]);
     for (const [value, head] of [[0, 'EXPDTA    SOLUTION NMR\n'], [1, ''], [70, 'TITLE     ALPHAFOLD MODEL\n']]) {
         add(run, ['flat.pdb', head + pdb(WILD, { b: () => value })], ['other.pdb', pdb(OTHER)]);
-        assert.deepEqual(run("[0, 5, 20].map(i => shapeValue('Uncertainty', 0, i))"), [null, null, null], 'all ' + value)
+        assert.deepEqual(run("[0, 5, 20].map(i => shapeValue('B-factor', 0, i) ?? shapeValue('Low pLDDT', 0, i))"), [null, null, null], 'all ' + value)
     }
     $('hearTrust').onclick();
     assert.ok(run("events().filter(e => e.src === 'Row 1').every(e => !e.rough)"));
     assert.ok(run("events().filter(e => e.src === 'Row 2').some(e => e.rough)"));
-    assert.match($('shapeWorks').textContent, /The uncertainty is unknown for flat\.pdb, where the B-factors are missing or all the same\. Those notes are left as they are\./);
+    assert.match($('shapeWorks').textContent, /no B-factors for flat\.pdb\. .*missing or all the same\. Those notes are left as they are\./);
     assert.match($('shapeKey').textContent, /Gray: unknown/);
     run("$('shapeRough').value = 'Nothing'; $('shapeColor').value = 'Rows'; refresh(); 1");
     assert.doesNotMatch($('shapeWorks').textContent, /flat\.pdb/);

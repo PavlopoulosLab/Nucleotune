@@ -145,7 +145,7 @@ function resultWords() {
     for (const x of findings) found.push(sentenceOf(x) + ' ' + (isSure(x) ? 'That is unlikely to be chance' : 'That could be chance') + ' (p = ' + showP(x.corrected) + ').');
     if (bordersFor === changeKey() && $('changeNote').textContent) found.push('Where the sequence changes: ' + $('changeNote').textContent.split('. ')[0].replace(/\.?$/, '.'));
     if (split?.key === splitKey()) found.push('Two groups of rows: ' + $('splitNote').textContent);
-    if (coupledFound && coupledFor === coupledKey()) found.push('Columns that change together: ' + coupledFound.pairs.filter(q => q.p < SURE).length + ' of the ' + coupledFound.pairs.length + ' strongest pairs have p below 0.05.');
+    if (coupledFound && coupledFor === coupledKey()) found.push('Columns that change together: the highest value is that of columns ' + (A + coupledFound.pairs[0].a + 1) + ' and ' + (A + coupledFound.pairs[0].b + 1) + '. It describes the alignment and was not tested.');
     if (likeness?.key === likeKey()) found.push($('likeSays').textContent);
     return [...out, ...found.length ? found : ['No test has been run on this range yet. The Analysis tab has them.']]
 }

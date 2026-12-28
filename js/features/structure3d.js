@@ -99,14 +99,14 @@ function fillWhich() {
     $('shapeWhich').value = shapes[+had] && had !== '' ? had : 'all'
 }
 
-// How far each column spreads over the superposed structures. With one structure, how unsure each place is.
+// How far each column spreads over the superposed structures. With one structure, its B-factor or its low pLDDT.
 const spreads = () => shapes.filter(Boolean).length > 1 && !!shapes[num('ref')];
 function puttyOf(j) {
     const { distance, letters } = shapeData(),
         out = Array(shapes[j].ca.length).fill(.35);
     letters[j].forEach((k, i) => {
         if (k < 0) return;
-        const share = spreads() ? Math.max(0, ...distance.map(d => d[i] ?? 0)) / num('shapeFar') : shapeValue('Uncertainty', j, i) ?? 0;
+        const share = spreads() ? Math.max(0, ...distance.map(d => d[i] ?? 0)) / num('shapeFar') : shapeValue(shapes[j].plddt ? 'Low pLDDT' : 'B-factor', j, i) ?? 0;
         out[k] = Math.round((.3 + 1.9 * clamp(share, 0, 1)) * 50) / 50
     });
     return out
@@ -309,7 +309,7 @@ function residueAt(x, y) {
 }
 
 // What the two ends of the color scale mean.
-const SHAPE_ENDS = { Conservation: () => ['Changes', 'The same in every row'], 'Along the chain': () => ['First residue', 'Last residue'], Exposure: () => ['Buried', 'Exposed'], 'Distance from reference': () => ['0 Å', num('shapeFar') + ' Å or more'], Uncertainty: () => ['Certain', 'Uncertain'] };
+const SHAPE_ENDS = { Conservation: () => ['Changes', 'The same in every row'], 'Along the chain': () => ['First residue', 'Last residue'], Exposure: () => ['Buried', 'Exposed'], 'Distance from reference': () => ['0 Å', num('shapeFar') + ' Å or more'], 'B-factor': () => ['0 Å²', MOBILE + ' Å² or more'], 'Low pLDDT': () => ['pLDDT 100', 'pLDDT 0'] };
 
 function shapeKey() {
     const what = val('shapeColor'),
@@ -319,12 +319,12 @@ function shapeKey() {
     const drawn = drawnChains().map(c => c.j),
         swatch = (label, color) => '<span><i style="background:' + color + '"></i>' + esc(label) + '</span>',
         fold = FOLD_COLORS();
-    $('shapeKey').innerHTML = drawn.map(name).join('') + (what === 'Helices and strands' ? swatch('Helix', fold.H) + swatch('Strand', fold.E) + swatch('Other', fold.C) : what === 'As in the alignment' ? SS.PALETTES[look('palette')].legend(kind).map(([label, color]) => swatch(label, color)).join('') : '') + (!least ? '' : '<span class="ramp" style="' + ['low', 'high'].map((k, i) => '--shape-' + k + ':' + css(shapeRamp()[i])).join(';') + '">' + least + '<b></b>' + most + '</span>') + (what === 'Uncertainty' && withoutTrust().length ? '<span>Gray: unknown</span>' : '');
+    $('shapeKey').innerHTML = drawn.map(name).join('') + (what === 'Helices and strands' ? swatch('Helix', fold.H) + swatch('Strand', fold.E) + swatch('Other', fold.C) : what === 'As in the alignment' ? SS.PALETTES[look('palette')].legend(kind).map(([label, color]) => swatch(label, color)).join('') : '') + (!least ? '' : '<span class="ramp" style="' + ['low', 'high'].map((k, i) => '--shape-' + k + ':' + css(shapeRamp()[i])).join(';') + '">' + least + '<b></b>' + most + '</span>') + (SHAPE_KINDS.indexOf(what) > 2 && without(what).length ? '<span>Gray: unknown</span>' : '');
     const style = val('shapeStyle');
     $('shapeCutLabel').hidden = !solidOnes();
     $('shapeUnder').textContent = !solidOnes() ? 'This browser cannot draw solid shapes, so you see the plain chain.' :
         what === 'Conservation' && rows.length < 2 ? 'Conservation needs two rows or more.' :
-        style === 'Putty' ? (spreads() ? 'Thicker where the structures lie farther apart.' : 'Thicker where the structure is less sure.') :
+        style === 'Putty' ? (spreads() ? 'Thicker where the structures lie farther apart.' : shapes.find(Boolean).plddt ? 'Thicker where pLDDT is lower.' : 'Thicker where the B-factor is higher.') :
         !onSurface() ? '' : (shapes.filter(Boolean).length > 1 ? 'One surface at a time. Choose the row under Show. ' : '') + 'A ring in place of a disc means that the residue is buried below.' + (shapes[leadRow()].atoms ? '' : ' This project was saved without atoms, so the surface is rough. Add the file again for the full one.')
 }
 

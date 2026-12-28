@@ -102,10 +102,11 @@ test('the report states the tree as it is made: all columns, distances not corre
 
 test('the report says which columns were paired, how many motifs are kept and why a test is missing', async () => {
     const page = open(['MKTAYIAKQRQISF', 'MKTAYIAKQRQISY', 'MRTGYIAKERQISW']);
-    page.run("coupledFor = coupledKey(); coupledFound = { columns: 400, vary: 7800, rounds: 9, pairs: [] }; 1");
+    page.run("coupledFor = coupledKey(); coupledFound = { columns: 400, vary: 7800, pairs: [{ a: 0, b: 1, score: .1, mi: .2 }] }; 1");
     page.run("motifFor = [rows, 0, L - 1]; motifFound = Array.from({ length: 8 }, () => ({ kind: 'Comes back', name: 'w', text: 'MK', count: 1, p: .01, places: [{ row: 0, columns: [0, 1] }] })); 1");
     const html = (await report(page, false))['report.html'];
     assert.match(html, /first 400 from the left/);
+    assert.match(html, /no evidence of a contact/);
     assert.match(html, /The 8 strongest motifs/);
     assert.match(html, /only one possible tree/);
     assert.doesNotMatch(html, /dispersion index comes from/i)

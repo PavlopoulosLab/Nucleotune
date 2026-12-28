@@ -1,7 +1,7 @@
 'use strict';
 // Structures that belong to rows, and what they do to the sound of a letter.
-const SHAPE_KINDS = ['Nothing', 'Exposure', 'Distance from reference', 'Uncertainty'],
-    // A B-factor of this much or more counts as fully uncertain.
+const SHAPE_KINDS = ['Nothing', 'Exposure', 'Distance from reference', 'B-factor', 'Low pLDDT'],
+    // A B-factor of this many square ångström or more has the full effect.
     MOBILE = 60,
     // Listening modes in which every note is one letter of one row.
     ROW_MODES = ['Arranged', 'Direct', 'Differences'];
@@ -24,17 +24,23 @@ function shapeData() {
 function shapeValue(what, j, i) {
     const data = shapeData();
     if (what === 'Exposure') return shapes[j]?.exposure[data.letters[j][i]] ?? null;
-    if (what === 'Uncertainty') {
-        const b = shapes[j]?.trust?.[data.letters[j][i]];
-        // pLDDT counts the other way round: there a high value is a sure place.
-        return b === null || b === undefined ? null : clamp(shapes[j].plddt ? 1 - b / 100 : b / MOBILE, 0, 1)
+    // Two different things in the same column of the file: how spread out the atoms of an experiment are, and how much
+    // a prediction trusts itself. No structure has both, and one is never read as the other.
+    if (what === 'B-factor' || what === 'Low pLDDT') {
+        const b = shapes[j]?.trust?.[data.letters[j][i]] ?? null;
+        return b === null || shapes[j].plddt !== (what === 'Low pLDDT') ? null : clamp(shapes[j].plddt ? 1 - b / 100 : b / MOBILE, 0, 1)
     }
     return what === 'Nothing' ? null : data.distance[j][i]
 }
-const shapeShare = (what, value) => value === null ? null : ['Exposure', 'Uncertainty'].includes(what) ? value : clamp(value / num('shapeFar'), 0, 1);
+const shapeShare = (what, value) => value === null ? null : what !== 'Distance from reference' ? value : clamp(value / num('shapeFar'), 0, 1);
 
-// The structures that give no uncertainty, by file name.
-const withoutTrust = () => [...new Set(shapes.filter(s => s && !s.trust?.some(x => x !== null)).map(s => s.name))];
+// The structures without B-factors, or without pLDDT, by file name.
+const without = what => [...new Set(shapes.filter(s => s && (!!s.plddt !== (what === 'Low pLDDT') || !s.trust?.some(x => x !== null))).map(s => s.name))];
+// Files and links saved while both went by one name, Uncertainty. `list` holds their structures.
+const namedApart = (settings, list) => {
+    const models = Array.isArray(list) && list.some(s => s?.plddt) && !list.some(s => s && !s.plddt);
+    return Object.fromEntries(Object.entries(settings).map(([id, x]) => [id, x === 'Uncertainty' ? models ? 'Low pLDDT' : 'B-factor' : x]))
+};
 
 // Buried is low and exposed is high (after Bywater and Middleton, 2016), on the notes of the chosen key.
 // Steps near zero are widened, because most residues inside a protein are nearly dry.
