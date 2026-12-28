@@ -322,7 +322,7 @@ body[data-view=data] #stageButtons { display: none; }
 .pianoKeys > .white { height: 100%; background: #fdfdfb; color: #41506b; }
 .pianoKeys > .black { height: 62%; z-index: 1; background: #0d1d36; color: #c9d6ee; border-color: #000; }
 .pianoKeys > .lit { background: var(--orange-fill); color: #04224a; }
-#keys > .lit { background: var(--accent); color: #fff; }
+#keys > .lit { background: var(--accent); color: var(--accent-ink); }
 
 #bar { flex: none; position: relative; z-index: 7; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: var(--surface); border-top: 1px solid var(--line); }
 .dock { padding: 9px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -877,7 +877,7 @@ body:has(#manual[open]) { overflow: hidden; }
 .pianoKeys > * { flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; }
 .pianoKeys > * > span { pointer-events: none; line-height: 1; }
 .pianoKeys .keyName { font-weight: 600; }
-#keys .keyType { font: 600 13px/1 var(--sans); color: var(--accent); opacity: .85; }
+#keys .keyType { font: 600 13px/1 var(--sans); color: #41506b; }
 #keys .black .keyType { color: #9fd3c7; }
 #keys .lit .keyType { color: inherit; }
 #keys .keyType:empty { display: none; }

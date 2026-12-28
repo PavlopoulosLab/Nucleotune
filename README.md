@@ -75,7 +75,7 @@ Around them:
 - **In the middle** is what you look at, with **Enlarge** beside the view buttons for the whole window. A handle under each view, a line with three dots, makes it taller or shorter: drag it, or use the arrow keys, and double-click for the usual height
 - **At the bottom** is the play bar: Play, Stop, an 8-second preview, the position with a box to pull around the part you want to hear, Loop and Volume
 - **Session**, at the top, saves, loads and shares your work, and **Export** holds everything that can be saved
-- **Menu**, at the top, has Help and the colors: Light, Dark, High contrast, and Colorblind safe in light or dark
+- **Help** and **Settings**, at the top. Settings has the colors: Light, Dark, High contrast, and Colorblind safe in light or dark
 - **From a database**, what comes back is shown in a window first: tick the records or species to import
 
 | Group | Workspace | Sections |
@@ -161,7 +161,7 @@ Around them:
 - How sure a structure is, heard as roughness: B-factors from an experiment, or pLDDT from a predicted model, where the scale turns round
 - Hear the tree itself: every branch a note that begins where the branch begins, lasts as long as it, and rises in pitch away from the root
 - Uncertain letters such as X, B, Z or N heard as a rougher tone, with one note for all of them if you like
-- Print-ready figures (alignment, column profile, periodicity, notes, spectrogram): vector SVG and PDF, or PNG, JPG and TIFF at 300, 600 or 1200 dpi
+- Print-ready figures (alignment, sequence logo, column profile, periodicity, notes, spectrogram): vector SVG and PDF, or PNG, JPG and TIFF at 300, 600 or 1200 dpi
 - CSV and FASTA export
 
 **Everywhere**
@@ -169,7 +169,7 @@ Around them:
 - Two sequences against each other: one in each ear, their waves on both sides of a line, and their letters and notes underneath with the differences shaded
 - A box on the timeline to choose the part that plays: pull its ends or move it along
 - The alignment expands to the whole window. So does every other view, and the sheet music zooms from 50% to 300%
-- An explanation for every control: a short tooltip under the pointer or the Tab key, and all of it with What is this? in the Menu, also on a touch screen
+- An explanation for every control: a short tooltip under the pointer or the Tab key, and all of it with What is this? in Settings, also on a touch screen
 - A front page that plays insulin, hemoglobin, mitochondrial DNA or your own name
 - 61 examples to start from: 41 aligned families, 8 matrices and profiles, and 12 single sequences. 25 come with structures from the Protein Data Bank. Each alignment shows its identity and its gaps. The first, beta globin in eight animals, comes with structures and 187 disease variants. The families have few gaps, and three with 4 to 9% show what gaps sound like: proteins such as rhodopsin, Ras and the cell cycle kinases, microRNA families and hairpins such as let-7 and miR-21, other RNAs, genes compared across species, and the marker genes that name animals, plants and bacteria (COI, rbcL and 16S). One shows a cancer mutation, KRAS G12D, beside the healthy gene. Older examples that are no longer listed still open from links
 - Guided tours: hear the sickle cell change, or make a song from insulin. Two listening lessons on mutations

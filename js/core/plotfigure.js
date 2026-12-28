@@ -129,7 +129,7 @@ globalThis.SS ??= {};
                     return
                 }
                 if (name === 'text') {
-                    if (fill && e.textContent.trim()) items.push({ text: e.textContent.trim(), x: get(e, 'x') + dx, y: get(e, 'y') + dy, size: parseFloat(s.fontSize) || 13, fill, bold: +s.fontWeight >= 600, anchor: s.textAnchor || 'start' });
+                    if (fill && e.textContent.trim()) items.push({ text: e.textContent.trim(), x: get(e, 'x') + dx, y: get(e, 'y') + dy, size: parseFloat(s.fontSize) || 13, fill, bold: +s.fontWeight >= 600, anchor: s.textAnchor || 'start', turn: /rotate\(\s*-90/.test(e.getAttribute('transform') ?? '') });
                     return
                 }
                 for (const l of lines) {
@@ -165,13 +165,15 @@ globalThis.SS ??= {};
 
     // A table on as many A4 pages as it takes, with its header on each.
     SS.tablePages = ({ title, header, rows, note = '' }) => {
-        const W = 210 / 25.4 * 96,
-            H = 297 / 25.4 * 96,
+        const H = 297 / 25.4 * 96,
             side = 48,
             tall = 19,
             wish = header.map((x, k) => Math.min(260, 14 + Math.max(SS.textWidth(x, 10.5) * 1.08, ...rows.map(r => SS.textWidth(r[k] ?? '', 10.5))))),
-            z = Math.min(1, (W - 2 * side) / wish.reduce((a, b) => a + b, 0)),
-            size = Math.max(6, 10.5 * Math.sqrt(z)),
+            // Down to 7 points the letters shrink. A table that is wider still gets a wider page, so that no number is cut.
+            need = wish.reduce((a, b) => a + b, 0),
+            z = Math.max(2 / 3, Math.min(1, (210 / 25.4 * 96 - 2 * side) / need)),
+            W = Math.max(210 / 25.4 * 96, need * z + 2 * side),
+            size = 10.5 * z,
             wide = wish.map(w => w * z),
             left = wide.map((_, k) => side + wide.slice(0, k).reduce((a, b) => a + b, 0)),
             top = 78 + (note ? 16 : 0),

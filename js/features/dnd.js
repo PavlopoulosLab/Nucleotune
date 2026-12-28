@@ -10,8 +10,13 @@ const isMatrix = text => {
     }
 };
 async function openFile(file, all = [file]) {
-    const structures = Array.from(all).filter(f => /\.(pdb|ent|cif|mmcif)$/i.test(f.name));
-    if (structures.length) return openStructures(structures);
+    const structures = Array.from(all).filter(f => /\.(pdb|ent|cif|mmcif)$/i.test(f.name)),
+        rest = Array.from(all).filter(f => !structures.includes(f));
+    if (structures.length) {
+        // Structures are matched to the rows, so the sequences that come with them are read first.
+        if (rest.length && await openFile(rest[0], rest) === false) return false;
+        return openStructures(structures)
+    }
     const name = file.name.toLowerCase();
     const gffs = Array.from(all).filter(f => isGff(f.name)),
         others = Array.from(all).filter(f => !isGff(f.name));

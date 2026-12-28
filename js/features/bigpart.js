@@ -104,6 +104,9 @@ tab = function(i, scroll = false) {
     tabBeforeBig(i);
     enlargePart(i)
 };
+// A second press on the heading of the section that is away brings it back.
+const pressHeading = ACTIONS.tab;
+ACTIONS.tab = (i, ...rest) => i === bigAt ? closeBigPart() : pressHeading(i, ...rest);
 const foldBeforeBig = foldSections;
 foldSections = function() {
     foldBeforeBig();

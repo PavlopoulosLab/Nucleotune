@@ -72,9 +72,13 @@ async function testBranches(show = true) {
     else draw()
 }
 const forgetSupport = () => {
+    if (!support) return void supportRuns++;
     support = null;
     supportRuns++;
-    showSupport()
+    const chosen = val('branch');
+    fillBranches();
+    $('branch').value = chosen;
+    draw()
 };
 const shareOf = node => supportOf()?.share.get(node) ?? null,
     isWeak = node => $('supportFade').checked && shareOf(node) !== null && shareOf(node) < WEAK;

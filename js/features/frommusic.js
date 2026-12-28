@@ -219,9 +219,13 @@ async function openTune(target) {
     }
     refresh()
 }
-$('tuneLoad').onclick = () => openTune('music');
-$('tuneBiology').onclick = () => openTune('science');
-$('tuneAnalysis').onclick = () => openTune('stats');
+for (const [id, target] of [['tuneLoad', 'music'], ['tuneBiology', 'science'], ['tuneAnalysis', 'stats']]) $(id).onclick = () => {
+    const alphabet = val('type');
+    return openTune(target).catch(e => {
+        $('type').value = alphabet;
+        tell(e.message)
+    })
+};
 $('tuneCopy').onclick = () => tuneLetters && SS.download('melody-sequence.fasta', tuneFasta());
 const refreshBeforeTune = refresh;
 refresh = function() {

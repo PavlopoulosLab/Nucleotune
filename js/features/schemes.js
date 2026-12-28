@@ -193,6 +193,7 @@ async function findTradeoff() {
     const job = searching = { enough: false, trials: 0, raw },
         order = Object.keys(SS.NOTE_ORDERS[kind]).find(x => x !== 'Alphabetical'),
         now = val('scale'),
+        fitBy = val('fitBy'),
         ordered = scale => {
             $('scale').value = scale;
             const m = letterOrder(order);
@@ -210,6 +211,7 @@ async function findTradeoff() {
     tradeoff = withNotes(false, forecast => ({
         setting: schemeSetting(),
         trials: job.trials,
+        fitBy,
         dots: end.dots,
         front: SS.paretoFront([...known, ...end.front].map(p => ({ score: exactScore(forecast(p.scale, p.map)), fit: pitchFit(p.map), scale: p.scale, order, map: p.map })))
     }));
@@ -230,7 +232,7 @@ ACTIONS.trade = i => {
 ACTIONS.tradeCsv = () => {
     if (!tradeoff) return;
     const letters = Object.keys(tradeoff.front[0].map).sort();
-    csv('trade-off', ['forecast', 'similarity_' + val('fitBy'), 'palette', ...letters.map(x => 'note_' + x)], tradeoff.front.map(s => [s.score.toFixed(3), s.fit.toFixed(4), s.scale, ...letters.map(x => s.map[x])]))
+    csv('trade-off', ['forecast', 'similarity_' + tradeoff.fitBy, 'palette', ...letters.map(x => 'note_' + x)], tradeoff.front.map(s => [s.score.toFixed(3), s.fit.toFixed(4), s.scale, ...letters.map(x => s.map[x])]))
 };
 
 // The line of the best compromises over all mappings that were tried.
@@ -254,7 +256,7 @@ function tradeoffHtml() {
     return '<h4>Smoothness against similarity</h4><svg class="tradePlot" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Forecast against similarity for ' + trials.toLocaleString('en') + ' mappings. The best compromises run from forecast ' + Math.round(front[0].score) + ' with similarity ' + front[0].fit.toFixed(2) + ' to forecast ' + Math.round(front.at(-1).score) + ' with similarity ' + front.at(-1).fit.toFixed(2) + '.">' +
         ticks(x0, x1, .2).map(v => '<text class="axis" text-anchor="middle" x="' + x(v) + '" y="' + (H - 24) + '">' + (Math.abs(v) < 1e-9 ? 0 : v).toFixed(1).replace('-', '−') + '</text>').join('') +
         ticks(y0, y1, y1 - y0 > 40 ? 20 : y1 - y0 > 16 ? 10 : 5).map(v => '<text class="axis" text-anchor="end" x="' + (left - 8) + '" y="' + (+y(v) + 4) + '">' + v + '</text>').join('') +
-        '<text class="axis" text-anchor="middle" x="' + (left + W) / 2 + '" y="' + (H - 6) + '">Similar letters close in pitch (' + esc(val('fitBy')) + ')</text>' +
+        '<text class="axis" text-anchor="middle" x="' + (left + W) / 2 + '" y="' + (H - 6) + '">Similar letters close in pitch (' + esc(tradeoff.fitBy) + ')</text>' +
         '<text class="axis" text-anchor="middle" transform="translate(13 ' + (H - foot) / 2 + ') rotate(-90)">Sound forecast</text>' +
         '<g class="tried">' + some.map(([s, f]) => '<circle cx="' + x(f) + '" cy="' + y(s) + '" r="1.2"></circle>').join('') + '</g>' +
         // Between two points of the line no mapping is known, so it goes in steps.

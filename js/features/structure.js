@@ -259,7 +259,8 @@ ACTIONS.dropShape = j => {
 
 /* sound */
 function hearShape(loud, rough, color) {
-    putSound({ mode: 'Direct', ...PLAIN });
+    // What the buttons for annotations have set would drown it.
+    putSound({ mode: 'Direct', ...PLAIN, ...only(SCIENCE_ONLY, SCIENCE_REST) });
     $('shapeLoud').value = loud;
     $('shapeRough').value = rough;
     $('shapePitch').value = 'Letters';

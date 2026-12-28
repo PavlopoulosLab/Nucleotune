@@ -21,11 +21,19 @@ songRest();
 // The home note the written chords stand in, to move them along when it changes.
 let chordKey = val('key'),
     lastJourney = $('prog').options[0].value;
-$('key').onchange = () => {
-    const by = names.indexOf(val('key')) - names.indexOf(chordKey);
+function moveOwnChords(to) {
+    const by = names.indexOf(to) - names.indexOf(chordKey);
     for (const id of ['ownChords', ...SS.SONG_PARTS.map((_, i) => 'songChords' + i)]) $(id).value = SS.moveChords(val(id), by);
-    chordKey = val('key')
-};
+    // The key belongs to all versions.
+    versions = { ...versions, list: versions.list.map(v => ({ ...v, settings: { ...v.settings, ownChords: SS.moveChords(String(v.settings.ownChords ?? ''), by) } })) };
+    chordKey = to
+}
+$('key').onchange = () => moveOwnChords(val('key'));
+// A style chosen by hand may bring another home note.
+function chooseStyle(i) {
+    moveOwnChords(presetValues(i).key ?? val('key'));
+    preset(i)
+}
 function writeChords(text) {
     $('ownChords').value = text.slice(0, 400);
     $('prog').value = OWN_CHORDS;
@@ -33,7 +41,7 @@ function writeChords(text) {
 }
 ACTIONS.addChord = name => writeChords((val('ownChords').trim() + ' ' + name).trim());
 $('chordsFrom').onclick = () => writeChords(journeyChords(val('scale'), lastJourney).map(c => c.name).join(' '));
-$('chordsBack').onclick = () => writeChords(val('ownChords').trim().split(/\s+/).slice(0, -1).join(' '));
+$('chordsBack').onclick = () => writeChords(val('ownChords').replace(/[\s|,]*[^\s|,]+[\s|,]*$/, ''));
 $('ownChords').onchange = () => {
     if (val('ownChords').trim()) $('prog').value = OWN_CHORDS
 };

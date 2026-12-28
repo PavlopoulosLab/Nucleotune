@@ -13,6 +13,8 @@ let alignRuns = 0;
 function alignInput() {
     const list = [];
     for (const line of val('alignText').split(/\r\n?|\n/)) {
+        // A remark, as in the Import box.
+        if (line.trim().startsWith(';')) continue;
         if (line.startsWith('>')) list.push({ name: line.slice(1).trim() || 'Sequence ' + (list.length + 1), seq: '' });
         else if (line.trim()) {
             if (!list.length) list.push({ name: 'Sequence 1', seq: '' });

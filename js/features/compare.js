@@ -98,7 +98,7 @@ openProject = function(x) {
     sounds.beforePair = safePair(x.sounds?.beforePair);
     if (sounds.beforePair) {
         // Your own part rests during a comparison, and the Note editor does not offer it.
-        if (take.length) refresh();
+        if (take.length || Object.keys(locks).length) refresh();
         // Which two they were can be heard: A is in the left ear and B in the right.
         const [a, b] = [-100, 100].map(side => rows.findIndex(r => !r.mute && r.pan === side));
         if (a >= 0 && b >= 0) {

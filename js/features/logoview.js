@@ -139,9 +139,17 @@ const logoZoom = by => {
 $('logoSmaller').onclick = () => logoZoom(-1);
 $('logoBigger').onclick = () => logoZoom(1);
 $('logoHeight').onchange = () => drawLogoView();
+// While the logo sounds, the logo over the alignment is another place to set the same thing.
+$('logoFix').addEventListener('change', () => {
+    if (!inLogo()) return;
+    $('logoFew').checked = $('logoFix').checked;
+    refresh()
+});
 $('logoFixHere').onchange = () => {
     $('logoFix').checked = $('logoFixHere').checked;
-    draw()
+    if (!inLogo()) return draw();
+    $('logoFew').checked = $('logoFix').checked;
+    refresh()
 };
 $('logoWay').onchange = () => {
     $('logoPlay').value = val('logoWay');
@@ -178,6 +186,8 @@ refresh = function() {
     refreshBeforeLogo();
     $('logoSound').hidden = !inLogo();
     $('logoWay').value = val('logoPlay');
+    // The logo in sight is the one that sounds.
+    if (inLogo()) $('logoFix').checked = $('logoFew').checked;
     $('logoFixHere').checked = $('logoFix').checked;
     $('logoHear').textContent = inLogo() ? 'Stop hearing the logo' : 'Hear the logo';
     $('logoHear').setAttribute('aria-pressed', String(inLogo()));
@@ -202,8 +212,10 @@ $('logoTable').onclick = () => {
     const part = cols.slice(A, B + 1);
     if (kind !== 'Protein') {
         const letters = kind === 'RNA' ? 'ACGU' : 'ACGT',
-            width = String(rows.length).length + 1;
-        return SS.download('logo.jaspar', '>' + (label || 'logo').replace(/\s+/g, '_') + ' ' + (A + 1) + '-' + (B + 1) + '\n' + Array.from(letters, x => x + '  [' + part.map(c => String(c.c[x] ?? 0).padStart(width)).join(' ') + ' ]').join('\n') + '\n')
+            width = String(rows.length).length + 1,
+            // RNA often comes written with T, and the other way round.
+            count = (c, x) => (c.c[x] ?? 0) + (c.c[{ U: 'T', T: 'U' }[x]] ?? 0);
+        return SS.download('logo.jaspar', '>' + (label || 'logo').replace(/\s+/g, '_') + ' ' + (A + 1) + '-' + (B + 1) + '\n' + Array.from(letters, x => x + '  [' + part.map(c => String(count(c, x)).padStart(width)).join(' ') + ' ]').join('\n') + '\n')
     }
     SS.download('logo.csv', ['position,' + [...'ACDEFGHIKLMNPQRSTVWY'].join(','), ...part.map((c, i) => [A + i + 1, ...Array.from('ACDEFGHIKLMNPQRSTVWY', x => c.c[x] ?? 0)].join(','))].join('\n') + '\n', 'text/csv')
 };

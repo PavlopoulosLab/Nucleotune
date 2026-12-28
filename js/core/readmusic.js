@@ -179,18 +179,21 @@
                         now += length
                     }
                     end = Math.max(end, now);
-                    if (!pitch || !length) continue;
+                    // A cue shows what another instrument plays.
+                    if (!pitch || !length || kid(e, 'cue')) continue;
                     const p = STEP[said(pitch, 'step')] + (Math.round(+said(pitch, 'alter')) || 0) + 12 * (+said(pitch, 'octave') + 1) + move,
                         ties = kidsOf(e, 'tie').map(t => t.of.type);
                     if (!(p >= 0 && p < 128)) continue;
                     const before = tied.get(p);
-                    if (ties.includes('stop') && before && Math.abs(before.at + before.length - at) < 1e-6) before.length += length;
-                    else {
+                    if (ties.includes('stop') && before && Math.abs(before.at + before.length - at) < 1e-6) {
+                        before.length += length;
+                        if (!ties.includes('start')) tied.delete(p)
+                    } else {
                         if (++total > MOST) throw bad('it has more than 200,000 notes.');
                         notes.push({ at, length, p, v: .8 });
-                        tied.set(p, notes.at(-1))
+                        // Another voice may play the same pitch while a tie goes on.
+                        if (ties.includes('start')) tied.set(p, notes.at(-1))
                     }
-                    if (!ties.includes('start')) tied.delete(p)
                 }
                 from = end
             }

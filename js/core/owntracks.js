@@ -29,11 +29,20 @@ globalThis.SS ??= {};
     // The first column holds the positions, from 1, and every other one a track. A single column counts from 1 by itself.
     // An empty cell, NA or any other word is no value. Returns { tracks: [{ name, at: [[position, value]] }], skipped }.
     SS.readValues = text => {
-        const lines = String(text).split(/\r\n?|\n/).filter(l => l.trim() && !l.startsWith('#'));
+        // One column with decimal commas: some lines are whole numbers, or start with a zero, which is no position.
+        const cells = String(text).split(/\s*\n\s*/).filter(Boolean);
+        if (cells.every(c => /^-?\d+(,\d+)?$/.test(c)) && cells.some(c => c.includes(',')) && cells.some(c => !c.includes(',') || /^-?0,/.test(c))) text = cells.join('\n').replaceAll(',', '.');
+        const all = String(text).split(/\r\n?|\n/).filter(l => !l.startsWith('#')),
+            // In a single column an empty cell keeps its place. In a table it is only an empty line.
+            single = !all.some(l => /[\t;,]/.test(l)),
+            first = all.findIndex(l => l.trim()),
+            lines = single && first >= 0 ? all.slice(first, all.findLastIndex(l => l.trim()) + 1) : all.filter(l => l.trim());
         if (lines.length > LINES) throw Error('The table has more than ' + LINES.toLocaleString('en') + ' lines. Keep those of your sequences and try again');
         const by = ['\t', ';', ','].find(x => lines[0]?.includes(x)) ?? ',',
+            // Cells from a spreadsheet may have a comma for the decimal point. Three digits after it could be thousands.
+            commas = by === ';' || by === '\t' && !/\d\.\d/.test(text) && /(^|\t)\s*-?(0,\d+|\d+,(\d{1,2}|\d{4,}))\s*(\t|$)/m.test(text),
             number = s => {
-                const x = by === ';' ? s.replace(',', '.') : s;
+                const x = commas ? s.replace(',', '.') : s;
                 return x !== '' && Number.isFinite(Number(x)) ? Number(x) : null
             },
             table = lines.map(l => cellsOf(l, by)),

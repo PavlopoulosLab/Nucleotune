@@ -296,7 +296,7 @@ function makePlan() {
                 const { p, l, v, sound } = voices[x],
                     heard = sound ?? r.sound,
                     rough = Math.max(roughness(x) ?? 0, mixed > .01 ? mixed * .7 : 0);
-                add(heard, heard === 'Drums' ? drumFor(x) : p + oct + 12 * r.octave, du * gate * l * long, v * loud * r.level / 100 * accent(x), r.pan / 100, mode, brightness(x), rough || undefined, undefined, late)
+                add(heard, heard === 'Drums' ? drumFor(x) : p + oct + 12 * r.octave, du * gate * l * long, v * loud * r.level / 100 * (kind === 'Protein' ? accent(x) : 1), r.pan / 100, mode, kind === 'Protein' ? brightness(x) : undefined, rough || undefined, undefined, late)
             }
             continue
         }

@@ -502,7 +502,7 @@ test('unknown letters do not tell two groups apart', () => {
 
 test('p values on both sides of 0.05 are not written alike', () => {
     const { run } = studio();
-    assert.deepEqual(run('[.046, .054, .0004, .2].map(showP)'), ['0.046', '0.054', '0.000', '0.20'])
+    assert.deepEqual(run('[.046, .054, .0004, .2].map(showP)'), ['0.046', '0.054', '0.0004', '0.20'])
 });
 
 test('a stretch that one row has is no agreement of the rows', () => {

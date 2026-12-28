@@ -33,6 +33,13 @@ function fillPlotRows() {
     })
 }
 
+// The menus list the rows at once, so that a session or a refresh finds the choice it brings back.
+const loadBeforePlots = load;
+load = function(src, title) {
+    loadBeforePlots(src, title);
+    fillPlotRows()
+};
+
 // What a plot shows, built from the data: points or a surface in a box, each axis with a name and its ends.
 function makePlot(name) {
     const seqs = rangeSeqs(),

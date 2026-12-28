@@ -9,6 +9,7 @@ $('playBox').insertAdjacentHTML('afterend', '<dialog id="compareBox" aria-labell
 /* Surprise me */
 $('surprise').onclick = () => {
     if (view !== 'music') setView('music');
+    if (comparing()) restoreMix();
     if (val('mode') !== 'Arranged') {
         $('mode').value = 'Arranged';
         refresh()
@@ -64,10 +65,16 @@ function showCompare() {
 function useCompared(k) {
     const x = compared[k];
     if (!x) return;
+    // A recording ends first, and what was played is a step of its own.
+    if (recording) silence();
+    keepTake();
     remember();
+    const before = present;
     attempt(() => bringBack(x.state));
     remember();
-    tell('Now ' + k + ' is open. Undo brings back the other.')
+    // Opened, the same work may be written in another way. It is still this version.
+    compared = { ...compared, [k]: { ...x, state: present } };
+    tell('Now ' + k + ' is open.' + (same(before, present) ? '' : ' Undo brings back the other.'))
 }
 for (const k of ['A', 'B']) {
     $('compareUse' + k).onclick = () => useCompared(k);

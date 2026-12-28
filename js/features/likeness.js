@@ -4,7 +4,8 @@
 const LIKE_LEAST = 4,
     LIKE_MAPS = 99,
     // Notes times notes times pairs. Lining up melodies beyond this would take minutes.
-    LIKE_WORK = 1.5e9;
+    LIKE_WORK = 1.5e9,
+    WARPING = 'Dynamic time warping';
 $('p39').innerHTML = card('', '<p>Compares how far the rows are from one another by their letters and by their melodies, in the selected range. The melodies are those of the note map, one note for each letter.</p><div class="row compact"><button id="likeGo" class="primary">Compare</button>' + button('likeCsv', 'Results CSV') + button('likeR', 'R script') + '</div><p id="likeNote" class="hint" role="status"></p><div id="likeTable" class="scroll"></div>') +
     '<div id="likeMore" hidden>' + card('One pair of measures', '<p id="likeSays"></p><div id="likePlot"></div><div id="likeTrees"></div>') +
     card('Does it depend on the note map?', '<p>The same comparison with the notes in other orders, and with the same notes dealt to the letters at random.</p><div class="row compact">' + button('likeMapsGo', 'Try other note maps') + '</div><p id="likeMaps" role="status"></p><div id="likeOrders"></div>') + '</div>' +
@@ -28,12 +29,15 @@ async function compareLikeness() {
         bio = SS.bioDistances(seqs, kind),
         long = B - A + 1,
         heavy = rows.length * (rows.length - 1) / 2 * long * long > LIKE_WORK,
-        names = SS.SOUND_DISTANCES.filter(x => !heavy || x !== 'Dynamic time warping'),
-        sound = {},
+        names = SS.SOUND_DISTANCES.filter(x => !heavy || x !== WARPING),
+        sound = Object.fromEntries(names.map(x => [x, null])),
+        quick = names.filter(x => x !== WARPING),
+        warping = heavy ? null : SS.warpByPair(seqs, map),
         cells = [];
     $('likeGo').disabled = true;
     try {
-        if (!await inPieces(names.length, k => Object.assign(sound, SS.soundDistances(seqs, map, [names[k]])), () => say('Measuring the melodies…'), still)) return say('');
+        if (!await inPieces(quick.length + (warping?.count ?? 0), k => k < quick.length ? Object.assign(sound, SS.soundDistances(seqs, map, [quick[k]])) : warping.step(k - quick.length), share => say('Measuring the melodies, ' + Math.round(100 * share) + '%'), still)) return say('');
+        if (warping) sound[WARPING] = warping.D;
         const pairs = Object.keys(bio).flatMap(b => names.map(s => [b, s]));
         if (!await inPieces(pairs.length, k => {
                 const [b, s] = pairs[k];
@@ -119,23 +123,34 @@ async function shuffleMaps() {
         { bio, sound } = mine.cells[mine.at],
         X = mine.bio[bio],
         seqs = likeRows(),
-        fit = m => SS.distanceFit(X, SS.soundDistances(seqs, m, [sound])[sound]),
+        orders = Object.entries(SS.NOTE_ORDERS[kind]),
         letters = Object.keys(map).filter(x => map[x] >= 0),
         notes = letters.map(x => map[x]),
         random = testDice(),
+        // Shuffled maps, then the orders with a name.
+        all = [...Array.from({ length: LIKE_MAPS }, () => {
+            const dealt = SS.shuffleList(notes, random);
+            return Object.fromEntries(letters.map((x, i) => [x, dealt[i]]))
+        }), ...orders.map(([, order]) => notesFor(order, Object.keys(counts).sort()))],
+        each = sound === WARPING ? seqs.length * (seqs.length - 1) / 2 : 1,
         found = [];
+    if (each > 1 && all.length * each * (B - A + 1) ** 2 > 10 * LIKE_WORK) return void ($('likeMaps').textContent = 'With this many letters it would take many minutes to try other note maps by time warping. Choose a shorter range or another measure.');
+    let warping;
     $('likeMapsGo').disabled = true;
     try {
-        if (!await inPieces(LIKE_MAPS, () => {
-                const dealt = SS.shuffleList(notes, random);
-                // A map that makes all rows sound equally far apart follows nothing.
-                found.push(fit(Object.fromEntries(letters.map((x, i) => [x, dealt[i]]))) ?? 0)
+        if (!await inPieces(all.length * each, k => {
+                const m = all[Math.floor(k / each)];
+                if (each === 1) return found.push(SS.distanceFit(X, SS.soundDistances(seqs, m, [sound])[sound]));
+                if (k % each === 0) warping = SS.warpByPair(seqs, m);
+                warping.step(k % each);
+                if (k % each === each - 1) found.push(SS.distanceFit(X, warping.D))
             }, share => $('likeMaps').textContent = 'Trying note maps, ' + Math.round(100 * share) + '%', () => likeness === mine && mine.cells[mine.at].sound === sound && mine.cells[mine.at].bio === bio)) return
     } finally {
         $('likeMapsGo').disabled = false
     }
-    mine.maps = found;
-    mine.orders = Object.entries(SS.NOTE_ORDERS[kind]).map(([name, order]) => [name, fit(notesFor(order, Object.keys(counts).sort()))]).sort((a, b) => (b[1] ?? -2) - (a[1] ?? -2));
+    // A map that makes all rows sound equally far apart follows nothing.
+    mine.maps = found.slice(0, LIKE_MAPS).map(r => r ?? 0);
+    mine.orders = orders.map(([name], k) => [name, found[LIKE_MAPS + k]]).sort((a, b) => (b[1] ?? -2) - (a[1] ?? -2));
     showLikeness()
 }
 $('likeGo').onclick = () => compareLikeness().catch(e => tell(e.message));
@@ -155,13 +170,22 @@ function likeScript() {
 }
 $('likeR').onclick = () => download('biology-and-sound.R', likeScript(), 'text/plain');
 
-const analysisBeforeLikeness = analysis;
-analysis = function() {
-    analysisBeforeLikeness();
+function forgetLikeness() {
     if (!likeness || likeness.key === likeKey()) return;
     likeness = null;
     likeRuns++;
     showLikeness();
     $('likeNote').textContent = 'The rows, the range, the notes or a setting changed. Compare again.'
+}
+// A change of the test settings asks for the analysis alone.
+const analysisBeforeLikeness = analysis;
+analysis = function() {
+    analysisBeforeLikeness();
+    forgetLikeness()
+};
+const refreshBeforeLikeness = refresh;
+refresh = function() {
+    refreshBeforeLikeness();
+    forgetLikeness()
 };
 showLikeness();

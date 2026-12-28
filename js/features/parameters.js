@@ -183,6 +183,8 @@ function usedParameters() {
         };
     for (const p of PARAMETERS)
         if (p.uses(m)) (used[p.group] ??= {})[p.label] = valueOf(p);
+    if (['Direct', 'Differences'].includes(m.mode)) for (const [use, name] of Object.entries(OWN_USES))
+        if (use !== 'Color' && ownChosen(use)) (used.Notes ??= {})[name + ' from your values'] = ownChosen(use).name + ', ' + val('ownTurn').toLowerCase() + (ownWide() > 1 ? ', mean over ' + ownWide() + ' columns' : '');
     if (m.mode === 'Entropy' && Object.keys(lengths).length) (used.Notes ??= {})['Length of letters'] = Object.entries(lengths).map(([x, n]) => x + ' ×' + n).join(', ');
     if (m.letters) (used.Notes ??= {})['Note map'] = Object.entries(map).map(([x, n]) => x + ' ' + (n < 0 ? 'rest' : pitch(n)) + (lengths[x] ? ' ×' + lengths[x] : '')).join(', ');
     // Mappings I to IV play one line and leave the mixer out. Column modes use the first row that sounds.

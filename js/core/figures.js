@@ -429,7 +429,7 @@
 
     // PDF text uses the built-in Helvetica in Windows Latin 1; other characters become "?".
     const latin = text => '<' + Array.from(text, ch => {
-        const code = { '…': 0x85, '–': 0x96, '—': 0x97, '‘': 0x91, '’': 0x92 }[ch] ?? ch.codePointAt(0);
+        const code = { '…': 0x85, '–': 0x96, '—': 0x97, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '−': 0x2d, '→': 0x3e }[ch] ?? ch.codePointAt(0);
         return (code < 32 || code > 255 || code > 126 && code < 160 && ch.codePointAt(0) === code ? 63 : code).toString(16).padStart(2, '0')
     }).join('') + '>';
 

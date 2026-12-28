@@ -107,8 +107,8 @@ load = function(src, title) {
 
 /* sound */
 function hearKnown(settings) {
-    putSound({ mode: 'Direct', ...PLAIN });
-    for (const [id, value] of Object.entries({ markAt: 'Nothing', domainLoud: 'Same as others', effectRough: 'Nothing', foldRhythm: 'Nothing', ...settings })) $(id).value = value;
+    putSound({ mode: 'Direct', ...PLAIN, ...only(SCIENCE_ONLY, SCIENCE_REST) });
+    for (const [id, value] of Object.entries(settings)) $(id).value = value;
     refresh()
 }
 $('hearSites').onclick = () => {
@@ -130,7 +130,8 @@ function hearVariant(n) {
         entry = known[r],
         v = entry?.variants[n];
     if (!v) return;
-    const letters = Array.from(rows[r].seq).filter(x => !gap(x)),
+    // The row may carry the change already.
+    const letters = Array.from(rows[r].seq).filter(x => !gap(x)).with(v.at, v.from),
         changed = letters.with(v.at, v.to),
         name = rows[r].name.replace(/ \([A-Z]\d+[A-Z]\)$/, '').slice(0, 80),
         change = v.from + v.start + v.to;

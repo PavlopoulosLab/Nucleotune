@@ -172,6 +172,7 @@ $('takeRecord').onclick = () => {
 };
 $('takeClear').onclick = () => {
     take = [];
+    takeTracks = [];
     $('takeStatus').textContent = 'Your part was deleted. Undo brings it back.';
     refresh()
 };
@@ -182,7 +183,8 @@ silenceListeners.push(() => {
     ended = fresh;
     fresh = [];
     showTake();
-    $('takeStatus').textContent = ended.length ? soundOf(view) === 'music' && !takeSounds() ? 'Your part is kept, but it rests while another part has Solo or two sequences are compared.' : 'Your part is in the piece now. It plays with it, and goes into the score, WAV, MIDI and separate tracks.' : 'Nothing was played, so nothing was kept.';
+    const mine = trackOf({ track: recordingOn });
+    $('takeStatus').textContent = ended.length ? soundOf(view) === 'music' && (!takeSounds() || mine.mute || tracksSolo() && !mine.solo) ? 'Your part is kept, but it rests while another part has Solo, its track is muted or two sequences are compared.' : 'Your part is in the piece now. It plays with it, and goes into the score, WAV, MIDI and separate tracks.' : 'Nothing was played, so nothing was kept.';
     // Later, because a refresh may be what ended the recording.
     Promise.resolve().then(keepTake)
 });

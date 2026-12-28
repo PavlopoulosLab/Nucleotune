@@ -13,11 +13,12 @@ $('p37').innerHTML = card('Add a table', '<p>Open a CSV or TSV file, or paste ce
 // { name, row, values }: a value or null for each column. `row` is -1 where the values belong to all rows.
 let ownTracks = [],
     // Goes up whenever the values or their use change, so that pictures kept for speed are drawn anew.
+    ownTimes = 0,
     ownMemoFor = '',
     ownScaled = {};
 const ownChosen = use => ownTracks[val('own' + use) === '' ? -1 : num('own' + use)],
     ownWide = () => clamp(Math.round(num('ownWindow')) || 1, 1, 51),
-    ownColorKey = () => ownChosen('Color') ? [val('ownColor'), val('ownTurn'), ownWide(), ownTracks.length].join() : '';
+    ownColorKey = () => ownChosen('Color') ? [val('ownColor'), val('ownTurn'), ownWide(), ownTimes].join() : '';
 // The values of a track from 0 to 1, after the mean over a window.
 function ownShares(track) {
     const key = ownWide() + val('ownTurn');
@@ -98,6 +99,7 @@ function fillOwn() {
     }).join('')
 }
 const ownFresh = () => {
+    ownTimes++;
     ownMemoFor = '';
     fillOwn()
 };

@@ -23,7 +23,7 @@ globalThis.SS ??= {};
             blosum = (x, y) => SS.blosum62(x, y),
             // The share of sites that changed, corrected for changes on top of changes: by a gamma distance near PAM for proteins
             // (Kimura, 1983), by one rate for bases (Jukes and Cantor, 1969). Rows too far apart get the largest value.
-            corrected = p => protein ? p < .8541 ? -Math.log(1 - p - .2 * p * p) : 5 : p < .7499 ? -.75 * Math.log(1 - 4 / 3 * p) : 5;
+            corrected = p => Math.min(5, protein ? p < .8541 ? -Math.log(1 - p - .2 * p * p) : 5 : p < .7499 ? -.75 * Math.log(1 - 4 / 3 * p) : 5);
         const out = { 'Sequence identity': identity };
         if (protein) out['BLOSUM62 similarity'] = matrix(n, (a, b) => {
             let ab = 0, aa = 0, bb = 0;
@@ -33,7 +33,7 @@ globalThis.SS ??= {};
         out.Composition = matrix(n, (a, b) => turned(part[a], part[b]));
         if (protein) out['Physicochemical properties'] = matrix(n, (a, b) => {
             const pairs = shared(a, b);
-            return pairs.length ? mean(pairs.map(([x, y]) => x === y ? 0 : -SS.alikeness('Miyata distance', x, y))) : 1
+            return pairs.length ? mean(pairs.map(([x, y]) => x === y ? 0 : -SS.alikeness('Miyata distance', x, y))) : 5.13 // the largest there is, between G and W
         });
         out['Evolutionary distance'] = matrix(n, (a, b) => Math.max(0, corrected(identity[a][b])));
         return out
@@ -88,6 +88,18 @@ globalThis.SS ??= {};
                 }
             };
         return Object.fromEntries(only.map(name => [name, matrix(n, make[name])]))
+    };
+
+    // Time warping takes long, so it can be done one pair of rows at a time: `step(k)` for every k below `count`.
+    SS.warpByPair = (seqs, map) => {
+        const tunes = seqs.map(s => [...s].map(x => map[x]).filter(p => p >= 0)),
+            n = seqs.length,
+            D = matrix(n, () => 0),
+            pairs = tunes.flatMap((_, a) => tunes.slice(a + 1).map((_, k) => [a, a + 1 + k]));
+        return { D, count: pairs.length, step: k => {
+            const [a, b] = pairs[k];
+            D[a][b] = D[b][a] = SS.warp(tunes[a], tunes[b]).distance ?? 24
+        } }
     };
 
     const upper = D => D.flatMap((r, a) => r.slice(a + 1));

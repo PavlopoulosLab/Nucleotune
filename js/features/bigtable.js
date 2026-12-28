@@ -7,6 +7,8 @@ let bigSheet = null;
 const cellText = e => {
     const pick = e.querySelector('select');
     return (pick ? pick.selectedOptions?.[0]?.textContent ?? pick.value : e.textContent).replace(/\s+/g, ' ').trim()
+        // Spreadsheets read only the plain minus as a number.
+        .replace(/−(?=[\d.])/g, '-')
 };
 // The words of a table. Columns that hold nothing but a drawing, or the same button in every row, are left out.
 function tableData(e) {

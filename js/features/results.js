@@ -93,8 +93,11 @@ $('resultDrop').onclick = () => {
     showResults();
     tell('Removed. Bring back restores them.')
 };
+const bareResult = r => JSON.stringify({ ...r, id: '' });
 function undropResults() {
-    foundResults = [...foundResults, ...droppedResults].sort((a, b) => a.id - b.id);
+    // A session that was opened since may have brought the same result, or another one under the same number.
+    for (const d of droppedResults) if (!foundResults.some(r => bareResult(r) === bareResult(d))) foundResults = [...foundResults, foundResults.some(r => r.id === d.id) ? { ...d, id: String(1 + Math.max(...foundResults.map(r => +r.id))) } : d];
+    foundResults = foundResults.sort((a, b) => a.id - b.id);
     droppedResults = [];
     showResults()
 }
@@ -107,9 +110,8 @@ KEPT.results = {
     set: list => {
         const text = x => typeof x === 'string' && x.length < 5000,
             whole = x => Number.isInteger(x) && x >= 0,
-            fine = (Array.isArray(list) ? list : []).filter(r => r && ['id', 'test', 'kind', 'label', 'key', 'settings', 'made'].every(k => text(r[k])) && ['from', 'to', 'rows'].every(k => whole(r[k])) && Array.isArray(r.says) && r.says.every(text) && Array.isArray(r.spots) && r.spots.every(whole)),
-            bare = r => JSON.stringify({ ...r, id: '' });
-        for (const r of fine) if (!foundResults.some(x => bare(x) === bare(r))) foundResults.push({ ...Object.fromEntries(['id', 'test', 'says', 'spots', 'from', 'to', 'rows', 'kind', 'label', 'key', 'settings', 'made'].map(k => [k, r[k]])), id: foundResults.some(x => x.id === r.id) || !/^\d+$/.test(r.id) ? String(1 + Math.max(0, ...foundResults.map(x => +x.id))) : r.id });
+            fine = (Array.isArray(list) ? list : []).filter(r => r && ['id', 'test', 'kind', 'label', 'key', 'settings', 'made'].every(k => text(r[k])) && ['from', 'to', 'rows'].every(k => whole(r[k])) && Array.isArray(r.says) && r.says.every(text) && Array.isArray(r.spots) && r.spots.every(whole));
+        for (const r of fine) if (!foundResults.some(x => bareResult(x) === bareResult(r))) foundResults.push({ ...Object.fromEntries(['id', 'test', 'says', 'spots', 'from', 'to', 'rows', 'kind', 'label', 'key', 'settings', 'made'].map(k => [k, r[k]])), id: foundResults.some(x => x.id === r.id) || !/^\d+$/.test(r.id) ? String(1 + Math.max(0, ...foundResults.map(x => +x.id))) : r.id });
         foundResults = foundResults.slice(-RESULTS_MOST);
         showResults()
     },

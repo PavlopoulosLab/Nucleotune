@@ -24,16 +24,18 @@ keepParts = () => {
         if (!voice) continue;
         locks = { ...locks, [src]: { from: A, to: B, notes: plan.flatMap(x => x.a.filter(e => e.src === src).map(e => ({
             i: e.i, late: (e.at - x.t) / dt, l: e.l / dt, p: e.p, v: e.v / voice.v,
-            ...e.sound === voice.sound ? {} : { sound: e.sound }, ...e.bright === undefined ? {} : { bright: e.bright }, ...e.rough === undefined ? {} : { rough: e.rough }
+            ...e.sound === voice.sound ? {} : { sound: e.sound }, ...e.bright === undefined ? {} : { bright: e.bright }, ...e.rough === undefined ? {} : { rough: e.rough },
+            // Where in its column a step begins, for the score, and whether it sounds on over a gap.
+            ...e.late ? { step: e.late } : {}, ...e.held ? { held: true } : {}
         }))) } }
     }
     locking.clear();
     for (const [src, { from, to, notes }] of Object.entries(locks)) {
         const voice = partVoice(src);
         for (let i = Math.max(from, A); i <= Math.min(to, B); i++) plan[i - A].a = plan[i - A].a.filter(e => e.src !== src);
-        if (voice) for (const { i, late, l, v, sound, ...n } of notes) if (i >= A && i <= B) {
+        if (voice) for (const { i, late, l, v, sound, step, ...n } of notes) if (i >= A && i <= B) {
             const x = plan[i - A];
-            x.a.push({ ...n, sound: sound ?? voice.sound, l: Math.max(.025, l * dt), v: v * voice.v, pan: voice.pan, src, at: Math.max(0, x.t + late * dt), i, ch: voice.ch })
+            x.a.push({ ...n, ...step ? { late: step } : {}, sound: sound ?? voice.sound, l: Math.max(.025, l * dt), v: v * voice.v, pan: voice.pan, src, at: Math.max(0, x.t + late * dt), i, ch: voice.ch })
         }
     }
 };
@@ -48,8 +50,8 @@ document.addEventListener('change', e => {
 const inBounds = (x, a, b) => Number.isFinite(x) && x >= a && x <= b,
     safeLocks = x => Object.fromEntries(Object.entries(x && typeof x === 'object' ? x : {}).filter(([src, k]) => isPart(src) && Number.isInteger(k?.from) && Number.isInteger(k.to) && Array.isArray(k.notes)).map(([src, { from, to, notes }]) => [src, {
         from: clamp(from, 0, L - 1), to: clamp(to, 0, L - 1),
-        notes: notes.filter(n => n && Number.isInteger(n.i) && inBounds(n.i, 0, L - 1) && inBounds(n.late, -4, 4) && inBounds(n.l, 0, 1e5) && Number.isInteger(n.p) && inBounds(n.p, 12, 119) && inBounds(n.v, 0, 20)).slice(0, 1e5).map(({ i, late, l, p, v, sound, bright, rough }) => ({
-            i, late, l, p, v, ...instruments.includes(sound) ? { sound } : {}, ...inBounds(bright, 0, 1) ? { bright } : {}, ...inBounds(rough, 0, 1) ? { rough } : {}
+        notes: notes.filter(n => n && Number.isInteger(n.i) && inBounds(n.i, 0, L - 1) && inBounds(n.late, -4, 4) && inBounds(n.l, 0, 1e5) && Number.isInteger(n.p) && inBounds(n.p, 12, 119) && inBounds(n.v, 0, 20)).slice(0, 1e5).map(({ i, late, l, p, v, sound, bright, rough, step, held }) => ({
+            i, late, l, p, v, ...instruments.includes(sound) ? { sound } : {}, ...inBounds(bright, 0, 1) ? { bright } : {}, ...inBounds(rough, 0, 1) ? { rough } : {}, ...step && inBounds(step, 0, 1) ? { step } : {}, ...held === true ? { held } : {}
         }))
     }]));
 KEPT.locks = {
@@ -92,7 +94,12 @@ function newVersion(bold = false) {
     if (s.arp !== 'Off' && !locked('Harmony')) s.arp = anyOf(SS.ARP_PATTERNS.filter(x => x !== s.arp && x !== 'Your own steps'));
     if ((bold || !$('keepBeat').checked) && !BAND_PARTS.some(locked)) {
         const same = styles.map((_, i) => presetValues(i)).filter(v => v.mode === 'Arranged' && v.meter === val('meter') && v.beat !== s.beat);
-        if (same.length) ({ beat: s.beat, swing: s.swing } = anyOf(same))
+        if (same.length) {
+            const { beat, swing } = anyOf(same);
+            s.beat = beat;
+            // The swing moves every part, and a locked one stays exactly as it is.
+            if (!Object.keys(locks).length) s.swing = swing
+        }
     }
     if (!$('keepSounds').checked) {
         const free = next.rows.filter((r, i) => !locked('Row ' + (i + 1)) && r.sound !== 'Drums'),
@@ -136,7 +143,8 @@ refresh = function() {
     }
     for (const e of $('lockList').querySelectorAll('[data-lock]')) {
         e.checked = e.dataset.lock in locks;
-        e.disabled = !canLock()
+        // There is nothing to keep of a part that is silent.
+        e.disabled = !canLock() || !e.checked && !partVoice(e.dataset.lock)
     }
     $('versionList').innerHTML = versions.list.map((_, k) => '<button ' + act('version', k) + ' aria-pressed="' + (k === versions.at) + '" class="' + (k === versions.at ? 'sel' : '') + '">' + 'ABCDEFGH'[k] + '</button>').join('');
     $('versionNote').textContent = !canLock() ? 'Versions and locks work in Arranged mode.' : versions.list.length ? 'Up to ' + VERSIONS_MOST + ' versions are kept. After that the oldest one goes.' : 'What you hear now stays as version A.'

@@ -308,8 +308,13 @@ $('type').onchange = () => chosenAlphabet = val('type');
 $('input').oninput = () => $('type').value = chosenAlphabet;
 // Reads a file into the text of the alignment or of the variants. True when it was used as such.
 async function readInto(dest, f) {
-    if (f.size > 5000000) return tell('Choose a plain text file under 5 MB.');
-    const txt = await f.text();
+    // False when nothing was opened, so that what belongs to the file is not put on other rows.
+    if (f.size > 5000000) {
+        tell('Choose a plain text file under 5 MB.');
+        return false
+    }
+    const txt = await f.text(),
+        before = rows;
     // A saved session is opened as one. It says itself how that went.
     if (dest === 'input' && txt.trim().startsWith('{')) {
         openSession(txt);
@@ -318,7 +323,11 @@ async function readInto(dest, f) {
     $(dest).value = txt;
     if (dest === 'input') {
         $('type').value = 'Auto';
-        $('load').click()
+        $('load').click();
+        if (rows === before) {
+            tell($('msg').textContent);
+            return false
+        }
     } else $('apply').click();
     return true
 }
@@ -341,15 +350,16 @@ for (let id of ['ref', 'origin', 'contig']) $(id).onchange = () => {
     refresh()
 };
 $('demo').onclick = () => demo($('example').selectedIndex);
-$('style').onchange = () => preset($('style').selectedIndex);
+$('style').onchange = () => chooseStyle($('style').selectedIndex);
 $('recommend').onclick = () => {
     let index = cols.filter(c => c.low).length > L * .15 ? 3 : L > 300 ? 6 : rows.length > 7 ? 1 : kind === 'RNA' ? 8 : kind === 'DNA' ? 0 : 2;
-    preset(index);
+    chooseStyle(index);
     tell(styles[index][7])
 };
 $('unmute').onclick = () => {
     rows.forEach(x => x.mute = x.solo = false);
     freeBand(true);
+    takeTracks = takeTracks.map(t => ({ ...t, mute: false, solo: false }));
     mixer();
     refresh()
 };

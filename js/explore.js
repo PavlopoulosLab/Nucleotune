@@ -570,6 +570,8 @@ $('file').onchange = async () => {
 };
 $('applyReference').onclick = () => {
     placeReference({ reference: +val('reference'), first: +val('first'), variants: val('variants').trim(), contig: val('contig').trim() });
+    // The variant that was jumped to may be gone.
+    if (target?.what === 'Variant' && !al.columns.slice(target.from, target.to + 1).some(c => c.v.length)) target = null;
     renew();
     keep();
     const skipped = Object.entries(al.issues).map(([why, n]) => why + ', ' + n);

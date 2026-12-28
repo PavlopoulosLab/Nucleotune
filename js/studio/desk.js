@@ -130,6 +130,8 @@ $('flat').onclick = () => {
 // Whether nothing of a strip, by its name on the page, can be heard with these settings.
 function isSilent(at) {
     if (at === 'master') return false;
+    // A recorded track with Solo rests everything else.
+    if (tracksAlone()) return true;
     if (/^\d/.test(at)) return !isHeard(rows[at]);
     const i = onBand(at),
         alone = bandAlone(),

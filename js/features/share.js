@@ -41,8 +41,11 @@ const safeSource = s => s?.t === 'demo' && within(s.i, demos) || s?.t === 'lib' 
 // Tone and effects are left out while they are at rest, which keeps links short.
 const rowMix = r => [r.sound, r.role, r.octave, r.level, r.pan, r.mute, r.solo, ...Object.keys(TONE).some(k => r[k]) ? Object.keys(TONE).map(k => r[k]) : []];
 
-// Typed by hand, these two may hold what the player skips. A link carries only what it plays.
+// Typed by hand, these may hold what the player skips. A link carries only what it plays.
 const TRAVEL = {
+    arpOwn: x => PATTERNS.arpOwn.test(x) ? x : (x.match(/[1-9]|-/g) ?? []).join('').slice(0, 64),
+    songText: x => PATTERNS.songText.test(x) ? x : SS.writeSong(SS.readSong(x).parts),
+    ...Object.fromEntries(['ownChords', ...SS.SONG_PARTS.map((_, i) => 'songChords' + i)].map(id => [id, x => PATTERNS[id].test(x) ? x : x.split(/[\s|,]+/).filter(w => PATTERNS[id].test(w) && SS.readChords(w).chords.length).join(' ')])),
     custom: x => x.replace(/[^x!.]/gi, ''),
     stops: x => PATTERNS.stops.test(x) ? x : x.split(',').map(s => s.trim().split('-').map(Number)).filter(([a]) => a > 0).map(([a, b]) => [Math.ceil(a), Math.floor(b || a)]).filter(([a, b]) => b >= a).map(([a, b]) => b > a ? a + '-' + b : a).join(', ')
 };

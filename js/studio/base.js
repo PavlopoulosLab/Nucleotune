@@ -51,7 +51,7 @@ const ACTIONS = {
         $('aligncard').scrollIntoView({ block: 'nearest' })
     },
     pick: i => pick(i),
-    preset: i => preset(i),
+    preset: i => chooseStyle(i),
     band: i => band(i),
     beat: i => toggleBeat(i),
     hear: x => audition(x),

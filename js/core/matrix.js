@@ -84,7 +84,7 @@
             [mm, mi, , , , dm] = moves(lines[i + 2]);
             there = share * (mm + mi) + (1 - share) * dm
         }
-        return { format: 'HMMER profile', positions, whole: 1, sites: +(/^NSEQ\s+(\d+)/m.exec(lines.join('\n'))?.[1] ?? 0) }
+        return { format: 'HMMER profile', positions, whole: 1, more: lines.slice(1).some(l => /^HMMER3\//.test(l)), sites: +(/^NSEQ\s+(\d+)/m.exec(lines.join('\n'))?.[1] ?? 0) }
     }
     // The letters stand over the columns, and each line is a position. A first column without a letter counts the positions.
     function readTable(lines) {
@@ -104,7 +104,7 @@
     SS.readMatrix = text => {
         const lines = text.split(/\r\n?|\n/).map(l => l.trim()).filter(Boolean);
         if (!lines.length) return null;
-        const made = /^HMMER3\//.test(lines[0]) ? readHmmer(lines) : /^MEME version/i.test(lines[0]) ? readMeme(lines) ?? fail('the MEME file has no motif.') : readTransfac(lines) ?? readJaspar(lines) ?? readTable(lines);
+        const made = /^HMMER3\//.test(lines[0]) ? readHmmer(lines) : lines.some(l => /^MEME version/i.test(l)) ? readMeme(lines) ?? fail('the MEME file has no motif.') : readTransfac(lines) ?? readJaspar(lines) ?? readTable(lines);
         if (!made) return null;
         for (const p of made.positions) for (const v of Object.values(p)) if (v < 0) fail('a number is below 0. A matrix of scores cannot be used, only counts or shares.');
         return made
