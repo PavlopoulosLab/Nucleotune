@@ -6,7 +6,7 @@ import { Page, Option, Storage } from './dom.js';
 const root = new URL('../../', import.meta.url);
 export const read = path => readFileSync(new URL(path, root), 'utf8');
 
-export function openStudio({ file = 'studio.html', confirm = () => true, url = '', sessionStorage = new Storage(), localStorage = new Storage(), navigation = 'navigate' } = {}) {
+export function openStudio({ file = 'studio.html', confirm = () => true, url = '', sessionStorage = new Storage(), localStorage = new Storage(), navigation = 'navigate', has = {} } = {}) {
     const document = new Page(read(file)),
         [, search, hash] = /^(\?[^#]*)?(#.*)?$/.exec(url).map(x => x ?? ''),
         listeners = {},
@@ -21,6 +21,7 @@ export function openStudio({ file = 'studio.html', confirm = () => true, url = '
         confirm,
         NodeFilter: { SHOW_TEXT: 4 },
         CustomEvent: class { constructor(type) { this.type = type } },
+        Event: class { constructor(type, { bubbles = false } = {}) { this.type = type; this.bubbles = bubbles } },
         Image: class {},
         Blob: class { constructor(parts, options) { this.text = parts.join(''); this.type = options?.type } },
         URL: { createObjectURL: blob => (downloads.push(blob), 'blob:test'), revokeObjectURL() {} },
@@ -38,7 +39,9 @@ export function openStudio({ file = 'studio.html', confirm = () => true, url = '
         devicePixelRatio: 1,
         innerWidth: 1200,
         innerHeight: 800,
-        scrollY: 0
+        scrollY: 0,
+        // What a test adds to the page before its scripts run.
+        ...has
     };
     page.window = page;
     vm.createContext(page);

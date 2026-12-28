@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nucleotune API example</title>
+<link rel="stylesheet" href="api.css">
+</head>
+<body>
+<h1>A page that uses Nucleotune</h1>
+<p>The Studio below belongs to another page. This page loads sequences into it, changes its settings and follows it while it plays. The code is in <a href="api.js">api.js</a>, and every call is described in <a href="https://github.com/PavlopoulosLab/Nucleotune/blob/main/API.md">API.md</a>.</p>
+<form id="controls">
+    <label>Sequences <textarea id="sequences" rows="4" spellcheck="false">&gt;human
+MVLSPADKTNVKAAWGKVGAHAGEYGAEALERMFLSFPTTKTYFPHFDLSH
+&gt;mouse
+MVLSGEDKSNIKAAWGKIGGHGAEYGAEALERMFASFPTTKTYFPHFDVSH</textarea></label>
+    <button id="load" type="button" disabled>Load</button>
+    <button id="play" type="button" disabled>Play</button>
+    <label>Tempo <input id="tempo" type="range" min="40" max="320" disabled></label>
+    <label>Mode <select id="mode" disabled></select></label>
+</form>
+<p id="says" role="status">Opening the Studio…</p>
+<p id="now"></p>
+<p id="letters"></p>
+<div id="player"></div>
+<script src="../js/nucleotune-client.js"></script>
+<script src="api.js"></script>
+</body>
+</html>

@@ -21,7 +21,7 @@ Use it at **<https://nucleotune.org>**. There is nothing to install and no accou
 
 ## Run it on your computer
 
-You need a current browser and Python 3, which only serves the files. There is nothing to build or install. Tested in Chromium browsers only so far.
+You need a current browser and Python 3, which only serves the files. There is nothing to build or install. Tested in Google Chrome only so far.
 
 **1. Get the files.** With Git:
 
@@ -192,6 +192,18 @@ Around them:
 - Five color themes: Light by default, Dark, High contrast, and Colorblind safe in light or dark. The sheet music follows the theme
 - Searchable help with worked examples
 
+## Use it from other pages and programs
+
+Nucleotune has an API in JavaScript. A web page can open the Studio in a frame or a tab, load sequences, change every setting, play, and get the notes, the columns, MIDI, WAV, MusicXML or a session back. It is reactive: a page can follow any part of the state, such as the column that plays, and hears of every change, also those the visitor makes.
+
+```js
+const tune = await Nucleotune.open({ in: '#player' });
+await tune.load('>human\nMVLSPADKTNVKAAWGKV\n>mouse\nMVLSGEDKSNIKAAWGKI');
+tune.watch('column', n => console.log('column', n));
+```
+
+[API.md](API.md) describes every call, and [`examples/api.html`](examples/api.html) is a page that uses it. A Studio opened this way starts with a small made-up example and never touches the visitor's own work.
+
 ## Vision and hearing
 
 Nucleotune is suitable for people with low vision or blindness, and for people who are hard of hearing or deaf. The **Explorer** (`explore.html`) is the plain-text way into an alignment: every column in words, one line of sound, and nothing to set up. The Studio is where you decide how an alignment sounds. The two hand the same alignment back and forth, so you can start in either.
@@ -217,6 +229,8 @@ X-Content-Type-Options: nosniff
 Strict-Transport-Security: max-age=31536000
 ```
 
+With `frame-ancestors 'none'`, no page can show the Studio in a frame, so the API works only in a tab of its own. To allow frames, name the pages: `frame-ancestors https://example.org`. Do not send `X-Frame-Options`, or `Cross-Origin-Opener-Policy: same-origin`, for `studio.html`, or other pages cannot reach it.
+
 GitHub Pages does not let you set headers.
 
 ## Input
@@ -225,7 +239,7 @@ Aligned FASTA, Clustal, Stockholm, or one sequence per line. Matrices and profil
 
 ## Privacy
 
-No server code, accounts, cookies, analytics or third-party scripts. Sequences and files stay in the browser unless you send one to BLAST or a motif network to Arena3D. Fetching a record or a structure sends only the identifier or gene symbol to the chosen database, and after a Pfam import the accessions of the chosen members go to UniProt, to look for structures. *Get annotations* sends the UniProt accessions, typed or read from the row names, to UniProt and, for human proteins, to AlphaFold DB. If you choose an example that comes with structures, their PDB codes go to rcsb.org when the Biology tab is open. There are two exceptions. *BLAST at NCBI*, after a confirmation, sends the letters of one chosen sequence, without its name. *Arena3D* receives the names of the rows that hold a motif, the links to their records, the letters of the motifs and their chords, and keeps them for an hour. NORMA is handed the same network inside the browser. Work is held in session storage so that a refresh does not lose it, and goes when the tab closes. Only if the visitor ticks *Keep my work in this browser* does a copy stay in local storage. The theme and a few choices about what the page shows are kept in local storage too.
+No server code, accounts, cookies, analytics or third-party scripts. Sequences and files stay in the browser unless you send one to BLAST or a motif network to Arena3D. Fetching a record or a structure sends only the identifier or gene symbol to the chosen database, and after a Pfam import the accessions of the chosen members go to UniProt, to look for structures. *Get annotations* sends the UniProt accessions, typed or read from the row names, to UniProt and, for human proteins, to AlphaFold DB. If you choose an example that comes with structures, their PDB codes go to rcsb.org when the Biology tab is open. There are two exceptions. *BLAST at NCBI*, after a confirmation, sends the letters of one chosen sequence, without its name. *Arena3D* receives the names of the rows that hold a motif, the links to their records, the letters of the motifs and their chords, and keeps them for an hour. NORMA is handed the same network inside the browser. A page that opens the Studio through the API can read what is open in that Studio, which starts without the visitor's own work, keeps none of it, and names the page at its top. Work is held in session storage so that a refresh does not lose it, and goes when the tab closes. Only if the visitor ticks *Keep my work in this browser* does a copy stay in local storage. The theme and a few choices about what the page shows are kept in local storage too.
 
 ## Development
 
@@ -251,6 +265,8 @@ The release version comes from `package.json`. A test fails while the stamp is o
 | `js/features/` | Views, keyboard, playing along, video, tours, score, MIDI, drag and drop, comparison, note mapping, sharing, sheet music, figures, autosave, undo |
 | `js/data/` | Bundled public records, matrices and profiles, help topics, and instruments, drum kits and rhythms |
 | `css/`, `assets/` | Themes and logo |
+| `js/nucleotune-client.js`, `js/features/api.js` | The API: what other pages load, and what answers in the Studio |
+| `examples/` | A page that uses the API |
 | `js/core/build.js` | Release version, build date and algorithm versions |
 | `tools/stamp.mjs`, `tools/algorithms.mjs` | Set the build date, and store the results that belong to the algorithm versions |
 | `tools/make_logo.py` | Traces `tools/logo-source.webp` into the logo SVG files (needs Pillow) |
@@ -289,7 +305,7 @@ Sound forecast: harmony uses the interval class index of [Huron (1994)](https://
 
 If you use Nucleotune in your work, please cite it, with the version that Help shows:
 
-> Pavlopoulos GA. Nucleotune: a web application for the sonification of biological sequences, alignments and structural data. Version 1.0.0. 2026. <https://github.com/PavlopoulosLab/Nucleotune>
+> Pavlopoulos GA. Nucleotune: quantitative and reproducible sonification of biological sequences, alignments and structures. Version 1.1.0. 2026. <https://github.com/PavlopoulosLab/Nucleotune>
 
 If you use the five property mappings, please cite Martin, Meagher and Barker (2021) as well, listed under License.
 

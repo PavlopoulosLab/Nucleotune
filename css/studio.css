@@ -1198,3 +1198,7 @@ body[data-view=stats] #groupTabs button { flex-basis: 40%; }
 /* On a phone the views have a row of their own, and names of two words take two lines, so that nothing touches. */
 @media (max-width: 560px) { #screenTop > .push { flex-wrap: wrap; } #screenTop > .push > #stageButtons { flex: 1 0 100%; } }
 @media (max-width: 860px) { #screenTop #stageButtons button { flex: 1 1 auto; min-width: min-content; padding-inline: 4px; white-space: normal; line-height: 1.1; } }
+
+/* A page that opened this Studio through the API is named above everything else. */
+#linked { flex: none; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 4px 12px; padding: 5px 16px; font-size: 14px; background: var(--surface); border-bottom: 1px solid var(--line); }
+#linked[hidden] { display: none; }

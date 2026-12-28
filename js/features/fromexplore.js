@@ -4,7 +4,7 @@ const SENT_BY_EXPLORER = 'ss-from-explore',
     FOUND = 29;
 function sentFromExplorer() {
     try {
-        const sent = JSON.parse(sessionStorage.getItem(SENT_BY_EXPLORER));
+        const sent = JSON.parse(stored('sessionStorage', SENT_BY_EXPLORER));
         return sent && typeof sent.text === 'string' ? sent : null
     } catch {
         return null

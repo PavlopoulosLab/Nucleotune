@@ -4,8 +4,13 @@
 const WORK = 'ss-work',
     KEEP = 'ss-keep-work';
 
+// Opened by another page through the API. That page can read what is open here, so this Studio starts empty: it neither
+// finds nor replaces what the visitor's own Studio has kept.
+const CONNECTED = new URLSearchParams(location.search).get('api') === '1';
+
 // Browsers may block storage outright, so every use goes through here.
 function storage(kind, action) {
+    if (CONNECTED) return Error('A connected Studio keeps nothing.');
     try {
         return action(window[kind])
     } catch (e) {
@@ -105,7 +110,7 @@ function saveWork() {
     } else for (const key of [WORK, 'ss-kit']) storage('localStorage', s => s.removeItem(key));
     if (!lastKept.projects.has(projectText(own.project))) lastKept.projects = new Set([projectText(own.project)]);
     if (!keepLater) lastKept.log.clear();
-    $('autosaveNote').textContent = unkept ? 'There is no room to keep your new study results. Save them with Results CSV before you leave.' : problem ? (problem.name === 'QuotaExceededError' ? 'This work is too large to keep automatically.' : 'This browser does not allow work to be kept.') + ' Use Save session before you leave.' : keepLater ? 'A copy of your sequences and settings stays on this computer until you untick this.' : 'Your work survives a refresh and is forgotten when you close the tab.'
+    $('autosaveNote').textContent = CONNECTED ? 'A Studio opened by another page keeps none of your work. Use Save session before you leave.' : unkept ? 'There is no room to keep your new study results. Save them with Results CSV before you leave.' : problem ? (problem.name === 'QuotaExceededError' ? 'This work is too large to keep automatically.' : 'This browser does not allow work to be kept.') + ' Use Save session before you leave.' : keepLater ? 'A copy of your sequences and settings stays on this computer until you untick this.' : 'Your work survives a refresh and is forgotten when you close the tab.'
 }
 
 $('keepWork').onchange = () => {

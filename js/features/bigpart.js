@@ -20,20 +20,15 @@ tabButtons.forEach((b, i) => {
 
 // Where the window stands: as it was left, but never off the screen or over the play bar.
 function bigPartPlace(wide, high) {
-    let kept = null;
-    try {
-        kept = JSON.parse(localStorage.getItem(BIG_PART))
-    } catch {}
-    const own = kept && ['x', 'y', 'w', 'h'].every(k => Number.isFinite(kept[k])),
+    const kept = parsed(stored('localStorage', BIG_PART)),
+        own = kept && ['x', 'y', 'w', 'h'].every(k => Number.isFinite(kept[k])),
         w = Math.min(wide, own ? clamp(kept.w, 320, 4000) : Math.min(1120, Math.round(wide * .86))),
         h = Math.min(high, own ? clamp(kept.h, 220, 4000) : Math.round(high * .86));
     return { x: clamp(own ? kept.x : Math.round((wide - w) / 2), 0, wide - w), y: clamp(own ? kept.y : Math.round((high - h) / 2), 0, high - h), w, h }
 }
 const bigPartRoom = () => [globalThis.innerWidth || 1200, (globalThis.innerHeight || 800) - ($('bar').getBoundingClientRect?.().height || 0)];
 function keepBigPart(place) {
-    try {
-        localStorage.setItem(BIG_PART, JSON.stringify(place))
-    } catch {}
+    storage('localStorage', s => s.setItem(BIG_PART, JSON.stringify(place)));
     placeBigPart()
 }
 function placeBigPart() {

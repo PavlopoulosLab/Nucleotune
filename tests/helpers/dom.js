@@ -137,7 +137,12 @@ class Node {
     querySelector(selector) { return this.querySelectorAll(selector)[0] ?? null }
     addEventListener(type, f) { (this.listeners[type] ??= []).push(f) }
     dispatchEvent(event) {
+        if (event.bubbles) {
+            event.target ??= this;
+            this['on' + event.type]?.(event)
+        }
         (this.listeners[event.type] ?? []).forEach(f => f(event));
+        if (event.bubbles) this.parentElement?.dispatchEvent(event);
         return true
     }
     // The page's own listeners hear a click after the button does.
