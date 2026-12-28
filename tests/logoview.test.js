@@ -56,7 +56,7 @@ test('the used parameters, the note map and the explanation know the mode', () =
 
 test('Biology has a Logo view that draws every column and says what is in one', () => {
     const { $, run } = open("setView('science')");
-    assert.deepEqual(run('VIEW_STAGES.science'), ['rows', 'structure', 'logo', 'maps']);
+    assert.deepEqual(run('VIEW_STAGES.science'), ['rows', 'structure', 'logo', 'maps', 'network']);
     $('showLogo').click();
     assert.deepEqual([run('document.body.dataset.show'), $('logoStage').hidden, $('aligncard').hidden], ['logo', false, false]);
     assert.match(run('logoWords(0)'), /^Column 1: G 80.0%, A 20.0%\. .* of 4\.32 bits\./);

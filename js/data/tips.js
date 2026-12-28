@@ -124,6 +124,7 @@ SS.TIPS = {
     played: 'Every note you play, newest at the right. Notes pressed together show as one chord.',
     playedClear: 'Empties the line of notes played.',
     showRoll: 'Every note on a grid of pitch and column. Drag a note to change it; its buttons are in the Note editor.',
+    showNetwork: 'The sequences, their motifs and the chords the motifs play, as a network to explore, hear and save.',
     showResults: 'What your tests found in this session: read, hear, choose and save them together.',
     resultAll: 'Selects every result, so that you can save or remove them together.',
     resultCsv: 'Saves the selected results, or all of them, as a table for a spreadsheet.',

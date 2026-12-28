@@ -65,8 +65,8 @@ The bundled examples work without an internet connection. Fetching records, stru
 The Studio has four workspaces at the top. One set of sequences goes through all of them, and changing the workspace keeps your selection and the place where the music is:
 
 - **Data** (import and organize): examples, your files, public databases, rows and range
-- **Music** (compose and perform): style, notes, harmony, rhythm, the mixer and effects. It shows the **Score**, the **Sheet music**, the **Piano roll**, the **Piano** and the **Waves**
-- **Biology** (explore and interpret): variants, conservation, annotations, logos, structures and property mappings. It shows the **Alignment**, the **Structure**, the **Logo** and the **Maps**
+- **Music** (compose and perform): style, notes, harmony, rhythm, the mixer and effects. It shows the **Score**, the **Sheet music**, the **Piano roll**, the **Piano**, the **Waves** and the **Network**
+- **Biology** (explore and interpret): variants, conservation, annotations, logos, structures and property mappings. It shows the **Alignment**, the **Structure**, the **Logo**, the **Maps** and the **Network**
 - **Analysis** (measure and compare): tests, signal processing, comparisons and experiments. It shows the **Plots** and the **Results**, a list of what the tests found that you can hear again, tick and save
 
 Around them:

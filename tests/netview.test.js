@@ -197,3 +197,86 @@ test('the saved picture keeps moved nodes inside and pales what is not lit', () 
     assert.ok(Math.min(...xs) >= 0 && Math.max(...xs) <= fig.width);
     assert.notEqual(new Set(fig.items.filter(i => i.points).map(i => i.stroke)).size, new Set(SS.netFigure(g).items.filter(i => i.points).map(i => i.stroke)).size)
 });
+
+/* The Network among the main views */
+const inHome = (run, id) => run("(() => { for (let e = $('netView'); e; e = e.parentElement) if (['netStage', 'netBox'].includes(e.id)) return e.id })()") === id,
+    stage = (url = '?view=music') => {
+        const studio = openStudio({ url });
+        studio.run(DNA);
+        studio.$('netBox').showModal = function () { this.open = true };
+        studio.$('netBox').close = function () { this.open = false; this.onclose?.() };
+        return studio
+    };
+
+test('Network is a view of Music and of Biology that finds the motifs by itself', () => {
+    for (const name of ['music', 'science']) {
+        const studio = stage('?view=' + name), { run, $ } = studio;
+        assert.ok(run(`VIEW_STAGES.${name}.includes('network')`), name);
+        assert.equal($('netStage').hidden, true);
+        $('showNetwork').click();
+        assert.deepEqual([run('document.body.dataset.show'), $('netStage').hidden, $('showNetwork').getAttribute('aria-pressed')], ['network', false, 'true'], name);
+        assert.ok(inHome(run, 'netStage'));
+        assert.ok(node(studio, 'm0'), 'no press on Find motifs is needed');
+        assert.equal($('netBody').hidden, false);
+        assert.equal($('netNone').hidden, true)
+    }
+    const { run } = openStudio();
+    assert.ok(!run("VIEW_STAGES.data.includes('network') || VIEW_STAGES.stats.includes('network')"))
+});
+
+test('the large window borrows the network and gives it back to the view', () => {
+    const studio = stage(), { run, $ } = studio;
+    $('showNetwork').click();
+    run("netPick('m0'); 1");
+    $('exportNet').click();
+    assert.ok(inHome(run, 'netBox'));
+    assert.ok(node(studio, 'm0'));
+    $('netClose').click();
+    assert.ok(inHome(run, 'netStage'));
+    assert.equal($('netBody').hidden, false);
+    $('showMoving').click();
+    assert.equal($('netStage').hidden, true);
+    $('exportNet').click();
+    assert.ok(inHome(run, 'netBox'), 'also where another view is in front')
+});
+
+test('the view follows the key and the sequences, and keeps what was moved while nothing changes', () => {
+    const studio = stage(), { run, $ } = studio,
+        waiting = [];
+    studio.give('setTimeout', f => waiting.push(f));
+    const rest = () => { while (waiting.length) waiting.shift()() };
+    $('showNetwork').click();
+    run("netNode('m0').x += 77; netPick('m0'); 1");
+    const x = run("netNode('m0').x");
+    run('refresh(); 1');
+    assert.equal(run("netNode('m0').x"), x);
+    assert.equal(run('netChosen'), 'm0');
+    const chords = run("netShown.nodes.filter(n => n.type === 'chord').map(n => n.text).join()");
+    run("$('key').value = $('key').value === 'D' ? 'E' : 'D'; refresh(); 1");
+    assert.notEqual(run("netShown.nodes.filter(n => n.type === 'chord').map(n => n.text).join()"), chords);
+    // Other sequences, without a motif: the view says so in place of an old picture.
+    run("load('>a\\nACGT\\n>b\\nTGCA', 'Short'); 1");
+    rest();
+    assert.deepEqual([$('netBody').hidden, $('netNone').hidden], [true, false]);
+    assert.match($('netNone').textContent, /No motif stands out/);
+    run(DNA);
+    rest();
+    assert.equal($('netBody').hidden, false);
+    assert.ok(node(studio, 'm0'))
+});
+
+test('the view does not change what is heard', () => {
+    const { run, $ } = stage(),
+        before = run('events()');
+    $('showNetwork').click();
+    assert.deepEqual(run('events()'), before)
+});
+
+test('Biology opens again on the Network it was left on', () => {
+    const before = stage('?lib=0&view=science');
+    before.$('showNetwork').click();
+    const { run, $ } = openStudio({ url: '?lib=0&view=science', localStorage: before.localStorage });
+    assert.equal(run('document.body.dataset.show'), 'network');
+    assert.ok(inHome(run, 'netStage'));
+    assert.notEqual($('netBody').hidden, $('netNone').hidden)
+});

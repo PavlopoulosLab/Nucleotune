@@ -2,8 +2,8 @@
 // A handle under the main box of each view in the middle: drag it, or use the arrow keys on it, to make the box
 // taller or shorter. What lies below moves down and the middle scrolls. Double-click fits the box again.
 // Each view keeps its own height in this browser.
-const GRIPS = { score: 'notes', sheet: 'sheetScroll', waves: 'waves', piano: 'pianoStage', rows: 'aligncard', structure: 'structure', logo: 'logoStage', maps: 'maps', plots: 'plots', roll: 'rollStage', results: 'resultStage' },
-    GRIP_NAMES = { score: 'score', sheet: 'sheet music', waves: 'waves', piano: 'piano', rows: 'alignment', structure: 'structure', logo: 'logo', maps: 'maps', plots: 'plots', roll: 'piano roll', results: 'results' },
+const GRIPS = { score: 'notes', sheet: 'sheetScroll', waves: 'waves', piano: 'pianoStage', rows: 'aligncard', structure: 'structure', logo: 'logoStage', maps: 'maps', plots: 'plots', roll: 'rollStage', network: 'netStage', results: 'resultStage' },
+    GRIP_NAMES = { score: 'score', sheet: 'sheet music', waves: 'waves', piano: 'piano', rows: 'alignment', structure: 'structure', logo: 'logo', maps: 'maps', plots: 'plots', roll: 'piano roll', network: 'network', results: 'results' },
     gripKey = show => 'ss-height-' + show,
     // Pictures drawn to the size of their box follow it.
     regrip = () => {

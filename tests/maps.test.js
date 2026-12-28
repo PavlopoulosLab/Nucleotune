@@ -69,7 +69,7 @@ test('Maps is for the scientist, and is remembered there', () => {
     assert.equal($('maps').hidden, true);
     run("(setView('science'), 1)");
     assert.equal($('maps').hidden, false);
-    assert.deepEqual(run('VIEW_STAGES.science'), ['rows', 'structure', 'logo', 'maps'])
+    assert.deepEqual(run('VIEW_STAGES.science'), ['rows', 'structure', 'logo', 'maps', 'network'])
 });
 
 test('each map says what it shows, and those that need structures say so', () => {

@@ -1,18 +1,22 @@
 'use strict';
 // The motif network in the app: a picture to point at, drag, zoom, listen to and save. Nothing leaves the browser.
-document.body.insertAdjacentHTML('beforeend', '<dialog id="netBox" aria-labelledby="netTitle"><h2 id="netTitle">Motif network</h2>' +
+// It is a view of Music and of Biology, and a large window that opens from Chords from motifs and from Export.
+document.body.insertAdjacentHTML('beforeend', '<dialog id="netBox" aria-labelledby="netTitle"><h2 id="netTitle">Motif network</h2><div id="netBody">' +
     '<div class="row compact netTools"><label>Layout <select id="netLayout">' + opts(['Columns', 'Free']) + '</select></label>' +
     '<label class="check"><input type="checkbox" id="netUnlikely"> Only motifs unlikely by chance</label>' +
     '<span class="netZoom" role="group" aria-label="Zoom"><button id="netOut" aria-label="Zoom out">−</button><button id="netIn" aria-label="Zoom in">+</button><button id="netFit">Show all</button></span></div>' +
     '<svg id="netView" role="group" aria-label="Network of sequences, molecular motifs, musical motifs and chords"></svg>' +
     '<p class="hint">A filled motif is unlikely by chance (corrected p below 0.05). Thicker links stand for more places. Point at anything to follow its links, click to keep them, drag to move it, and scroll or pinch to zoom.</p>' +
     '<div id="netAbout" role="status"></div>' +
-    '<div class="row compact"><button id="netHear" disabled>▶︎ Hear it</button><button id="netStop">■ Stop</button></div>' +
+    '<div class="row compact netHearing"><button id="netHear" disabled>▶︎ Hear it</button><button id="netStop">■ Stop</button></div>' +
     '<div class="row compact netSaving"><label>Save as <select id="netFormat"><optgroup label="Picture">' + opts(['SVG', 'PDF', 'PNG', 'JPG', 'TIFF']) + '</optgroup><optgroup label="Network">' + opts(['GraphML', 'Links (CSV)', 'Nodes (CSV)', 'JSON for Arena3D', 'JSON for NORMA']) + '</optgroup></select></label>' +
     '<label>Resolution <select id="netDpi"><option value="300">300 dpi</option><option value="600">600 dpi</option></select></label>' +
-    '<button id="netSave" class="primary">Save</button><button id="netClose">Close</button></div><p id="netSaid" class="hint" role="status"></p></dialog>');
+    '<button id="netSave" class="primary">Save</button><button id="netClose">Close</button></div><p id="netSaid" class="hint" role="status"></p></div></dialog>');
+$('netStage').innerHTML = '<p id="netNone" role="status" hidden></p>';
 
-let netMotifs = [], // the motifs with their chords, as they were when the network was opened
+let netMotifs = [], // the motifs with their chords, as they were when the network was drawn
+    netMade = '', // the sequences, motifs and chords it was drawn from
+    netFitted = null, // how the picture was fitted, until it is zoomed or moved
     netShown = null, // the graph on the screen
     netFrame = { x: 0, y: 0, w: 1, h: 1 }, // the part of it that is seen
     netChosen = null, // the node whose links are kept lit
@@ -29,9 +33,13 @@ const netNode = id => netShown.nodes.find(n => n.id === id),
         return [netFrame.x + (e.clientX - box.left) * k, netFrame.y + (e.clientY - box.top) * k]
     };
 
-function openNet() {
+const netInView = () => document.body.dataset.show === 'network',
+    netFrom = () => JSON.stringify([rows.map(r => r.name), netMotifs.map(m => [m.text, m.kind, m.p, m.chords, m.places.map(p => p.row).join()])]);
+
+// The motifs of the present range with their chords. Says whether there are any.
+function takeMotifs() {
+    if (!cols.length) return false;
     if (motifsStale()) findMotifChords(motifRange());
-    if (!motifFound.length) return void (motifNetSay.textContent = 'No motif stands out in this range, so there is no network to show.');
     const avoid = motifAvoid(),
         homes = SS.motifHomes(motifFound.map(m => m.text), avoid);
     netMotifs = motifFound.map((m, k) => {
@@ -39,13 +47,67 @@ function openNet() {
             degrees = SS.motifCadence(homes[k], to - from + 1, avoid);
         return { ...m, degrees, chords: degrees.map(motifChordName) }
     });
+    return netMotifs.length > 0
+}
+
+// A network of the motifs just taken, with nothing chosen.
+function newNet() {
+    netMade = netFrom();
     netChosen = null;
-    $('netUnlikely').checked = false;
     $('netUnlikely').disabled = !netMotifs.some(m => (m.q ?? m.p) < .05);
+    if ($('netUnlikely').disabled) $('netUnlikely').checked = false;
     $('netSaid').textContent = '';
-    $('netBox').showModal();
     layNet()
 }
+
+// The network is in the large window while that is open, and in the view otherwise.
+function placeNetBody() {
+    const home = netInView() && !$('netBox').open ? $('netStage') : $('netBox');
+    if ($('netBody').parentElement !== home) home.append($('netBody'));
+    if (home === $('netBox')) $('netBody').hidden = false
+}
+
+function openNet() {
+    if (!takeMotifs()) return void (motifNetSay.textContent = 'No motif stands out in this range, so there is no network to show.');
+    $('netUnlikely').checked = false;
+    $('netBox').showModal();
+    placeNetBody();
+    newNet()
+}
+$('netBox').onclose = () => {
+    placeNetBody();
+    showNetView()
+};
+
+// Draws the view when it is in front. While nothing changed, everything stays where it was moved.
+function showNetView() {
+    if (!netInView() || $('netBox').open) return;
+    const any = takeMotifs();
+    $('netBody').hidden = !any;
+    $('netNone').hidden = any;
+    if (!any) {
+        netMade = '';
+        $('netNone').textContent = cols.length ? 'No motif stands out in this range, so there is no network to show. Try a wider range or other sequences.' : 'Open sequences in the Data tab to see their network.';
+        return
+    }
+    netMade === netFrom() ? fitAgain() : newNet()
+}
+const stageBeforeNet = showStage;
+showStage = function(what) {
+    stageBeforeNet(what);
+    placeNetBody();
+    showNetView()
+};
+// Motifs are looked for again only once the range has come to rest.
+const refreshBeforeNet = refresh;
+let netWait = 0;
+refresh = function() {
+    refreshBeforeNet();
+    clearTimeout(netWait);
+    if (!netInView()) return;
+    if (motifsStale()) netWait = setTimeout(showNetView, 200);
+    else showNetView()
+};
 
 // A new graph, laid out again. What was chosen stays chosen if it is still there.
 function layNet() {
@@ -159,6 +221,14 @@ function fitNet(first) {
         all = Math.max(netShown.width / w, netShown.height / h),
         k = first === true && !netShown.free ? Math.min(all, 1.2) : all;
     netFrame = { x: Math.min(0, (netShown.width - w * k) / 2), y: Math.min(0, (netShown.height - h * k) / 2), w: w * k, h: h * k };
+    netFitted = first === true ? 'first' : 'all';
+    frameNet()
+}
+// Another size of the box: a picture that was fitted is fitted again, and one that was zoomed keeps its zoom.
+function fitAgain() {
+    if (netFitted) return fitNet(netFitted === 'first');
+    const [w, h] = netSpace();
+    netFrame.h = netFrame.w * h / w;
     frameNet()
 }
 const frameNet = () => $('netView').setAttribute('viewBox', [netFrame.x, netFrame.y, netFrame.w, netFrame.h].map(v => v.toFixed(1)).join(' '));
@@ -168,6 +238,7 @@ function zoomNet(by, [x, y] = [netFrame.x + netFrame.w / 2, netFrame.y + netFram
     const [w] = netSpace(),
         k = clamp(netFrame.w * by, w / 6, Math.max(netShown.width, netShown.height * w / netSpace()[1]) * 2) / netFrame.w;
     netFrame = { x: x - (x - netFrame.x) * k, y: y - (y - netFrame.y) * k, w: netFrame.w * k, h: netFrame.h * k };
+    netFitted = null;
     frameNet()
 }
 
@@ -205,6 +276,7 @@ window.addEventListener('pointermove', e => {
         netPull.node.y = y + dy;
         placeNet()
     } else {
+        netFitted = null;
         netFrame.x = x - dx;
         netFrame.y = y - dy;
         frameNet()
@@ -250,10 +322,7 @@ $('netOut').onclick = () => zoomNet(1.3);
 $('netFit').onclick = () => fitNet();
 $('netLayout').onchange = $('netUnlikely').onchange = () => layNet();
 window.addEventListener('resize', () => {
-    if (!$('netBox').open || !netShown) return;
-    const [w, h] = netSpace();
-    netFrame.h = netFrame.w * h / w;
-    frameNet()
+    if (netShown && ($('netBox').open || netInView() && !$('netBody').hidden)) fitAgain()
 });
 
 // What is saved is what is seen: this layout with the nodes where they were moved, these motifs and the links that are lit.

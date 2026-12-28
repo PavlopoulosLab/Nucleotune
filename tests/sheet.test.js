@@ -289,7 +289,7 @@ test('a drum stroke is written once, with rests after it, however long its colum
 
 test('every view in the middle has a handle under it, and the height it sets stays for that view alone', () => {
     const page = openStudio({ url: '?lib=0' }), { run, $ } = page;
-    assert.deepEqual(run("Object.keys(GRIPS).filter(v => $('grip-' + v)?.getAttribute('role') === 'separator')"), ['score', 'sheet', 'waves', 'piano', 'rows', 'structure', 'logo', 'maps', 'plots', 'roll', 'results']);
+    assert.deepEqual(run("Object.keys(GRIPS).filter(v => $('grip-' + v)?.getAttribute('role') === 'separator')"), ['score', 'sheet', 'waves', 'piano', 'rows', 'structure', 'logo', 'maps', 'plots', 'roll', 'network', 'results']);
     run("gripHeight('maps', 600); gripHeight('rows', 300); 1");
     const again = openStudio({ url: '?lib=0', localStorage: page.localStorage });
     assert.deepEqual(again.run("['maps', 'rows', 'plots'].map(v => $(GRIPS[v]).style.getPropertyValue('--sized-h'))"), ['600px', '300px', '']);

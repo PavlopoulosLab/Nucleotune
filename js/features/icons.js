@@ -49,6 +49,7 @@ const STAGE_ICONS = {
     showMaps: SECTION_ICONS[22],
     showPlots: SECTION_ICONS[31],
     showRoll: 'M2 3v14h16M4 6h5v2H4zM8 10h6v2H8zM13 5h4v2h-4z',
+    showNetwork: 'M6 5a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM6 15a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM18 10a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM5.9 5.7l7.3 3.3M5.9 14.3l7.3-3.3',
     showResults: 'M4 2h12v16H4zM7 6h6M7 10h6M7 14h3M12.5 14l1 1 2-2.5'
 };
 for (const [id, d] of Object.entries(STAGE_ICONS)) if ($(id)) withIcon($(id), d);

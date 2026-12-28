@@ -1,9 +1,9 @@
 'use strict';
 // What the middle of the Studio shows, how wide the panel is, and the drawer with the piano. All of it is remembered in this browser.
 const FRAME = 'ss-frame',
-    STAGES = { showMoving: 'score', showSheet: 'sheet', showRows: 'rows', showStructure: 'structure', showLogo: 'logo', showMaps: 'maps', showWaves: 'waves', showRoll: 'roll', showPianoView: 'piano', showPlots: 'plots', showResults: 'results' },
+    STAGES = { showMoving: 'score', showSheet: 'sheet', showRows: 'rows', showStructure: 'structure', showLogo: 'logo', showMaps: 'maps', showWaves: 'waves', showRoll: 'roll', showPianoView: 'piano', showNetwork: 'network', showPlots: 'plots', showResults: 'results' },
     // What each tab can show in the middle. The first is where it starts. The musician has the letters under every picture.
-    VIEW_STAGES = { data: ['rows'], music: ['score', 'sheet', 'roll', 'piano', 'waves'], science: ['rows', 'structure', 'logo', 'maps'], stats: ['plots', 'results'] },
+    VIEW_STAGES = { data: ['rows'], music: ['score', 'sheet', 'roll', 'piano', 'waves', 'network'], science: ['rows', 'structure', 'logo', 'maps', 'network'], stats: ['plots', 'results'] },
     kept = { data: 'rows', music: 'score', science: 'rows', stats: 'plots', piano: false, width: 0 };
 try {
     const before = JSON.parse(stored('localStorage', FRAME));
@@ -34,6 +34,7 @@ function showStage(what) {
     $('maps').hidden = what !== 'maps';
     $('plots').hidden = what !== 'plots';
     $('rollStage').hidden = what !== 'roll';
+    $('netStage').hidden = what !== 'network';
     $('resultStage').hidden = what !== 'results';
     $('score').hidden = what !== 'score';
     $('sheetView').hidden = what !== 'sheet';
