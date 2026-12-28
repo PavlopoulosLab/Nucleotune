@@ -53,7 +53,7 @@ test('the trade-off is drawn after a search, and any point of the line can be us
     assert.match($('schemes').innerHTML, /data-do="trade 0"/);
     run('ACTIONS.tradeCsv(); 1');
     const text = page.downloads.at(-1).text;
-    assert.match(text, /^"?forecast"?,"?similarity_BLOSUM62"?,"?palette"?,"?note_A"?,/);
+    assert.match(text, /^"?smoothness"?,"?similarity_BLOSUM62"?,"?palette"?,"?note_A"?,/);
     assert.equal(text.trim().split('\n').length, front.length + 1);
     // Other sequences have another trade-off.
     run("pick(1); 1");

@@ -124,9 +124,9 @@ test('the numbers of a logo count T and U as the same base', () => {
 
 test('a turned axis title stays turned when a plot is enlarged', () => {
     const e = (tag, attrs, kids = [], text = '') => ({ tagName: tag, children: kids, textContent: text, getAttribute: k => attrs[k] ?? null }),
-        svg = e('svg', {}, [e('text', { transform: 'translate(12 80) rotate(-90)' }, [], 'Sound forecast'), e('text', { x: 3, y: 4 }, [], 'flat')]),
+        svg = e('svg', {}, [e('text', { transform: 'translate(12 80) rotate(-90)' }, [], 'Smoothness score'), e('text', { x: 3, y: 4 }, [], 'flat')]),
         items = SS.svgItems(svg, () => ({ fill: 'rgb(0, 0, 0)', stroke: 'none', fontSize: '12px' }), '#ffffff');
-    assert.deepEqual(items.map(i => [i.text, i.x, i.y, !!i.turn]), [['Sound forecast', 12, 80, true], ['flat', 3, 4, false]])
+    assert.deepEqual(items.map(i => [i.text, i.x, i.y, !!i.turn]), [['Smoothness score', 12, 80, true], ['flat', 3, 4, false]])
 });
 
 const MEME = 'ALPHABET= ACGT\nletter-probability matrix: alength= 4 w= 2 nsites= 5\n1 0 0 0\n0 1 0 0\n';

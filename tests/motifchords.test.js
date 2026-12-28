@@ -1,6 +1,8 @@
 // Chords from motifs: every motif gets a short progression of its own, the same wherever it occurs.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import '../js/core/alignment.js';
+import '../js/core/motifs.js';
 import '../js/core/motifchords.js';
 import { openStudio } from './helpers/studio.js';
 
@@ -69,7 +71,7 @@ test('a repeat is one motif, not one for every letter it can be shifted by', () 
 test('the motifs make a network of three layers: rows hold motifs, motifs play chords', async () => {
     await import('../js/core/motifnet.js');
     const net = SS.motifNetwork([{ name: 'HBB_HUMAN P68871', url: 'u' }, { name: 'Mouse' }, { name: 'C' }, { name: 'Empty' }], [
-        { text: 'GGATCC', kind: 'Comes back', p: 1e-4, places: [{ row: 0, columns: [1, 2] }, { row: 0, columns: [9, 10] }, { row: 1, columns: [1, 2] }], chords: ['C', 'F', 'G', 'C'] },
+        { text: 'GGATCC', kind: 'Comes back', count: 3, expected: 1e-4, order: 1e-4, places: [{ row: 0, columns: [1, 2] }, { row: 0, columns: [9, 10] }, { row: 1, columns: [1, 2] }], chords: ['C', 'F', 'G', 'C'] },
         { text: 'C', kind: 'Known motif', places: [{ row: 2, columns: [4] }], chords: ['Am'] }
     ]);
     const layer = Object.fromEntries(net.nodes.map(n => [n.name, n.layer]));

@@ -31,7 +31,7 @@
         motifs.forEach((m, k) => {
             const short = m.text.length > 16 ? m.text.slice(0, 15) + '…' : m.text,
                 me = add('Motifs', 'Motif ' + (k + 1) + ' · ' + short, {
-                    description: m.kind + ', ' + m.places.length + (m.places.length === 1 ? ' place, ' : ' places, ') + m.text + (m.p != null ? ', chance ' + m.p.toExponential(1) : '') + '. Plays ' + m.chords.join(' → '),
+                    description: m.kind + ', ' + m.places.length + (m.places.length === 1 ? ' place, ' : ' places, ') + m.text + (m.expected != null ? ', ' + SS.fewDigits(m.expected) + ' expected from the letters alone' : '') + '. Plays ' + m.chords.join(' → '),
                     annotations: [m.kind]
                 });
             for (const p of m.places) link(rowName.get(p.row), me, 'holds');

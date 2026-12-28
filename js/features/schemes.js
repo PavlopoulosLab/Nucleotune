@@ -232,7 +232,7 @@ ACTIONS.trade = i => {
 ACTIONS.tradeCsv = () => {
     if (!tradeoff) return;
     const letters = Object.keys(tradeoff.front[0].map).sort();
-    csv('trade-off', ['forecast', 'similarity_' + tradeoff.fitBy, 'palette', ...letters.map(x => 'note_' + x)], tradeoff.front.map(s => [s.score.toFixed(3), s.fit.toFixed(4), s.scale, ...letters.map(x => s.map[x])]))
+    csv('trade-off', ['smoothness', 'similarity_' + tradeoff.fitBy, 'palette', ...letters.map(x => 'note_' + x)], tradeoff.front.map(s => [s.score.toFixed(3), s.fit.toFixed(4), s.scale, ...letters.map(x => s.map[x])]))
 };
 
 // The line of the best compromises over all mappings that were tried.
@@ -253,18 +253,18 @@ function tradeoffHtml() {
         y = v => (H - foot - (v - y0) / (y1 - y0) * (H - foot - 12)).toFixed(1),
         ticks = (lo, hi, step) => Array.from({ length: Math.floor(hi / step + 1e-9) - Math.ceil(lo / step - 1e-9) + 1 }, (_, i) => (Math.ceil(lo / step - 1e-9) + i) * step),
         listed = front.length <= TRADE_LISTED ? front.map((_, i) => i) : Array.from({ length: TRADE_LISTED }, (_, k) => Math.round(k * (front.length - 1) / (TRADE_LISTED - 1)));
-    return '<h4>Smoothness against similarity</h4><svg class="tradePlot" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Forecast against similarity for ' + trials.toLocaleString('en') + ' mappings. The best compromises run from forecast ' + Math.round(front[0].score) + ' with similarity ' + front[0].fit.toFixed(2) + ' to forecast ' + Math.round(front.at(-1).score) + ' with similarity ' + front.at(-1).fit.toFixed(2) + '.">' +
+    return '<h4>Smoothness against similarity</h4><svg class="tradePlot" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Smoothness against similarity for ' + trials.toLocaleString('en') + ' mappings. The best compromises run from smoothness ' + Math.round(front[0].score) + ' with similarity ' + front[0].fit.toFixed(2) + ' to smoothness ' + Math.round(front.at(-1).score) + ' with similarity ' + front.at(-1).fit.toFixed(2) + '.">' +
         ticks(x0, x1, .2).map(v => '<text class="axis" text-anchor="middle" x="' + x(v) + '" y="' + (H - 24) + '">' + (Math.abs(v) < 1e-9 ? 0 : v).toFixed(1).replace('-', '−') + '</text>').join('') +
         ticks(y0, y1, y1 - y0 > 40 ? 20 : y1 - y0 > 16 ? 10 : 5).map(v => '<text class="axis" text-anchor="end" x="' + (left - 8) + '" y="' + (+y(v) + 4) + '">' + v + '</text>').join('') +
         '<text class="axis" text-anchor="middle" x="' + (left + W) / 2 + '" y="' + (H - 6) + '">Similar letters close in pitch (' + esc(tradeoff.fitBy) + ')</text>' +
-        '<text class="axis" text-anchor="middle" transform="translate(13 ' + (H - foot) / 2 + ') rotate(-90)">Sound forecast</text>' +
+        '<text class="axis" text-anchor="middle" transform="translate(13 ' + (H - foot) / 2 + ') rotate(-90)">Smoothness score</text>' +
         '<g class="tried">' + some.map(([s, f]) => '<circle cx="' + x(f) + '" cy="' + y(s) + '" r="1.2"></circle>').join('') + '</g>' +
         // Between two points of the line no mapping is known, so it goes in steps.
         '<path class="front" d="M' + front.map((p, i) => (i ? 'V' + y(p.score) + 'H' : x(p.fit) + ' ' + y(p.score) + 'H') + x(p.fit)).join('') + '"></path>' +
-        front.map((p, i) => '<circle class="best" ' + act('trade', i) + ' cx="' + x(p.fit) + '" cy="' + y(p.score) + '" r="4"><title>Forecast ' + Math.round(p.score) + ', similarity ' + p.fit.toFixed(2) + ', ' + esc(p.scale) + '</title></circle>').join('') +
+        front.map((p, i) => '<circle class="best" ' + act('trade', i) + ' cx="' + x(p.fit) + '" cy="' + y(p.score) + '" r="4"><title>Smoothness ' + Math.round(p.score) + ', similarity ' + p.fit.toFixed(2) + ', ' + esc(p.scale) + '</title></circle>').join('') +
         (marks.length > front.length ? '<circle class="was" cx="' + x(was.fit) + '" cy="' + y(exactScore(was.f)) + '" r="5"><title>Your notes before</title></circle>' : '') + '</svg>' +
         '<p class="hint">Each dot is a mapping that was tried. No mapping found is better in both respects than one on the line. The ring marks your notes before the search. Select a point of the line, or a row below, to use its notes and hear them.' + (tradeoff.setting === schemeSetting() ? '' : ' <b>Other settings have changed since.</b>') + '</p>' +
-        table(['Forecast', 'Similar letters close in pitch', 'Palette', ''], listed.map(i => [Math.round(front[i].score), front[i].fit.toFixed(2), esc(front[i].scale), '<button ' + act('trade', i) + '>▶︎ Hear it</button>'])) +
+        table(['Smoothness', 'Similar letters close in pitch', 'Palette', ''], listed.map(i => [Math.round(front[i].score), front[i].fit.toFixed(2), esc(front[i].scale), '<button ' + act('trade', i) + '>▶︎ Hear it</button>'])) +
         '<div class="row"><button ' + act('tradeCsv') + '>Trade-off CSV</button></div>'
 }
 
@@ -342,7 +342,7 @@ function showSchemes() {
         off = !lettersPlay();
     button.disabled = off && !searching;
     button.textContent = searching ? '■ Stop and use the best so far' : 'Find the best notes';
-    $('findHint').textContent = off ? 'Not in this listening mode: its notes do not come from the letters.' : 'Tries thousands of ways to give the letters notes, uses the one with the highest forecast and recommends others.' + (chordsPlay() ? ' Each comes with chords that suit it.' : '');
+    $('findHint').textContent = off ? 'Not in this listening mode: its notes do not come from the letters.' : 'Tries thousands of ways to give the letters notes, uses the one with the highest smoothness score and recommends others.' + (chordsPlay() ? ' Each comes with chords that suit it.' : '');
     if (searching) {
         $('schemes').innerHTML = '<p id="schemesNow" class="hint">Starting</p>';
         return
@@ -355,10 +355,10 @@ function showSchemes() {
         best = list[0]?.f.score,
         from = old.f?.score ?? 0;
     $('schemes').innerHTML = '<p role="status">' + trials.toLocaleString('en') + ' mappings tried in ' + Math.max(1, Math.round(seconds)) + ' s. ' +
-        (!list.length ? 'No letter sounds as a note with these settings, so there was nothing to compare.' : best > from ? 'The forecast went <b>from ' + from + ' to ' + best + '</b>.' : 'Your notes already score as high as any of them, so they were kept.') +
+        (!list.length ? 'No letter sounds as a note with these settings, so there was nothing to compare.' : best > from ? 'The smoothness score went <b>from ' + from + ' to ' + best + '</b>.' : 'Your notes already score as high as any of them, so they were kept.') +
         (schemeSetting() === setting ? '' : ' <b>Other settings have changed since, so these scores are out of date. Search again.</b>') + '</p>' +
-        table(['Scheme', 'Forecast', 'In key', 'Harmony', 'Melody', ...fitCounts() ? ['Similar letters close in pitch', 'Close in harmony'] : [], ''], [...list.map(schemeRow), schemeRow(old, 'before')]) +
-        '<p class="hint">The forecast measures how smooth the notes are, not how beautiful. Every letter keeps a note of its own.' + (fitCounts() ? ' Two of the schemes keep similar amino acids close. Close in pitch suits one sequence, where you follow a line. Close in harmony suits rows played together: a mild change then tends to blend, while notes next to each other in pitch clash. With the panel wide, two columns show both for every scheme: 0 is chance and 1 is perfect.' : chordsPlay() && old.prog !== 'Drone' ? ' Each scheme brings its chords. Of those that sound equally smooth, it takes the ones that move most between neighbors on the circle of fifths.' : '') + '</p>' +
+        table(['Scheme', 'Smoothness', 'In key', 'Harmony', 'Melody', ...fitCounts() ? ['Similar letters close in pitch', 'Close in harmony'] : [], ''], [...list.map(schemeRow), schemeRow(old, 'before')]) +
+        '<p class="hint">The smoothness score measures how smooth the notes are, not how beautiful. Every letter keeps a note of its own.' + (fitCounts() ? ' Two of the schemes keep similar amino acids close. Close in pitch suits one sequence, where you follow a line. Close in harmony suits rows played together: a mild change then tends to blend, while notes next to each other in pitch clash. With the panel wide, two columns show both for every scheme: 0 is chance and 1 is perfect.' : chordsPlay() && old.prog !== 'Drone' ? ' Each scheme brings its chords. Of those that sound equally smooth, it takes the ones that move most between neighbors on the circle of fifths.' : '') + '</p>' +
         (!list.length || kind !== 'Protein' ? '' : fitCounts() ? tradeoffHtml() : '<p class="hint">To weigh smooth notes against the biology of the letters, set Listening mode to Direct first.</p>')
 }
 $('findNotes').onclick = () => findNotes().catch(e => {

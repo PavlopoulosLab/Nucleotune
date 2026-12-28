@@ -3,10 +3,10 @@
 // It is a view of Music and of Biology, and a large window that opens from Chords from motifs and from Export.
 document.body.insertAdjacentHTML('beforeend', '<dialog id="netBox" aria-labelledby="netTitle"><h2 id="netTitle">Motif network</h2><div id="netBody">' +
     '<div class="row compact netTools"><label>Layout <select id="netLayout">' + opts(['Columns', 'Free']) + '</select></label>' +
-    '<label class="check"><input type="checkbox" id="netUnlikely"> Only motifs unlikely by chance</label>' +
+    '<label class="check"><input type="checkbox" id="netStanding"> Only motifs that stand out</label>' +
     '<span class="netZoom" role="group" aria-label="Zoom"><button id="netOut" aria-label="Zoom out">−</button><button id="netIn" aria-label="Zoom in">+</button><button id="netFit">Show all</button></span></div>' +
     '<svg id="netView" role="group" aria-label="Network of sequences, molecular motifs, musical motifs and chords"></svg>' +
-    '<p class="hint">A filled motif is unlikely by chance (corrected p below 0.05). Thicker links stand for more places. Point at anything to follow its links, click to keep them, drag to move it, and scroll or pinch to zoom.</p>' +
+    '<p class="hint">A filled motif stands out: it is found at least ten times as often as the letters of the rows alone would give it, or it is a conserved block. This is no test. Thicker links stand for more places. Point at anything to follow its links, click to keep them, drag to move it, and scroll or pinch to zoom.</p>' +
     '<div id="netAbout" role="status"></div>' +
     '<div class="row compact netHearing"><button id="netHear" disabled>▶︎ Hear it</button><button id="netStop">■ Stop</button></div>' +
     '<div class="row compact netSaving"><label>Save as <select id="netFormat"><optgroup label="Picture">' + opts(['SVG', 'PDF', 'PNG', 'JPG', 'TIFF']) + '</optgroup><optgroup label="Network">' + opts(['GraphML', 'Links (CSV)', 'Nodes (CSV)', 'JSON for Arena3D', 'JSON for NORMA']) + '</optgroup></select></label>' +
@@ -34,7 +34,7 @@ const netNode = id => netShown.nodes.find(n => n.id === id),
     };
 
 const netInView = () => document.body.dataset.show === 'network',
-    netFrom = () => JSON.stringify([rows.map(r => r.name), netMotifs.map(m => [m.text, m.kind, m.p, m.chords, m.places.map(p => p.row).join()])]);
+    netFrom = () => JSON.stringify([rows.map(r => r.name), netMotifs.map(m => [m.text, m.kind, m.order, m.chords, m.places.map(p => p.row).join()])]);
 
 // The motifs of the present range with their chords. Says whether there are any.
 function takeMotifs() {
@@ -54,8 +54,8 @@ function takeMotifs() {
 function newNet() {
     netMade = netFrom();
     netChosen = null;
-    $('netUnlikely').disabled = !netMotifs.some(m => (m.q ?? m.p) < .05);
-    if ($('netUnlikely').disabled) $('netUnlikely').checked = false;
+    $('netStanding').disabled = !netMotifs.some(SS.standsOut);
+    if ($('netStanding').disabled) $('netStanding').checked = false;
     $('netSaid').textContent = '';
     layNet()
 }
@@ -69,7 +69,7 @@ function placeNetBody() {
 
 function openNet() {
     if (!takeMotifs()) return void (motifNetSay.textContent = 'No motif stands out in this range, so there is no network to show.');
-    $('netUnlikely').checked = false;
+    $('netStanding').checked = false;
     $('netBox').showModal();
     placeNetBody();
     newNet()
@@ -111,7 +111,7 @@ refresh = function() {
 
 // A new graph, laid out again. What was chosen stays chosen if it is still there.
 function layNet() {
-    netShown = SS.netGraph(rows.map(r => ({ name: r.name, url: SS.sourceLinks(r.name).find(x => x.url)?.url })), netMotifs, { unlikely: $('netUnlikely').checked });
+    netShown = SS.netGraph(rows.map(r => ({ name: r.name, url: SS.sourceLinks(r.name).find(x => x.url)?.url })), netMotifs, { standing: $('netStanding').checked });
     (val('netLayout') === 'Free' ? SS.netFree : SS.netColumns)(netShown);
     if (netChosen && !netNode(netChosen)) netChosen = null;
     fitNet(true);
@@ -121,7 +121,7 @@ function layNet() {
 
 function netLabel(n) {
     if (n.type === 'row') return 'Sequence ' + n.text;
-    if (n.type === 'motif') return 'Molecular motif ' + n.text + (n.likely ? '' : ', unlikely by chance');
+    if (n.type === 'motif') return 'Molecular motif ' + n.text + (n.common ? '' : ', stands out');
     return (n.type === 'tune' ? 'Musical motif ' : 'Chord ') + n.text
 }
 
@@ -138,7 +138,7 @@ function drawNet() {
         };
     $('netView').innerHTML = netShown.heads.map(h => '<text class="netHead" x="' + h.x + '" y="' + h.y + '">' + SS.NET_COLUMNS[h.type] + '</text>').join('') +
         netShown.links.map((l, i) => '<path class="netLink ' + l.kind + '" data-link="' + i + '" stroke-width="' + SS.netThick(l.weight).toFixed(2) + '"></path>').join('') +
-        netShown.nodes.map(n => '<g class="netNode ' + n.type + (n.likely ? ' likely' : '') + '" data-net="' + n.id + '" role="button" tabindex="0" aria-pressed="false" aria-label="' + esc(netLabel(n)) + '"><title>' + esc(netLabel(n)) + '</title>' + body(n) + '</g>').join('');
+        netShown.nodes.map(n => '<g class="netNode ' + n.type + (n.common ? ' common' : '') + '" data-net="' + n.id + '" role="button" tabindex="0" aria-pressed="false" aria-label="' + esc(netLabel(n)) + '"><title>' + esc(netLabel(n)) + '</title>' + body(n) + '</g>').join('');
     placeNet();
     lightNet()
 }
@@ -190,16 +190,15 @@ function tellNet() {
     }
     const near = netShown.links.filter(l => l.a === n.id || l.b === n.id).map(l => [netNode(l.a === n.id ? l.b : l.a), l.weight]),
         m = netMotifs[n.motif],
-        chance = m && m.p != null ? ' Chance: p ' + tidyP(m.p) + (m.q != null && m.q !== m.p ? ', corrected ' + tidyP(m.q) : '') + '.' : '',
+        often = m && m.expected != null ? ' The letters of the rows alone would give ' + SS.fewDigits(m.expected) + '.' : '',
         text = {
             row: () => 'Row ' + (n.row + 1) + '. It holds ' + netCount(near.length, 'motif') + ' in ' + netPlaces(near.reduce((s, x) => s + x[1], 0)) + '.',
-            motif: () => m.kind + ' at ' + netPlaces(m.places.length) + ' in ' + netCount(new Set(m.places.map(p => p.row)).size, 'sequence') + '.' + chance + ' It plays ' + m.chords.join(' → ') + '.',
+            motif: () => m.kind + ' at ' + netPlaces(m.places.length) + ' in ' + netCount(new Set(m.places.map(p => p.row)).size, 'sequence') + '.' + often + ' It plays ' + m.chords.join(' → ') + '.',
             tune: () => 'The chords that ' + m.text + ' plays wherever it occurs in the Arranged listening mode.',
             chord: () => 'Notes ' + netChord(n.degree).map(p => names[p % 12]).join(', ') + '. ' + netCount(near.length, 'musical motif') + (near.length === 1 ? ' uses' : ' use') + ' it.'
         }[n.type]();
-    $('netAbout').innerHTML = '<p><b>' + esc(netLabel(n).replace(', unlikely by chance', '')) + '</b>. ' + esc(text) + (n.url ? ' <a href="' + esc(n.url) + '" target="_blank" rel="noopener">Open its record</a>' : '') + '</p>'
+    $('netAbout').innerHTML = '<p><b>' + esc(netLabel(n).replace(', stands out', '')) + '</b>. ' + esc(text) + (n.url ? ' <a href="' + esc(n.url) + '" target="_blank" rel="noopener">Open its record</a>' : '') + '</p>'
 }
-const tidyP = p => p < .001 ? p.toExponential(1) : p.toFixed(3);
 
 // The three notes of the chord on a degree of the present key, around middle C.
 function netChord(d) {
@@ -320,7 +319,7 @@ svgNet.onkeydown = e => {
 $('netIn').onclick = () => zoomNet(1 / 1.3);
 $('netOut').onclick = () => zoomNet(1.3);
 $('netFit').onclick = () => fitNet();
-$('netLayout').onchange = $('netUnlikely').onchange = () => layNet();
+$('netLayout').onchange = $('netStanding').onchange = () => layNet();
 window.addEventListener('resize', () => {
     if (netShown && ($('netBox').open || netInView() && !$('netBody').hidden)) fitAgain()
 });

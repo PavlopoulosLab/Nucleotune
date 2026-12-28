@@ -1,6 +1,9 @@
 'use strict';
 // Motifs in sequences: well-known ones by their published pattern, and new ones by two searches.
-// Every search gives a list of { name, text, places: [{ row, columns }], count, expected, p }.
+// Every search gives a list of { name, text, places: [{ row, columns }], count, order }. For patterns and words, `expected` is
+// how many the letters of the same rows alone would give. `order` puts the most surprising first. It comes from a simple model in which every letter is drawn
+// apart from its neighbors. Real sequences are not like that, repetitive ones least of all, and related rows are no
+// independent witnesses, so it orders and cuts the list and is never shown as a p value.
 (() => {
     const SS = globalThis.SS ||= {},
         isGap = SS.isGap,
@@ -83,11 +86,10 @@
         return Math.max(0, 1 - below)
     };
 
-    // The motifs that were looked for and not found were tried too: each has a p of 1.
-    const byChance = (list, tried) => {
-        SS.correctedP([...list.map(x => x.p), ...Array(tried - list.length).fill(1)]).slice(0, list.length).forEach((q, k) => list[k].q = q);
-        return list.sort((a, b) => a.p - b.p || b.count - a.count)
-    };
+    // Found at least ten times as often as the letters of the rows alone would give it. A block has no such number, and got
+    // its place by being more conserved than the rest of the alignment.
+    SS.fewDigits = x => x >= 100 ? String(Math.round(x)) : x >= .001 ? String(+x.toPrecision(2)) : x > 0 ? 'under 0.001' : '0';
+    SS.standsOut = m => m.expected === undefined || m.count >= 10 * m.expected;
 
     // How many matches of a pattern a sequence with these letters would have if their order were random.
     const expectedMatches = (steps, letters) => {
@@ -99,10 +101,8 @@
     };
     SS.knownMotifs = (rows, kind, from, to) => {
         const list = [];
-        let tried = 0;
         for (const m of SS.KNOWN_MOTIFS) {
             if ((m.kind === 'Protein') !== (kind === 'Protein')) continue;
-            tried++;
             const hits = SS.findMotif(rows, m.pattern, kind).filter(h => h.from >= from && h.to <= to);
             if (!hits.length) continue;
             const steps = SS.motifSteps(m.pattern, kind === 'Protein'),
@@ -110,14 +110,13 @@
                     const count = hits.filter(h => h.row === j).length,
                         letters = lettersOf(r.seq, from, to).letters.filter(x => known(x, kind)).map(x => kind !== 'Protein' && x === 'U' ? 'T' : x),
                         expected = expectedMatches(steps, letters);
-                    return { count, expected, p: SS.atLeast(count, expected) }
+                    return { count, expected, order: SS.atLeast(count, expected) }
                 }),
-                // Related rows are no independent witnesses, so the one that says most speaks for all,
-                // and its p is corrected for the number of rows it was chosen from.
-                best = per.reduce((a, b) => b.p < a.p ? b : a);
-            list.push({ name: m.name, text: m.pattern, what: m.what, source: m.source, doi: m.doi, count: hits.length, expected: best.expected, p: Math.min(1, best.p * rows.length), places: hits.map(h => ({ row: h.row, columns: h.columns })) })
+                // The row where it is most of a surprise speaks for all, which weighs less the more rows there are.
+                best = per.reduce((a, b) => b.order < a.order ? b : a);
+            list.push({ name: m.name, text: m.pattern, what: m.what, source: m.source, doi: m.doi, count: hits.length, expected: per.reduce((s, x) => s + x.expected, 0), order: Math.min(1, best.order * rows.length), places: hits.map(h => ({ row: h.row, columns: h.columns })) })
         }
-        return byChance(list, tried)
+        return list.sort((a, b) => a.order - b.order || b.count - a.count)
     };
 
     /* words that come back */
@@ -145,24 +144,25 @@
                 for (const [word, places] of at) {
                     if (places.length < 2) continue;
                     const expected = windows * [...word].reduce((s, x) => s * f[x], 1);
-                    list.push({ name: word, text: word, row, count: places.length, expected, tried: Object.keys(f).length ** k, p: SS.atLeast(places.length, expected), places: places.map(i => ({ row, columns: columns.slice(i, i + k) })) })
+                    list.push({ name: word, text: word, row, count: places.length, expected, tried: Object.keys(f).length ** k, order: SS.atLeast(places.length, expected), places: places.map(i => ({ row, columns: columns.slice(i, i + k) })) })
                 }
             }
         });
-        // p counts every word of that length that these letters can make, all lengths and all rows that were tried. A word inside a longer one that comes back as often says nothing new.
-        for (const x of list) x.p = Math.min(1, x.p * x.tried * (longest - 2) * rows.length);
+        // The order counts every word of that length that these letters can make, all lengths and all rows that were tried. A word inside a longer one that comes back as often says nothing new.
+        for (const x of list) x.order = Math.min(1, x.order * x.tried * (longest - 2) * rows.length);
         const inside = (a, b) => a !== b && a.row === b.row && a.text.length < b.text.length && b.text.includes(a.text) && b.count >= a.count,
-            kept = list.filter(a => a.p < .05 && !list.some(b => inside(a, b))),
+            kept = list.filter(a => a.order < .05 && !list.some(b => inside(a, b))),
             words = new Map;
         // The same word in several rows is one finding.
-        for (const x of kept.sort((a, b) => a.p - b.p)) {
+        for (const x of kept.sort((a, b) => a.order - b.order)) {
             const had = words.get(x.text);
             if (had) {
                 had.places.push(...x.places);
-                had.count += x.count
+                had.count += x.count;
+                had.expected += x.expected
             } else words.set(x.text, x)
         }
-        return [...words.values()].map(({ row, tried, ...x }) => ({ ...x, q: x.p }))
+        return [...words.values()].map(({ row, tried, ...x }) => x)
     };
 
     /* conserved blocks */
@@ -196,11 +196,11 @@
         while (list.length < most) {
             const { at, value } = bestWindow(free, width);
             if (value <= 0) break;
-            const p = (by.filter(v => v >= value - 1e-9).length + 1) / (rounds + 1);
-            if (p >= .05) break;
+            const order = (by.filter(v => v >= value - 1e-9).length + 1) / (rounds + 1);
+            if (order >= .05) break;
             const columns = Array.from({ length: width }, (_, k) => from + at + k),
                 text = columns.map(i => SS.commonLetter(rows.map(r => known(r.seq[i], kind) ? r.seq[i] : '-'))).join('');
-            list.push({ name: 'Block ' + text, text, count: rows.length, bits: value / width, p, q: p, places: rows.flatMap((r, row) => {
+            list.push({ name: 'Block ' + text, text, count: rows.length, bits: value / width, order, places: rows.flatMap((r, row) => {
                 const own = columns.filter(i => !isGap(r.seq[i]));
                 return own.length ? [{ row, columns: own }] : []
             }) });

@@ -29,19 +29,19 @@
     };
 
     // rows: [{ name, url }]; motifs: [{ text, kind, p, q, places: [{ row, columns }], chords: [names], degrees }].
-    SS.netGraph = (rows, motifs, { unlikely = false } = {}) => {
+    SS.netGraph = (rows, motifs, { standing = false } = {}) => {
         const nodes = [],
             links = [],
             link = (a, b, kind, weight) => {
                 const old = links.find(l => l.a === a && l.b === b);
                 old ? old.weight += weight : links.push({ a, b, kind, weight })
             },
-            shown = motifs.map((m, k) => ({ ...m, k, likely: !((m.q ?? m.p) < .05) })).filter(m => !unlikely || !m.likely),
+            shown = motifs.map((m, k) => ({ ...m, k, common: !SS.standsOut(m) })).filter(m => !standing || !m.common),
             chords = new Map;
         for (const r of [...new Set(shown.flatMap(m => m.places.map(p => p.row)))].sort((a, b) => a - b))
             nodes.push({ id: 'r' + r, type: 'row', row: r, text: rows[r].name, url: rows[r].url, w: ROW, h: 20 });
         for (const m of shown) {
-            const me = { motif: m.k, likely: m.likely, h: 32 };
+            const me = { motif: m.k, common: m.common, h: 32 };
             nodes.push({ ...me, id: 'm' + m.k, type: 'motif', text: m.text, w: MOTIF });
             for (const p of m.places) link('r' + p.row, 'm' + m.k, 'holds', 1)
         }
@@ -201,8 +201,8 @@
                 text(SS.shorten(n.text, SIZE, n.w - 22), n.x + n.w / 2 - 18, n.y + 4.5, { anchor: 'end', fill: tint(I.text) })
             } else if (n.type === 'motif') {
                 box(x, y, n.w, n.h, tint(I.motif));
-                if (n.likely) box(x + 1.5, y + 1.5, n.w - 3, n.h - 3, I.paper);
-                text(SS.shorten(n.text, SIZE * 1.05, n.w - 16), n.x, n.y + 4.5, { bold: !n.likely, fill: tint(I.text) })
+                if (n.common) box(x + 1.5, y + 1.5, n.w - 3, n.h - 3, I.paper);
+                text(SS.shorten(n.text, SIZE * 1.05, n.w - 16), n.x, n.y + 4.5, { bold: !n.common, fill: tint(I.text) })
             } else if (n.type === 'tune') for (const c of SS.netChips(n)) {
                 box(c.x + 1, y, c.w - 2, n.h, tint(SS.chordColor(c.name)));
                 text(c.name, c.x + c.w / 2, n.y + 4.5, { bold: true, fill: I.paper })
@@ -221,8 +221,8 @@
         return [['source', 'source_name', 'source_type', 'relation', 'target', 'target_name', 'target_type', 'weight'],
             ...graph.links.map(l => [l.a, of.get(l.a).text, SS.NET_COLUMNS[of.get(l.a).type], HOLDS[l.kind], l.b, of.get(l.b).text, SS.NET_COLUMNS[of.get(l.b).type], l.weight])]
     };
-    SS.netNodeTable = graph => [['id', 'name', 'type', 'unlikely_by_chance', 'x', 'y'],
-        ...graph.nodes.map(n => [n.id, n.text, SS.NET_COLUMNS[n.type], n.type === 'motif' ? n.likely ? 'no' : 'yes' : '', +n.x.toFixed(1), +n.y.toFixed(1)])];
+    SS.netNodeTable = graph => [['id', 'name', 'type', 'stands_out', 'x', 'y'],
+        ...graph.nodes.map(n => [n.id, n.text, SS.NET_COLUMNS[n.type], n.type === 'motif' ? n.common ? 'no' : 'yes' : '', +n.x.toFixed(1), +n.y.toFixed(1)])];
     const xml = s => String(s).replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[x]).replace(/[\0-\x08\x0b\x0c\x0e-\x1f]/g, '');
     SS.netGraphML = graph => {
         const keys = [['name', 'node', 'string'], ['type', 'node', 'string'], ['x', 'node', 'double'], ['y', 'node', 'double'], ['relation', 'edge', 'string'], ['weight', 'edge', 'double']],

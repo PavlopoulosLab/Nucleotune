@@ -115,10 +115,10 @@ Around them:
 - Tempo by number or by name, and live MIDI output
 - Stereo WAV, separate tracks in one ZIP, MIDI and video export
 - A full score on real staves that follows the music, on a dark or a light page, saved as PDF, or as MusicXML for MuseScore, Sibelius, Finale and Dorico
-- A sound forecast that scores key, harmony and melody before you press Play, and compares palettes
+- A smoothness score of key, harmony and melody before you press Play, which also compares palettes
 - Music to sequence: open a MIDI or MusicXML file, write note names or use the part you recorded, and get DNA, RNA or protein letters, by nearest note, by steps or as a code that keeps every note. The original and what the sequence plays are compared by eye, by ear and in numbers
 - A note map in which every letter has its note, octave and length. Gaps are silent, or get a note, a length and an instrument of their own, and so do uncertain letters
-- Find the best notes: tries thousands of note mappings, uses the one with the highest forecast and recommends several others. For proteins, one keeps similar amino acids close in pitch and one keeps them close on the circle of fifths, so that mild differences between rows blend. Show the trade-off draws the best compromises between smooth notes and similar amino acids close in pitch, and any of them can be heard and used. In Arranged mode each scheme brings chords that move between neighbors on the circle
+- Find the best notes: tries thousands of note mappings, uses the one with the highest smoothness score and recommends several others. For proteins, one keeps similar amino acids close in pitch and one keeps them close on the circle of fifths, so that mild differences between rows blend. Show the trade-off draws the best compromises between smooth notes and similar amino acids close in pitch, and any of them can be heard and used. In Arranged mode each scheme brings chords that move between neighbors on the circle
 
 **In the Analysis tab**
 - Opens on the Plots, with the alignment under them. It hears the data as the Biology tab does
@@ -299,7 +299,7 @@ Codon usage: counted from the [codon usage database](https://www.kazusa.or.jp/co
 
 Reference tones follow [Putra and Setiawan (2024)](https://doi.org/10.7717/peerj-cs.2275), who found that several reference tones lower the error in reading a value by ear. Hearing a tree itself follows the idea of [Boutin and de Vienne (2017)](https://hal.science/hal-01893569). Structure confidence: B-factors as deposited, and pLDDT as defined by [Jumper et al. (2021)](https://doi.org/10.1038/s41586-021-03819-2).
 
-Sound forecast: harmony uses the interval class index of [Huron (1994)](https://doi.org/10.2307/40285624); equal weights for key, harmony and melody are our choice. The circle of fifths as a measure of how closely keys are related: [Krumhansl and Kessler (1982)](https://doi.org/10.1037/0033-295X.89.4.334); its use for amino acids and for choosing chords is ours.
+Smoothness score: harmony uses the interval class index of [Huron (1994)](https://doi.org/10.2307/40285624); equal weights for key, harmony and melody are our choice. The circle of fifths as a measure of how closely keys are related: [Krumhansl and Kessler (1982)](https://doi.org/10.1037/0033-295X.89.4.334); its use for amino acids and for choosing chords is ours.
 
 ## Cite
 

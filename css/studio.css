@@ -933,8 +933,8 @@ body:is([data-view=data], [data-view=stats]) #screenTop > .push { order: 0; flex
 .netNode.row circle { fill: #0f8f7e; stroke: var(--bg); }
 .netNode.motif rect { fill: #ef7d2d; stroke: #ef7d2d; stroke-width: 2; }
 #netView .netNode.motif text { fill: #0b2545; font-weight: 700; }
-.netNode.motif.likely rect { fill: var(--surface); }
-#netView .netNode.motif.likely text { fill: var(--text); font-weight: 400; }
+.netNode.motif.common rect { fill: var(--surface); }
+#netView .netNode.motif.common text { fill: var(--text); font-weight: 400; }
 #netView .netNode:is(.tune, .chord) text { fill: #fff; font-weight: 700; }
 .netNode:is([aria-pressed=true], :focus-visible) :is(rect, circle) { stroke: var(--text); stroke-width: 2.5; }
 #netView.some :is(.netNode, .netLink):not(.lit) { opacity: .16; }

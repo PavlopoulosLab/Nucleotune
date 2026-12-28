@@ -35,7 +35,7 @@ function capture() {
         used: Object.fromEntries(usedTable().filter(([group]) => group !== 'Set, but not used in this mode').map(([group, name, value]) => [group + '\n' + name, value])),
         notes: notes.slice(0, 4000),
         numbers: {
-            'Sound forecast': f ? f.score + ', ' + forecastWord(f.score).toLowerCase() : 'no tune',
+            'Smoothness score': f ? f.score + ', ' + forecastWord(f.score).toLowerCase() : 'no tune',
             'Biology kept in the notes': !fit ? 'not known' : kind === 'Protein' ? fit.fit.toFixed(2) + ' (' + val('fitBy') + ')' : fit.right + ' of 8 comparisons',
             'Parts': String(heard),
             'Length': Math.round(plan.length * timing().dt) + ' s'
@@ -141,7 +141,7 @@ function resultWords() {
         f = SS.forecast(forecastNotes()),
         fit = noteFit();
     if (fit) out.push(kind === 'Protein' ? 'Biology in the sound: amino acids that are alike (' + val('fitBy') + ') agree with notes that are close at a correlation of ' + fit.fit.toFixed(2) + ', where 0 is none and 1 is complete' + (fit.p === null ? '' : ' (p = ' + showP(fit.p) + ' against notes dealt at random)') + '.' : 'Biology in the sound: bases that change into each other more easily agree with smaller steps in ' + fit.right + ' of 8 comparisons.');
-    if (f) out.push('Sound forecast ' + f.score + ' of 100, ' + forecastWord(f.score).toLowerCase() + '. It rates keys, clashes and leaps by rules of Western harmony, and not taste.');
+    if (f) out.push('Smoothness score ' + f.score + ' of 100, ' + forecastWord(f.score).toLowerCase() + '. It rates keys, clashes and leaps by rules of Western harmony, and not taste.');
     const found = [];
     for (const x of findings) found.push(sentenceOf(x) + ' ' + (isSure(x) ? 'That is unlikely to be chance' : 'That could be chance') + ' (p = ' + showP(x.corrected) + ').');
     if (bordersFor === changeKey() && $('changeNote').textContent) found.push('Where the sequence changes: ' + $('changeNote').textContent.split('. ')[0].replace(/\.?$/, '.'));

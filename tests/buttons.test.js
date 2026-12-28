@@ -20,7 +20,7 @@ test('Compare keeps one setting and lists what differs from another, each to be 
     assert.match(text, /Tempo/);
     assert.match(text, /150/);
     assert.match(text, /Dorian/);
-    assert.match(text, /Sound forecast/);
+    assert.match(text, /Smoothness score/);
     $('compareUseA').click();
     assert.notEqual(run("val('tempo')"), '150');
     $('compareUseB').click();

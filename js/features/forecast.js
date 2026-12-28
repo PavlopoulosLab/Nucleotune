@@ -53,7 +53,7 @@ function showForecast() {
     }
     if (!f) {
         const what = soundsOnly(events());
-        $('forecast').innerHTML = $('forecastMap').innerHTML = $('forecastPlay').innerHTML = '<p>' + what + ' with these settings, so there is nothing to forecast.</p>';
+        $('forecast').innerHTML = $('forecastMap').innerHTML = $('forecastPlay').innerHTML = '<p>' + what + ' with these settings, so there is nothing to score.</p>';
         $('forecastFacts').innerHTML = $('playFacts').innerHTML = '';
         $('forecastLine').textContent = what;
         return
@@ -94,7 +94,7 @@ function comparePalettes() {
     }
     const now = x => x.value === before[x.id],
         cell = x => x === null ? '' : Math.round(x * 100);
-    $('paletteTable').innerHTML = [['scale', 'Pitch palette'], ['mapBy', 'Order of letters']].map(([id, title]) => table([title, 'Forecast', 'In key', 'Harmony', 'Melody', ''], found.filter(x => x.id === id).sort((a, b) => b.f.score - a.f.score).map(x => [esc(x.value), '<b>' + x.f.score + '</b> ' + forecastWord(x.f.score), cell(x.f.levels.inKey), cell(x.f.levels.harmony), cell(x.f.levels.melody), now(x) ? 'In use' : '<button data-palette="' + x.id + '" data-value="' + esc(x.value) + '">Use</button>']))).join('')
+    $('paletteTable').innerHTML = [['scale', 'Pitch palette'], ['mapBy', 'Order of letters']].map(([id, title]) => table([title, 'Smoothness', 'In key', 'Harmony', 'Melody', ''], found.filter(x => x.id === id).sort((a, b) => b.f.score - a.f.score).map(x => [esc(x.value), '<b>' + x.f.score + '</b> ' + forecastWord(x.f.score), cell(x.f.levels.inKey), cell(x.f.levels.harmony), cell(x.f.levels.melody), now(x) ? 'In use' : '<button data-palette="' + x.id + '" data-value="' + esc(x.value) + '">Use</button>']))).join('')
 }
 
 function usePalette(id, value) {

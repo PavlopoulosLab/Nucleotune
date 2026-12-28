@@ -176,11 +176,11 @@
   }
  },
  "motifs": {
-  "version": 1,
+  "version": 2,
   "checks": {
    "motifFinder": {
-    "code": "JSON.stringify((s => (rows => [[SS.knownMotifs(rows, 'Protein', 0, 55), SS.repeatedWords(rows, 0, 55, 10, 'Protein'), SS.conservedBlocks(rows, 'Protein', 0, 55, 6, SS.dice(1), 199)].map(l => l.map(m => [m.text, m.count, m.expected ?? m.bits, m.p, m.q, m.places.map(x => x.row + ':' + x.columns[0]).join(' ')])), SS.findMotif(rows, 'N-{P}-[ST]-x(0,4)-[AM]', 'Protein').map(h => [h.row, h.from, h.to]), ($('type').value = 'Protein', load(rows.map(r => '>r\\n' + r.seq).join('\\n'), 'check'), findMotifChords([0, 55]), motifFound.map(m => [m.kind, m.text, m.count, m.p])), SS.KNOWN_MOTIFS.map(m => m.kind + ' ' + m.pattern).join(' ')])(s.map(seq => ({ seq }))))(['NGTAPAMYYGPRGKPWHDSKYLLDKFEQEWRYFLCQEWRYFISGEAKNSLMCFKVL', 'NGTAGFQMSERLGKPWHDSSYFSEHKFQEWRYFERQEWRYFNDGAPVFYLMCFKVI', 'NGTARKHQYWQWGKPWHDSTWDAVGVMWREQWDYEIDKHQMMCTVGEHVLMCFKVI', 'NGTAGDQMHDDCGKPWHDSHQQDMMFSGYYVAEAYHRVCGVSSFCDKMGLMCFKVI']), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
-    "result": "35eb8ca25780"
+    "code": "JSON.stringify((s => (rows => [[SS.knownMotifs(rows, 'Protein', 0, 55), SS.repeatedWords(rows, 0, 55, 10, 'Protein'), SS.conservedBlocks(rows, 'Protein', 0, 55, 6, SS.dice(1), 199)].map(l => l.map(m => [m.text, m.count, m.expected ?? m.bits, m.order, m.places.map(x => x.row + ':' + x.columns[0]).join(' ')])), SS.findMotif(rows, 'N-{P}-[ST]-x(0,4)-[AM]', 'Protein').map(h => [h.row, h.from, h.to]), ($('type').value = 'Protein', load(rows.map(r => '>r\\n' + r.seq).join('\\n'), 'check'), findMotifChords([0, 55]), motifFound.map(m => [m.kind, m.text, m.count, m.order])), SS.KNOWN_MOTIFS.map(m => m.kind + ' ' + m.pattern).join(' ')])(s.map(seq => ({ seq }))))(['NGTAPAMYYGPRGKPWHDSKYLLDKFEQEWRYFLCQEWRYFISGEAKNSLMCFKVL', 'NGTAGFQMSERLGKPWHDSSYFSEHKFQEWRYFERQEWRYFNDGAPVFYLMCFKVI', 'NGTARKHQYWQWGKPWHDSTWDAVGVMWREQWDYEIDKHQMMCTVGEHVLMCFKVI', 'NGTAGDQMHDDCGKPWHDSHQQDMMFSGYYVAEAYHRVCGVSSFCDKMGLMCFKVI']), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "c2b0e0eacf70"
    }
   }
  },

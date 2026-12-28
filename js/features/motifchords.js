@@ -3,7 +3,7 @@
 // of its own that plays wherever it occurs. Elsewhere the chord journey goes on. Only Arranged plays chords.
 const MOTIF_MOST = 8, // motifs that get chords; more would leave little of the journey
     MOTIF_WIDTH = 6; // columns of a conserved block
-let motifFound = [], // the motifs found, strongest first: { name, text, places, p, kind }
+let motifFound = [], // the motifs found, strongest first: { name, text, places, count, expected, order, kind }
     motifFor = null, // the rows and range they were found in
     motifMap = null, // column -> { degree, motif }
     motifScale = null, // the scale its degrees were chosen in
@@ -60,7 +60,7 @@ function findMotifChords([from, to] = [A, B]) {
     const spans = m => m.places.map(p => [p.row, Math.min(...p.columns), Math.max(...p.columns)]),
         meets = ([r, a, b], [s, c, d]) => r === s && a <= d && c <= b;
     motifFound = [];
-    for (const m of [...known, ...words, ...blocks].sort((a, b) => a.p - b.p)) {
+    for (const m of [...known, ...words, ...blocks].sort((a, b) => a.order - b.order)) {
         if (motifFound.length >= MOTIF_MOST) break;
         const mine = spans(m),
             old = mine.filter(x => motifFound.some(k => spans(k).some(y => meets(x, y)))).length;
@@ -80,7 +80,7 @@ function showMotifChords() {
     }
     const avoid = motifAvoid(),
         homes = SS.motifHomes(motifFound.map(m => m.text), avoid);
-    $('motifChordNote').textContent = motifFound.length + (motifFound.length === 1 ? ' motif' : ' motifs, strongest first') + (motifFor[1] < A || motifFor[2] > B ? ', found in columns ' + (motifFor[1] + 1) + ' to ' + (motifFor[2] + 1) : '') + '.' + (val('mode') === 'Arranged' ? '' : ' Chords play in the Arranged listening mode.');
+    $('motifChordNote').textContent = motifFound.length + (motifFound.length === 1 ? ' motif' : ' motifs, the most surprising first') + (motifFor[1] < A || motifFor[2] > B ? ', found in columns ' + (motifFor[1] + 1) + ' to ' + (motifFor[2] + 1) : '') + '.' + (val('mode') === 'Arranged' ? '' : ' Chords play in the Arranged listening mode.');
     const html = '<ol class="motifChords">' +
         motifFound.map((m, k) => {
             const first = motifFirst(m),

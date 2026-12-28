@@ -10,7 +10,7 @@ SS.TIPS = {
     showNet: 'Draws the rows, motifs and chords as a network in the app, to explore, hear and save. Nothing is sent.',
     exportNet: 'Draws the rows, motifs and chords as a network in the app, to explore, hear and save. Nothing is sent.',
     netLayout: 'Columns puts rows, motifs, progressions and chords side by side. Free draws linked ones together.',
-    netUnlikely: 'Leaves out motifs that chance alone could give, with the rows and chords only they lead to.',
+    netStanding: 'Leaves out motifs that the letters alone would often give, and what only they lead to.',
     netOut: 'Shows more of the network, smaller.',
     netIn: 'Shows less of the network, larger.',
     netFit: 'Brings the whole network into view.',
@@ -25,7 +25,7 @@ SS.TIPS = {
     exportNorma: 'Opens the rows, motifs and chords as a network in NORMA.',
     variantRef: 'The row the positions count along, the same as under Rows and reference.',
     motifChords: 'Each motif plays its own chord progression wherever it occurs. Arranged mode only.',
-    motifChordList: 'The motifs found, strongest first, with the chords each one plays.',
+    motifChordList: 'The motifs found, the most surprising first, with the chords each one plays.',
     waveFormat: 'Save the waves as a picture or a loudness table, or the spectrogram of the range.',
     waveSave: 'Saves what Save is set to. The waves are those of the last seconds played.',
     plotAlignDiff: 'Shows a dot where a letter equals the first row, so that only the changes stand out.',
@@ -683,7 +683,7 @@ SS.TIPS = {
     manualGo: 'Closes Help and goes to the part of the Studio that this topic is about.',
 
     /* the headings of the tables */
-    'column Forecast': 'How smooth the music would sound: 0 is random notes, 100 is as smooth as it gets.',
+    'column Smoothness': 'How smooth the music would sound: 0 is random notes, 100 is as smooth as it gets.',
     'column In key': 'How well the sound fits one major or minor key. 0 is what random notes get, 100 is every note in the key.',
     'column Harmony': 'How well notes that sound together agree.',
     'column Melody': 'How small the steps are from one note to the next.',

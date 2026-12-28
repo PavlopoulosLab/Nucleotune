@@ -180,12 +180,12 @@
   <div id="paletteTable"></div>
   </details>
 <details id="forecastBox">
-  <summary><h4>Sound forecast</h4> <span id="forecastLine"></span></summary>
+  <summary><h4>Smoothness score</h4> <span id="forecastLine"></span></summary>
   <p>Calculated from the notes, before you press Play. 0 is what random notes score, 100 is as smooth as it gets.</p>
   <div id="forecast" class="forecast"></div>
   <ul id="forecastFacts"></ul>
   <div class="row compact"><label><input type="checkbox" id="askFirst2" checked> Show the scores before playing</label></div>
-  <details><summary>How the forecast is calculated</summary><p>In key is the share of the sound that fits one major key or its relative minor. The key that fits best is found first. No note is out of tune: these are notes that do not belong to the key.</p><p>Harmony rates every pair of notes that overlap with a published index of tonal consonance (Huron, 1994). Fifths and thirds rate high, semitones lowest. A level of 100 is as consonant as a major chord.</p><p>Melody rewards small moves from note to note. Moves up to a major third count in full, moves of an octave or more count as nothing.</p><p>Each one is counted up from what random notes would get, and the score is their average. Equal weights are our choice.</p><p>The forecast measures how smooth the sound is by the habits of Western tonal music. It does not measure beauty: blues, whole tone and chromatic palettes score lower on purpose, and tension can be what you want. It also says nothing about how well the sound carries the data. For that, see the fit score in Note map.</p></details>
+  <details><summary>How the score is calculated</summary><p>In key is the share of the sound that fits one major key or its relative minor. The key that fits best is found first. No note is out of tune: these are notes that do not belong to the key.</p><p>Harmony rates every pair of notes that overlap with a published index of tonal consonance (Huron, 1994). Fifths and thirds rate high, semitones lowest. A level of 100 is as consonant as a major chord.</p><p>Melody rewards small moves from note to note. Moves up to a major third count in full, moves of an octave or more count as nothing.</p><p>Each one is counted up from what random notes would get, and the score is their average. Equal weights are our choice.</p><p>The score measures how smooth the sound is by the habits of Western tonal music. It does not measure beauty: blues, whole tone and chromatic palettes score lower on purpose, and tension can be what you want. It also says nothing about how well the sound carries the data. For that, see the fit score in Note map.</p></details>
 </details>
 </div>
 <div id="p21">

@@ -23,7 +23,7 @@
             rows: ['Two or three rows', 1, 'identity with its interval, clustering of differences, relative rate'],
             family: ['Which rows fit the family', 2, 'rows ranked by their energy from the letters of the others'],
             coupled: ['Columns that change together', 2, 'corrected mutual information, as a description without a test'],
-            motifs: ['Motifs that give chords', 1, 'published patterns, words that come back, conserved blocks'],
+            motifs: ['Motifs that give chords', 2, 'published patterns, words that come back and conserved blocks, found and expected numbers'],
             likeness: ['Biology against sound', 1, 'distances by letters and by melody, compared by the Mantel test'],
             structures: ['Protein structures', 2, 'placing on the rows, exposure, superposition, B-factor and pLDDT'],
             known: ['Known biology', 1, 'placing of annotations and predicted effects on the rows'],
@@ -35,7 +35,7 @@
             arrangement: ['Arrangement', 1, 'chords, bass, drums, arpeggio and song form'],
             chords: ['Chords from motifs', 1, 'a progression for each motif'],
             properties: ['Sound from properties', 2, 'the research mappings I to V'],
-            fit: ['Fit and forecast', 1, 'similar letters against similar notes, how the music may sound, and the search for the best notes'],
+            fit: ['Fit and smoothness', 1, 'similar letters against similar notes, how the music may sound, and the search for the best notes'],
             tune: ['Music to sequence', 1, 'from notes to letters'],
             trials: ['Listening experiment', 1, 'the made-up sequences of its trials'],
             sound: ['Instruments and effects', 1, 'synthesis of the sound itself, and its spectrogram']

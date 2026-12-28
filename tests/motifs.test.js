@@ -31,8 +31,8 @@ test('known motifs are found with the number that chance would give', () => {
         loop = list.find(m => m.name.startsWith('P-loop'));
     assert.equal(loop.count, 1);
     assert.deepEqual(loop.places[0].columns, [9, 10, 11, 12, 13, 14, 15, 16]);
-    assert.ok(loop.expected < .05 && loop.p < .05);
-    assert.ok(list.every(m => m.q >= m.p && m.q <= 1));
+    assert.ok(loop.expected < .05 && SS.standsOut(loop));
+    assert.ok(list.every(m => !('p' in m) && !('q' in m)), 'no motif is given a p value');
     // Outside the range there is nothing, and RNA is read as DNA.
     assert.equal(SS.knownMotifs(rowsOf('MTEYKLVVVGAGGVGKSALT'), 'Protein', 12, 19).some(m => m.name.startsWith('P-loop')), false);
     assert.ok(SS.knownMotifs(rowsOf('GGCCAAUAAAGGCC'), 'RNA', 0, 13).some(m => m.name === 'Polyadenylation signal'))
@@ -70,7 +70,7 @@ test('a conserved block stands out from changing columns, and even columns have 
         [block] = SS.conservedBlocks(rows, 'Protein', 0, 45, 6, SS.dice(1), 199);
     assert.equal(block.text, 'WCHWCH');
     assert.deepEqual(block.places[0].columns, [20, 21, 22, 23, 24, 25]);
-    assert.ok(block.p < .05);
+    assert.ok(block.order < .05 && SS.standsOut(block));
     assert.deepEqual(SS.conservedBlocks(rowsOf('ACDEFGHIKLMN', 'ACDEFGHIKLMN', 'ACDEFGHIKLMN'), 'Protein', 0, 11, 4, SS.dice(1), 99), [])
 });
 
@@ -88,13 +88,15 @@ test('random sequences seldom have words that come back or a rare known motif, h
         known = 0;
     for (let i = 0; i < 20; i++) {
         words += SS.repeatedWords(rowsOf(...Array.from({ length: 10 }, () => any('ACGT', 100))), 0, 99, 10).length > 0;
-        known += SS.knownMotifs(rowsOf(...Array.from({ length: 40 }, () => any('ACDEFGHIKLMNPQRSTVWY', 100))), 'Protein', 0, 99).some(m => m.p < .05)
+        known += SS.knownMotifs(rowsOf(...Array.from({ length: 40 }, () => any('ACDEFGHIKLMNPQRSTVWY', 100))), 'Protein', 0, 99).some(m => m.order < .05)
     }
     assert.ok(words <= 2, words + ' of 20');
     assert.ok(known <= 4, known + ' of 20');
-    // The patterns that were not found were tried too.
-    const [first] = SS.knownMotifs(rowsOf('MAGPPPGKSTAWWWWW'), 'Protein', 0, 15);
-    assert.ok(first.q > first.p * 10)
+    // A pattern that nearly any sequence holds does not stand out.
+    const seq = SS.shuffleLetters('ACDEFGHIKLMNPQRSTVWY'.repeat(20), SS.dice(4)),
+        site = SS.knownMotifs(rowsOf(seq), 'Protein', 0, 399).find(m => m.name.startsWith('CK2'));
+    assert.ok(site.count > 0 && site.expected > 1);
+    assert.equal(SS.standsOut(site), false)
 });
 
 test('all four calcium loops of calmodulin are found', () => {
@@ -117,7 +119,7 @@ test('unknown letters hide no word beside them, and make no word look rare', () 
     // Half the letters are unknown, and the others are not rarer for it.
     const [half] = SS.repeatedWords(rowsOf('ACGTTGCACC' + 'ACGTTGCAGG' + 'N'.repeat(20)), 0, 39, 8, 'DNA'),
         [none] = SS.repeatedWords(rowsOf('ACGTTGCACC' + 'ACGTTGCAGG'), 0, 19, 8, 'DNA');
-    assert.equal(half?.p, none?.p);
+    assert.equal(half?.order, none?.order);
     // One mostly unknown column does not take the block away.
     const random = SS.dice(5),
         any = n => Array.from({ length: n }, () => 'ACDEFGHIKLMNPQRSTVWY'[Math.floor(random() * 20)]).join(''),
@@ -125,21 +127,21 @@ test('unknown letters hide no word beside them, and make no word look rare', () 
     assert.equal(block.text, 'WCWxCW')
 });
 
-test('the expected number and the p of a motif in DNA and RNA are the ones worked out by hand', () => {
+test('the expected number and the order of a motif in DNA and RNA are the ones worked out by hand', () => {
     // 20 letters: 5 A and 6 T. The pattern AATAAA has 15 places, each with a chance of .25 ** 5 * .3.
     const expected = 15 * .25 ** 5 * .3;
     for (const [kind, seq] of [['DNA', 'AATAAATTTTTGGGGGCCCC'], ['RNA', 'AAUAAAUUUUUGGGGGCCCC']]) {
         const signal = SS.knownMotifs(rowsOf(seq), kind, 0, 19).find(m => m.name === 'Polyadenylation signal');
         assert.ok(Math.abs(signal.expected - expected) < 1e-12, kind + ' ' + signal.expected);
-        assert.ok(Math.abs(signal.p - (1 - Math.exp(-expected))) < 1e-12, kind + ' ' + signal.p)
+        assert.ok(Math.abs(signal.order - (1 - Math.exp(-expected))) < 1e-12, kind + ' ' + signal.order)
     }
 });
 
-test('the p of a block counts the alignment itself with its shuffled versions', () => {
+test('the order of a block counts the alignment itself with its shuffled versions', () => {
     // Four conserved columns in a row among sixteen. A die that always shows 0 puts the first column last, so no shuffled
     // version has four in a row.
     const rows = rowsOf('WWWW' + 'ACDEFGHIKLMN', 'WWWW' + 'CDEFGHIKLMNA', 'WWWW' + 'DEFGHIKLMNAC'),
         [block] = SS.conservedBlocks(rows, 'Protein', 0, 15, 4, () => 0, 99);
     assert.equal(block.text, 'WWWW');
-    assert.equal(block.p, 1 / 100)
+    assert.equal(block.order, 1 / 100)
 });

@@ -2,14 +2,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../js/core/figures.js';
+import '../js/core/motifs.js';
 import '../js/core/netview.js';
 import { openStudio } from './helpers/studio.js';
 
 const SS = globalThis.SS,
     rows = [{ name: 'One' }, { name: 'Two' }, { name: 'Three' }, { name: 'Empty' }],
     motifs = [
-        { text: 'H-R-D', kind: 'Known motif', p: 1e-4, q: 1e-3, places: [{ row: 0, columns: [1, 2, 3] }, { row: 0, columns: [7, 8, 9] }, { row: 1, columns: [1, 2, 3] }], chords: ['C', 'F', 'C'], degrees: [0, 3, 0] },
-        { text: 'G-x-G', kind: 'Known motif', p: .5, q: .8, places: [{ row: 2, columns: [4, 5, 6] }], chords: ['G'], degrees: [4] }
+        { text: 'H-R-D', kind: 'Known motif', count: 3, expected: 1e-3, order: 1e-4, places: [{ row: 0, columns: [1, 2, 3] }, { row: 0, columns: [7, 8, 9] }, { row: 1, columns: [1, 2, 3] }], chords: ['C', 'F', 'C'], degrees: [0, 3, 0] },
+        { text: 'G-x-G', kind: 'Known motif', count: 1, expected: .5, order: .5, places: [{ row: 2, columns: [4, 5, 6] }], chords: ['G'], degrees: [4] }
     ],
     ids = g => g.nodes.map(n => n.id).sort();
 
@@ -21,11 +22,11 @@ test('the graph has the rows that hold a motif, the motifs, one progression for 
     assert.equal(link('m0', 't0'), 3);
     assert.equal(link('t0', 'c0'), 3, 'a chord that comes twice in a progression has one link');
     assert.equal(link('r2', 'm0'), undefined);
-    assert.deepEqual(g.nodes.filter(n => n.likely).map(n => n.id), ['m1'], 'a motif that chance could give is marked')
+    assert.deepEqual(g.nodes.filter(n => n.common).map(n => n.id), ['m1'], 'a motif that its letters would often give is marked')
 });
 
-test('motifs that chance could give can be left out, with the rows and chords only they lead to', () => {
-    assert.deepEqual(ids(SS.netGraph(rows, motifs, { unlikely: true })), ['c0', 'c3', 'm0', 'r0', 'r1', 't0'])
+test('motifs that do not stand out can be left out, with the rows and chords only they lead to', () => {
+    assert.deepEqual(ids(SS.netGraph(rows, motifs, { standing: true })), ['c0', 'c3', 'm0', 'r0', 'r1', 't0'])
 });
 
 test('a node lights up everything on the ways that pass through it', () => {
@@ -129,8 +130,8 @@ test('the layout, the motifs shown and the zoom can be changed', () => {
     assert.ok(run('netFrame.w') < wide);
     $('netFit').click();
     assert.ok(run('netFrame.w >= netShown.width - 1'));
-    $('netUnlikely').checked = true;
-    $('netUnlikely').onchange();
+    $('netStanding').checked = true;
+    $('netStanding').onchange();
     assert.ok(run('netShown.nodes.every(n => !n.likely)'))
 });
 
