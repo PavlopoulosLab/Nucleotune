@@ -4,7 +4,8 @@
 // into it.
 $('panel').insertAdjacentHTML('afterend', '<section id="bigPart" role="dialog" aria-labelledby="bigPartTitle" hidden><header id="bigPartHead"><h2 id="bigPartTitle" tabindex="-1"></h2><label class="push">Section <select id="bigPartWhich"></select></label><button id="bigPartClose">Back to the panel</button></header><div id="bigPartBody"><div class="part"></div></div><div id="bigPartCorner" aria-hidden="true"></div></section>');
 const BIG_PART = 'ss-big-part';
-let bigAt = -1;
+let bigAt = -1,
+    bigStands = null; // where it stands, also where nothing can be stored
 tabButtons.forEach((b, i) => {
     const grow = document.createElement('button');
     grow.className = 'grow';
@@ -20,7 +21,7 @@ tabButtons.forEach((b, i) => {
 
 // Where the window stands: as it was left, but never off the screen or over the play bar.
 function bigPartPlace(wide, high) {
-    const kept = parsed(stored('localStorage', BIG_PART)),
+    const kept = bigStands ?? parsed(stored('localStorage', BIG_PART)),
         own = kept && ['x', 'y', 'w', 'h'].every(k => Number.isFinite(kept[k])),
         w = Math.min(wide, own ? clamp(kept.w, 320, 4000) : Math.min(1120, Math.round(wide * .86))),
         h = Math.min(high, own ? clamp(kept.h, 220, 4000) : Math.round(high * .86));
@@ -28,6 +29,7 @@ function bigPartPlace(wide, high) {
 }
 const bigPartRoom = () => [globalThis.innerWidth || 1200, (globalThis.innerHeight || 800) - ($('bar').getBoundingClientRect?.().height || 0)];
 function keepBigPart(place) {
+    bigStands = place;
     storage('localStorage', s => s.setItem(BIG_PART, JSON.stringify(place)));
     placeBigPart()
 }

@@ -17,8 +17,19 @@ const WORKSPACES = { data: 'data', music: 'music', biology: 'science', analysis:
     SET_LAST = ['mask', 'prog', 'bypass'];
 
 // A change of settings ends the sound and starts it again a moment later. In between, the music has not stopped.
+// `restarting` is the start that does so, by its number in latestStart: any later start or stop makes it void.
 let restarting = null;
-const soundsNow = () => (playing || !!restarting) && !ringing;
+const soundsNow = () => (playing || restarting === latestStart) && !ringing;
+function playOn() {
+    if (soundsNow()) return;
+    resuming = true;
+    play().catch(e => tell(e.message))
+}
+const keepsPlaying = f => () => {
+    const played = soundsNow();
+    f();
+    if (played) playOn()
+};
 
 // Everything the API tells. Columns and rows count from one, as they do on the screen.
 let readState = () => ({
@@ -54,7 +65,9 @@ function checkSetting(id, value) {
         throw Error('The setting "' + id + '" takes ' + says + '.')
     };
     if (!settable().includes(id)) throw Error('There is no setting "' + id + '". settings() lists them.');
-    if (soundOf(view) === 'music' && SCIENCE_ONLY.includes(id) && value !== settingNow(id)) throw Error('The setting "' + id + '" belongs to Biology and Analysis. Call workspace("biology") first.');
+    // What the page holds is right, also a text that a visitor typed in a way of their own.
+    if (value === settingNow(id)) return;
+    if (soundOf(view) === 'music' && SCIENCE_ONLY.includes(id)) throw Error('The setting "' + id + '" belongs to Biology and Analysis. Call workspace("biology") first.');
     const e = $(id),
         type = kindOf(e);
     if (type === 'boolean' && typeof value !== 'boolean') wrong('true or false');
@@ -62,7 +75,7 @@ function checkSetting(id, value) {
     if (type === 'choice' && !Array.from(e.options).some(o => o.value === String(value))) wrong('one of ' + Array.from(e.options).map(o => o.value).join(', '));
     if (type === 'text' && !(typeof value === 'string' && value.length <= 1000 && (PATTERNS[id]?.test(value) ?? true))) wrong('text' + (PATTERNS[id] ? ' that fits ' + PATTERNS[id].source : ''));
     if (id === 'mode' && kind === 'Protein' && BASE_MODES.includes(value)) wrong('"' + value + '" only with DNA or RNA');
-    if (id === 'mode' && kind !== 'Protein' && bioModes.includes(value)) wrong('"' + value + '" only with protein sequences')
+    if (id === 'mode' && kind !== 'Protein' && bioModes.includes(value) && value !== bioModes[3]) wrong('"' + value + '" only with protein sequences')
 }
 // As if the visitor had used the control, so that all that hangs on it follows.
 function putSetting(id, value) {
@@ -185,15 +198,11 @@ const API_CHANGES = {
         pause: () => {
             // Also one that still waits for its sound.
             latestStart++;
-            restarting = null;
             silence()
         },
-        stop: () => {
-            restarting = null;
-            stop()
-        },
-        undo: () => undo(),
-        redo: () => redo()
+        stop: () => stop(),
+        undo: keepsPlaying(() => undo()),
+        redo: keepsPlaying(() => redo())
     },
     API_READS = {
         about: () => ({ app: 'Nucleotune', api: 1, ...SS.BUILD }),
@@ -221,10 +230,7 @@ const apiStore = Nucleotune.createStore(readState()),
 function putBack({ settings, column, playing: played }) {
     for (const id of NOT_UNDONE) if (id in settings) putSetting(id, settings[id]);
     if (place() !== column - 1 && column <= L) seek(column - 1);
-    if (played && !soundsNow()) {
-        resuming = true;
-        play().catch(e => tell(e.message))
-    }
+    if (played) playOn()
 }
 async function callApi(name, args) {
     if (typeof name !== 'string' || !Object.hasOwn(API_CALLS, name)) throw Error('There is no call "' + name + '".');
@@ -276,11 +282,14 @@ function newsSoon() {
         newsSoon()
     };
     play = async function(...a) {
-        const mine = resuming ? restarting = {} : null;
+        const again = resuming,
+            started = playAndTell(...a),
+            mine = latestStart;
+        if (again) restarting = mine;
         try {
-            await playAndTell(...a)
+            await started
         } finally {
-            if (mine && restarting === mine) restarting = null;
+            if (restarting === mine) restarting = null;
             newsSoon()
         }
     };

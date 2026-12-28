@@ -523,3 +523,46 @@ test('a Studio without a web address is refused at once', async () => {
     const { host } = connected();
     await assert.rejects(vm.runInContext("Nucleotune.open({ in: {}, url: 'file:///tmp/studio.html' })", host), /web server/)
 });
+
+/* what a second review found */
+test('music can start again after a load, a stop or an undo that came during a restart', async () => {
+    const studio = await withSound(),
+        plays = code => ask(studio, code);
+    await plays("await Nucleotune.play(); await Nucleotune.set({ tempo: 143 }); await Nucleotune.load('MKVAAA'); await Nucleotune.play()");
+    await soon();
+    assert.equal(studio.run('Nucleotune.state.playing'), true, 'after a load');
+    await plays("await Nucleotune.set({ tempo: 120 }); $('stop').click()");
+    assert.equal(studio.run('Nucleotune.state.playing'), false, 'after the Stop button');
+    await plays('await Nucleotune.play()');
+    await soon();
+    assert.equal(studio.run('Nucleotune.state.playing'), true);
+    await plays("await Nucleotune.set({ tempo: 110 }); await Nucleotune.open('{\"no\": 1}').catch(() => 0)");
+    await soon();
+    assert.equal(studio.run('Nucleotune.state.playing'), true, 'after a refused session')
+});
+
+test('undo and redo while music plays do not say that it stopped, and it plays on', async () => {
+    const studio = await withSound();
+    await ask(studio, "await Nucleotune.play(); await Nucleotune.set({ tempo: 143 })");
+    assert.equal(await ask(studio, 'return (await Nucleotune.undo()).playing'), true);
+    await soon();
+    assert.equal(studio.run('playing'), true);
+    assert.equal(await ask(studio, 'return (await Nucleotune.redo()).playing'), true);
+    await soon();
+    assert.deepEqual(studio.run('[playing, Nucleotune.state.settings.tempo]'), [true, 143])
+});
+
+test('alignment entropy plays with every alphabet, and what the page itself holds is always taken back', async () => {
+    const studio = openStudio();
+    await ask(studio, "await Nucleotune.load('ACGTAC\\nACGTTC\\nACCTAC', { alphabet: 'DNA' })");
+    const mode = studio.run('bioModes[3]');
+    assert.equal((await ask(studio, `return Nucleotune.set({ mode: ${JSON.stringify(mode)} })`)).settings.mode, mode);
+    studio.run("$('stops').value = '4; 8'; $('stops').onchange?.(); 1");
+    assert.equal(await ask(studio, "return (await Nucleotune.set({ ...Nucleotune.state.settings, tempo: 99 })).settings.stops"), '4; 8')
+});
+
+test('a large window can be moved in a connected Studio, though nothing is stored', () => {
+    const { studio } = connected({});
+    studio.run('innerWidth = 1200; innerHeight = 900; keepBigPart({ x: 124, y: 60, w: 732, h: 500 }); 1');
+    assert.deepEqual(studio.run('(({ x, y, w, h }) => [x, y, w, h])(bigPartPlace(1200, 900))'), [124, 60, 732, 500])
+});
