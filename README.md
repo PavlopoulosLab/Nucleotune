@@ -15,7 +15,7 @@
 
 <p align="center">A source of ideas for musicians. A working tool for biomedical scientists, including those with low vision or hearing loss.</p>
 
-Nucleotune is a web app that runs entirely in the browser. Each row of an alignment is a player and each column is a moment in time. Musicians get styles, a mixer, a note editor and a playable keyboard. Scientists get conservation, variants, periodicity, sequence logos and published property mappings beside the sound. It also works backwards: a melody becomes a sequence.
+Nucleotune is a web application for the sonification of biological sequences, alignments and structural data. It runs entirely in the browser. Each row of an alignment is a player and each column is a moment in time. Musicians get styles, a mixer, a note editor and a playable keyboard. Scientists get conservation, variants, periodicity, sequence logos and published property mappings beside the sound. It also works backwards: a melody becomes a sequence.
 
 Use it at **<https://nucleotune.org>**. There is nothing to install and no account.
 
@@ -249,7 +249,7 @@ Measured against the [submission guidelines](https://academic.oup.com/nar/pages/
 npm test
 ```
 
-The tests need a current Node.js (written on version 26) and no packages. They run the shipped `studio.html` and `explore.html` in a small stand-in for a browser page (`tests/helpers/`) and compare results with definitions, the published mapping table and a snapshot of the notes every example plays (`tests/playback.json`). Sound, drawing on screen and image export need a real browser.
+More than 1,400 tests check the app. They need a current Node.js (written on version 26) and no packages. They run the shipped `studio.html` and `explore.html` in a small stand-in for a browser page (`tests/helpers/`) and compare results with definitions, the published mapping table and a snapshot of the notes every example plays (`tests/playback.json`). Sound, drawing on screen and image export need a real browser.
 
 After a change of the app, and before a push, set the build date and the build number:
 
@@ -300,6 +300,14 @@ Codon usage: counted from the [codon usage database](https://www.kazusa.or.jp/co
 Reference tones follow [Putra and Setiawan (2024)](https://doi.org/10.7717/peerj-cs.2275), who found that several reference tones lower the error in reading a value by ear. Hearing a tree itself follows the idea of [Boutin and de Vienne (2017)](https://hal.science/hal-01893569). Structure confidence: B-factors as deposited, and pLDDT as defined by [Jumper et al. (2021)](https://doi.org/10.1038/s41586-021-03819-2).
 
 Sound forecast: harmony uses the interval class index of [Huron (1994)](https://doi.org/10.2307/40285624); equal weights for key, harmony and melody are our choice. The circle of fifths as a measure of how closely keys are related: [Krumhansl and Kessler (1982)](https://doi.org/10.1037/0033-295X.89.4.334); its use for amino acids and for choosing chords is ours.
+
+## Cite
+
+If you use Nucleotune in your work, please cite it, with the version that Help shows:
+
+> Pavlopoulos GA. Nucleotune: a web application for the sonification of biological sequences, alignments and structural data. Version 1.0.0. 2026. <https://github.com/PavlopoulosLab/Nucleotune>
+
+If you use the five property mappings, please cite Martin, Meagher and Barker (2021) as well, listed under License.
 
 ## License
 
