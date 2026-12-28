@@ -227,22 +227,6 @@ Aligned FASTA, Clustal, Stockholm, or one sequence per line. Matrices and profil
 
 No server code, accounts, cookies, analytics or third-party scripts. Sequences and files stay in the browser unless you send one to BLAST or a motif network to Arena3D. Fetching a record or a structure sends only the identifier or gene symbol to the chosen database, and after a Pfam import the accessions of the chosen members go to UniProt, to look for structures. *Get annotations* sends the UniProt accessions, typed or read from the row names, to UniProt and, for human proteins, to AlphaFold DB. If you choose an example that comes with structures, their PDB codes go to rcsb.org when the Biology tab is open. There are two exceptions. *BLAST at NCBI*, after a confirmation, sends the letters of one chosen sequence, without its name. *Arena3D* receives the names of the rows that hold a motif, the links to their records, the letters of the motifs and their chords, and keeps them for an hour. NORMA is handed the same network inside the browser. Work is held in session storage so that a refresh does not lose it, and goes when the tab closes. Only if the visitor ticks *Keep my work in this browser* does a copy stay in local storage. The theme and a few choices about what the page shows are kept in local storage too.
 
-## NAR Web Server Issue checklist
-
-Measured against the [submission guidelines](https://academic.oup.com/nar/pages/Submission_Webserver) as read on 25 December 2026. Check the page again before any submission.
-
-| Requirement | Status |
-| --- | --- |
-| Free, no login or e-mail | Met |
-| Sample data loads with one click | Met |
-| Help with result interpretation and live sample outputs | Met (`help.html`) |
-| Standard license shown on the landing page | Met (MIT) |
-| User data kept private | Met: processed in the browser |
-| No tracking or third-party cookies | Met: no cookies at all |
-| Analyzes user data, not a static portal | Met |
-| Tested in two common browsers | **Open**: tested in a Chromium browser only, at phone, tablet and desktop sizes. Not yet on a real phone |
-| HTTPS, stable public URL, maintained five years | <https://nucleotune.org>. **Open**: maintenance depends on the group |
-
 ## Development
 
 ```bash
