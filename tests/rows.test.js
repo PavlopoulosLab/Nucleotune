@@ -53,16 +53,23 @@ test('one sequence alone needs no boxes', () => {
     assert.equal($('rowsBox').hidden, true)
 });
 
-test('the library lists single sequences apart from alignments', () => {
+test('every example is under one kind, and the DNA and RNA lists hold their alignments, first', () => {
     const { run } = openStudio(),
-        listed = id => run("$('" + id + "').querySelectorAll('button').map(b => +b.dataset.do.split(' ')[1]).map(i => { pick(i); return rows.length })");
-    const singles = ['singleProtein', 'singleDNA', 'singleRNA'].flatMap(listed),
-        groups = listed('alignments');
-    // The shelf of examples with structures repeats some of both, and each says what it brings.
+        listed = id => run("$('" + id + "').querySelectorAll('button').map(b => +b.dataset.do.split(' ')[1]).map(i => { pick(i); return [shelf[i][0], shelf[i][1], rows.length] })"),
+        [families, protein, dna, rna] = ['alignments', 'singleProtein', 'singleDNA', 'singleRNA'].map(listed);
+    // The shelf of examples with structures repeats some of these, and each says what it brings.
     assert.ok(run("$('shelf3d').querySelectorAll('.has3d').length") >= 15);
-    assert.ok(singles.length >= 12 && singles.every(n => n === 1));
-    assert.ok(groups.length >= 15 && groups.every(n => n > 1));
-    assert.equal(singles.length + groups.length, run('shelf.length - shelfRetired.size'))
+    assert.ok(families.length >= 15 && families.every(x => x[1] === 'Protein' && x[2] > 1));
+    assert.ok(protein.length >= 5 && protein.every(x => x[1] === 'Protein' && x[2] === 1));
+    for (const [type, list] of [['DNA', dna], ['RNA', rna]]) {
+        assert.ok(list.every(x => x[1] === type), type);
+        assert.ok(list.slice(0, 8).every(x => x[2] > 4), type + ' opens with alignments of more than four rows');
+        const alone = list.map(x => x[2] === 1);
+        assert.deepEqual(alone, [...alone].sort((a, b) => a - b), type + ' single sequences last')
+    }
+    const names = [families, protein, dna, rna].flat().map(x => x[0]);
+    assert.equal(new Set(names).size, names.length, 'none is listed twice');
+    assert.equal(names.length, run('shelf.length - shelfRetired.size'))
 });
 
 test('the first example brings an alignment of more than five rows, structures and variants', () => {
@@ -94,25 +101,62 @@ const measure = (run, i) => {
     return { rows: seqs.length, gaps: columns.flat().filter(x => x === '-').length / columns.flat().length, conserved: columns.filter(c => top(c) >= seqs.length * .8).length / columns.length, empty: columns.filter(c => c.every(x => x === '-')).length }
 };
 
+const GAPPY = ['Digestive enzymes', 'Ribonucleases', 'SAM riboswitches'];
+
 test('every listed alignment is well conserved and has few gaps', () => {
     const { run } = openStudio(),
-        listed = run("$('alignments').querySelectorAll('button').map(b => +b.dataset.do.split(' ')[1])");
+        listed = run("shelf.flatMap((x, i) => families[x[2]] && !shelfRetired.has(x[0]) ? [i] : [])");
     let large = 0;
     for (const i of listed) {
         const name = run('shelf[' + i + '][0]'),
             m = measure(run, i);
         assert.equal(m.empty, 0, name);
-        assert.ok(m.gaps <= .04, name + ' has ' + m.gaps + ' gaps');
-        assert.ok(m.conserved >= .35, name + ' is conserved in ' + m.conserved);
+        // Three are there to show gaps, so they may have more, but still few.
+        const gappy = GAPPY.includes(name);
+        assert.ok(m.gaps <= (gappy ? .1 : .04), name + ' has ' + m.gaps + ' gaps');
+        assert.ok(!gappy || m.gaps >= .04, name + ' shows some gaps');
+        assert.ok(m.conserved >= (gappy ? .3 : .35), name + ' is conserved in ' + m.conserved);
         large += m.rows > 10
     }
-    assert.ok(large >= 12, large + ' alignments of more than ten rows')
+    assert.ok(large >= 12, large + ' alignments of more than ten rows');
+    for (const name of GAPPY) assert.ok(listed.some(i => run('shelf[' + i + '][0]') === name), name + ' is listed')
 });
 
 test('among examples with structures, alignments of many species are listed before those of two or three', () => {
     const { run } = openStudio(),
-        many = run("$('alignments').querySelectorAll('button').map(b => families[shelf[+b.dataset.do.split(' ')[1]][2]].split('>').length - 1 > 5)");
-    assert.equal(many.indexOf(false), 11)
+        many = run("$('alignments').querySelectorAll('button').map(b => shelf[+b.dataset.do.split(' ')[1]]).filter(x => shelfStructures[x[2]]).map(x => shelfRows(x) > 5)");
+    assert.ok(many.includes(true) && many.includes(false));
+    assert.deepEqual(many, [...many].sort((a, b) => b - a))
+});
+
+test('there are families of DNA and RNA, microRNAs among them, and few single ones', () => {
+    const { run } = openStudio(),
+        rows = run("shelf.filter(x => !shelfRetired.has(x[0])).map(x => [x[0], x[1], shelfRows(x)])"),
+        of = (type, some) => rows.filter(x => x[1] === type && some(x[2])).length;
+    assert.ok(of('RNA', n => n > 4) >= 11, 'RNA families');
+    assert.ok(of('DNA', n => n > 4) >= 8, 'DNA families');
+    assert.ok(of('RNA', n => n === 1) <= 2, 'single RNA');
+    assert.ok(rows.filter(x => /^(let-7|miR-)/.test(x[0]) && x[2] > 4).length >= 7, 'microRNA families');
+});
+
+test('the badge of every example says how many rows it loads, also when a name holds a change such as c.35G>A', () => {
+    const { run } = openStudio();
+    for (const i of run('shelf.flatMap((x, i) => families[x[2]] ? [i] : [])')) {
+        const said = +/Aligned, (\d+) rows/.exec(run('shelfBadges(shelf[' + i + '])'))[1];
+        run('ACTIONS.pick(' + i + ')');
+        assert.equal(said, run('rows.length'), run('shelf[' + i + '][0]'))
+    }
+});
+
+test('the KRAS example holds the G12D mutation, one base away from the human gene', () => {
+    const { run } = openStudio();
+    run("ACTIONS.pick(shelf.findIndex(x => x[0] === 'KRAS genes and a cancer mutation'))");
+    const [human, mutant] = run('rows.map(r => r.seq)'),
+        changed = [...human].flatMap((c, i) => c === mutant[i] ? [] : [c + (i + 1) + mutant[i]]);
+    assert.deepEqual(changed, ['G35A']);
+    assert.equal(human.slice(33, 36), 'GGT');
+    assert.equal(mutant.slice(33, 36), 'GAT');
+    assert.ok(run('rows.length') >= 8)
 });
 
 test('the Pfam families of older links still come aligned, with structures, and link to InterPro', () => {

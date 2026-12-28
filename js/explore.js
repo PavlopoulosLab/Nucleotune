@@ -528,7 +528,7 @@ const pairText = h => [h.source, h.target].map(x => '>' + x.species.replace('_',
     EXAMPLES = [
         // A family that comes with variants opens with them placed on its reference row.
         // The one the page opens with is first, then those of many species.
-        ...shelf.filter(x => families[x[2]] && !shelfRetired.has(x[0])).sort((a, b) => (b === shelf[0]) - (a === shelf[0]) || (families[b[2]].split('>').length > 6) - (families[a[2]].split('>').length > 6)).map(([title, type, ids]) => ({
+        ...shelf.filter(x => families[x[2]] && !shelfRetired.has(x[0])).sort((a, b) => (b === shelf[0]) - (a === shelf[0]) || (shelfRows(b) > 5) - (shelfRows(a) > 5)).map(([title, type, ids]) => ({
             name: title + ', ' + (type === 'Protein' ? 'protein' : type) + ', ' + families[ids].match(/^>/gm).length + ' rows', title, text: families[ids], type,
             ...shelfVariants[ids] && { variants: shelfVariants[ids].text, reference: shelfVariants[ids].ref, first: shelfVariants[ids].origin }
         })),

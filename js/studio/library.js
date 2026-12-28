@@ -1,14 +1,15 @@
 'use strict';
 // Library, record fetching, import handlers and keyboard shortcuts.
 // Each example says what it brings: how many aligned rows, and whether structures come with it.
-const shelfBadges = ([, , ids]) => {
-    const n = families[ids] ? families[ids].split('>').length - 1 : 1,
+const shelfBadges = x => {
+    const ids = x[2],
+        n = shelfRows(x),
         codes = shelfStructures[ids],
         found = shelfVariants[ids]?.text.split('\n').length - 1;
     return '<span class="badges"><span>' + (n > 1 ? 'Aligned, ' + n + ' rows' : 'One sequence') + '</span>' + (codes ? '<span class="has3d">3D: ' + codes.join(', ') + '</span>' : '') + (found ? '<span class="hasVariants">' + found + ' variants</span>' : '') + '</span>'
 };
-// What an example brings, for its place in a list: variants first, then structures, then many rows, then the order of the list.
-const shelfRank = ([, , ids]) => (shelfVariants[ids] ? 4 : 0) + (shelfStructures[ids] ? 2 : 0) + (families[ids]?.split('>').length > 6 ? 1 : 0);
+// What an example brings, for its place in a list: variants first, then structures, then many rows, then a few, then the order of the list.
+const shelfRank = x => (shelfVariants[x[2]] ? 8 : 0) + (shelfStructures[x[2]] ? 4 : 0) + (shelfRows(x) > 5 ? 2 : shelfRows(x) > 1 ? 1 : 0);
 const shelfChoices = wanted => '<div class="choices">' + shelf.map((x, i) => [x, i]).filter(([x]) => wanted(x) && !shelfRetired.has(x[0]))
     .sort(([a, i], [b, j]) => shelfRank(b) - shelfRank(a) || i - j)
     .map(([x, i]) => '<button ' + act('pick', i) + '>' + x[0] + '<small>' + x[4] + '</small>' + shelfBadges(x) + '</button>').join('') + '</div>';
@@ -27,14 +28,16 @@ const NCBI_FASTA = id => 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.f
 // One kind of example is in sight at a time.
 const SHELVES = [
     ['With 3D', 'shelf3d', 'Each comes with structures from the Protein Data Bank. In the Bioscientist tab they are fetched when you choose one, so a connection is needed for them; the sequences work offline.', shelfChoices(x => shelfStructures[x[2]])],
-    ['Families', 'alignments', 'Related sequences of several species, already aligned.', shelfChoices(x => families[x[2]])],
-    ...['Protein', 'DNA', 'RNA'].map(type => [type === 'Protein' ? 'Proteins' : type, 'single' + type, 'One sequence.' + (type === 'RNA' ? ' Messenger RNA uses U in place of T.' : ''), shelfChoices(x => x[1] === type && !families[x[2]])]),
+    ['Protein families', 'alignments', 'Related proteins, already aligned.', shelfChoices(x => x[1] === 'Protein' && families[x[2]])],
+    ['Single proteins', 'singleProtein', 'One sequence.', shelfChoices(x => x[1] === 'Protein' && !families[x[2]])],
+    ['DNA', 'singleDNA', 'Genes and marker genes of several species, already aligned, then single sequences.', shelfChoices(x => x[1] === 'DNA')],
+    ['RNA', 'singleRNA', 'MicroRNAs and other RNA families, already aligned, then single sequences. RNA has U in place of T.', shelfChoices(x => x[1] === 'RNA')],
     ['Lessons', 'shelfLessons', '', ''],
     ['Test patterns', 'shelfTests']
 ];
 $('shelves').innerHTML = SHELVES.map(([name, id]) => '<button ' + act('shelf', id) + ' aria-pressed="false">' + name + '</button>').join('');
 $('shelves').insertAdjacentHTML('afterend', SHELVES.slice(0, -1).map(([, id, about, choices]) => '<div id="' + id + '" hidden>' + (about && '<p>' + about + ' Choose one, then press Play.</p>') + choices + '</div>').join(''));
-$('library').insertAdjacentHTML('beforeend', '<details><summary>Where the examples come from</summary><p>They are stored with the app and work offline. Protein records are from <a target="_blank" rel="noopener" href="https://www.uniprot.org/help/license">UniProtKB (CC BY 4.0)</a>, DNA and messenger RNA from NCBI Nucleotide, and short RNA from RNAcentral. Alpha and beta globins were aligned with FAMSA2 and Sixteen globins by global alignment. The histones have equal lengths and need no gaps. The families of 11 or more species were aligned for this app, step by step with BLOSUM62, and cut to the part that all members share. U6 and 5S RNA are members of the seed alignments of <a target="_blank" rel="noopener" href="https://rfam.org/">Rfam (CC0)</a>. The variants of beta globin are from UniProtKB, with their dbSNP numbers, and are those that <a target="_blank" rel="noopener" href="https://www.ncbi.nlm.nih.gov/clinvar/">ClinVar</a> calls pathogenic. The accessions are kept in the names.</p></details>');
+$('library').insertAdjacentHTML('beforeend', '<details><summary>Where the examples come from</summary><p>They are stored with the app and work offline. Protein records are from <a target="_blank" rel="noopener" href="https://www.uniprot.org/help/license">UniProtKB (CC BY 4.0)</a>, DNA and messenger RNA from NCBI Nucleotide, and microRNA families from miRBase 23.1. Alpha and beta globins were aligned with FAMSA2 and Sixteen globins by global alignment. The histones have equal lengths and need no gaps. The families of 11 or more species were aligned for this app, step by step with BLOSUM62, and cut to the part that all members share. The digestive enzymes and ribonucleases are members of the seed alignments of Pfam (CC0). The coding genes and barcodes were chosen with equal lengths, or set codon by codon, and are cut to one region where the text says so. U6 and 5S RNA, the microRNA hairpins, HIV TAR, the coronavirus frameshift signals and the SAM riboswitches are members of the seed alignments of <a target="_blank" rel="noopener" href="https://rfam.org/">Rfam (CC0)</a>. The variants of beta globin are from UniProtKB, with their dbSNP numbers, and are those that <a target="_blank" rel="noopener" href="https://www.ncbi.nlm.nih.gov/clinvar/">ClinVar</a> calls pathogenic. The accessions are kept in the names.</p></details>');
 ACTIONS.shelf = id => {
     SHELVES.forEach(([, other], k) => {
         $(other).hidden = other !== id;
