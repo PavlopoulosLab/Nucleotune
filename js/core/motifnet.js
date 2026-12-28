@@ -7,7 +7,7 @@
     SS.NET_LAYERS = ['Sequences', 'Motifs', 'Chords'];
     SS.NET_COLORS = { Sequences: '#2a9d8f', Motifs: '#e09f3e', Chords: '#7b5ea7' };
 
-    // rows: [{ name, url }]; motifs: [{ text, kind, p, places: [{ row, columns }], chords: [names] }].
+    // rows: [{ name, url }]; motifs: [{ text, kind, expected (blocks have none), places: [{ row, columns }], chords: [names] }].
     // Names are unique across the layers, since a name in two layers would be one node in both.
     SS.motifNetwork = (rows, motifs) => {
         const nodes = [],

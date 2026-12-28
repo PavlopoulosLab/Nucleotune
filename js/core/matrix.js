@@ -93,14 +93,16 @@
     function readTable(lines) {
         const cut = l => l.split(/\s*[,;\t]\s*|\s+/),
             head = cut(lines[0]).map(x => x.trim()),
+            // Nucleotune saves a profile with the chance of a gap and the number of sites after the letters.
+            own = head.length > 2 && /^gap$/i.test(head.at(-2)) && /^sites$/i.test(head.at(-1)) ? 2 : 0,
             from = head.length && !/^[A-Z]$/i.test(head[0]) && /^(pos(ition)?|#|column|)$/i.test(head[0]) ? 1 : 0,
-            letters = head.slice(from).map(x => x.toUpperCase());
+            letters = head.slice(from, head.length - own).map(x => x.toUpperCase());
         if (letters.length < 4 || lines.length < 2 || letters.some(x => !/^[A-Z]$/.test(x)) || new Set(letters).size < letters.length) return null;
         const body = lines.slice(1).map(cut);
         if (!body.every(allNumbers)) return null;
-        const extra = body[0].length - letters.length;
+        const extra = body[0].length - letters.length - own;
         if (extra < 0 || extra > 1 || body.some(v => v.length !== body[0].length)) fail('every line needs one number for each letter.');
-        return { format: 'Frequency table', positions: body.map(v => Object.fromEntries(letters.map((x, k) => [x, +v[k + extra]]))) }
+        return { format: 'Frequency table', positions: body.map(v => Object.fromEntries(letters.map((x, k) => [x, +v[k + extra]]))), ...own && { whole: 1, counts: body.map(v => +v.at(-1)) } }
     }
 
     // Null when the text is no matrix.
@@ -113,23 +115,34 @@
         return made
     };
 
+    // How far shares can miss their sum because the file rounds them: half of the last digit for every letter.
+    const rounding = positions => {
+        const values = positions.flatMap(Object.values),
+            digits = [1, 2, 3, 4].find(d => values.every(v => Math.abs(v * 10 ** d - Math.round(v * 10 ** d)) < 1e-6)) ?? 5;
+        return Math.max(.02, Math.min(.25, Object.keys(positions[0]).length * .5 / 10 ** digits + 1e-6))
+    };
     // The probability of each letter at each position. Counts are divided by their sum. Shares are taken as they are, and
     // where they add up to less than 1, the rest is the chance of a gap. `sites` says how many sequences a position was
     // counted in, for the correction of few rows, and is 0 where the file does not tell or has corrected its numbers itself.
-    SS.matrixProfile = ({ format, positions, whole, sites = 0, more }) => {
-        const sums = positions.map(p => Object.values(p).reduce((a, b) => a + b, 0)),
+    // `counts` has that number for each position, where the file gives it.
+    SS.matrixProfile = ({ format, positions, whole, sites = 0, counts, more }) => {
+        const total = p => Object.values(p).reduce((a, b) => a + b, 0),
+            integers = positions.every(p => Object.values(p).every(Number.isInteger));
+        // Percentages have decimals and add up to 100 at most.
+        if (!whole && !integers && Math.abs(Math.max(...positions.map(total)) - 100) < 2) positions = positions.map(p => Object.fromEntries(Object.entries(p).map(([x, v]) => [x, v / 100])));
+        const sums = positions.map(total),
             most = Math.max(...sums),
-            counted = !whole && most > 1.02;
+            counted = !whole && most > 1 + (integers ? 0 : rounding(positions));
         if (!(most > 0)) fail('all numbers are 0.');
         return {
             format, more: !!more,
-            sites: counted ? Math.round(most) : whole ? 0 : sites,
+            sites: counts ? Math.max(...counts) : counted ? Math.round(most) : whole ? 0 : sites,
             positions: positions.map((p, i) => {
                 // The rounding of shares leaves sums a little under or over 1.
                 const n = !sums[i] ? 0 : counted || sums[i] >= (whole ? .9995 : .98) ? 1 : sums[i],
                     c = {};
                 for (const [x, v] of Object.entries(p)) if (v > 0) c[x.toUpperCase()] = v / sums[i] * n;
-                return { n, c, sites: counted ? Math.round(sums[i]) : whole ? 0 : Math.round(sites * n) }
+                return { n, c, sites: counts ? counts[i] : counted ? Math.round(sums[i]) : whole ? 0 : Math.round(sites * n) }
             })
         }
     };
@@ -137,10 +150,23 @@
     const firstOnly = (text, m) => {
         if (!m.more) return text;
         const lines = text.split(/\r\n?|\n/),
-            nth = (test, k) => lines.findIndex(l => test.test(l.trim()) && !k--),
-            motif = nth(/^MOTIF\b/i, 1),
-            end = m.format === 'JASPAR matrix' ? nth(/^>/, 1) : m.format === 'MEME motif' ? motif < 0 ? nth(/^letter-probability matrix/i, 1) : motif : nth(/^\/\/$/, 0) + 1;
-        return end > 0 ? lines.slice(0, end).join('\n') + '\n' : text
+            after = (test, from) => lines.findIndex((l, i) => i >= from && test.test(l.trim())),
+            // Where the numbers of the first matrix begin, and what comes after them. What stands before may use the same words.
+            [start, next] = {
+                'JASPAR matrix': [/\S/, /^>/],
+                'MEME motif': [/^letter-probability matrix/i, /^(MOTIF\b|letter-probability matrix)/i],
+                'TRANSFAC matrix': [/^P[0O]\s+[A-Z](\s+[A-Z])+$/i, /^(\/\/$|P[0O]\s)/i],
+                'HMMER profile': [/^HMM\s/, /^\/\/$/]
+            }[m.format],
+            end = after(next, after(start, 0) + 1);
+        if (end < 0) return text;
+        const cut = lines.slice(0, end + (lines[end].trim() === '//')).join('\n') + '\n';
+        // What is kept has to give the same matrix again.
+        try {
+            return JSON.stringify(SS.readMatrix(cut)?.positions) === JSON.stringify(m.positions) ? cut : text
+        } catch {
+            return text
+        }
     };
     // The one row that stands for a profile in the alignment.
     SS.CONSENSUS_ROW = 'Consensus of the profile';

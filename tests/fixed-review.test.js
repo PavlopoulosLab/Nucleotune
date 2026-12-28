@@ -107,7 +107,7 @@ test('the report says which columns were paired, how many motifs are kept and wh
     const html = (await report(page, false))['report.html'];
     assert.match(html, /first 400 from the left/);
     assert.match(html, /no evidence of a contact/);
-    assert.match(html, /The 8 strongest motifs/);
+    assert.match(html, /The 8 most surprising motifs/);
     assert.match(html, /only one possible tree/);
     assert.doesNotMatch(html, /dispersion index comes from/i)
 });
@@ -171,7 +171,7 @@ test('an alignment and a GFF file dropped together are both read, the alignment 
 test('a key is held by the main button only, and let go when the release was missed', () => {
     const page = open(['ACGT'], 'DNA', '?view=music'),
         { run, $, fire } = page;
-    run('audio = async () => {}; 1');
+    run('audio = () => new Promise(() => {}); 1');
     const key = $('keys').querySelectorAll('[data-note]')[5],
         e = more => ({ pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1, clientX: 5, clientY: 5, target: key, preventDefault() {}, ...more }),
         down = x => $('keys').dispatchEvent({ type: 'pointerdown', ...x });
@@ -186,7 +186,7 @@ test('a key is held by the main button only, and let go when the release was mis
 test('a key held by the mouse keeps its note when the octave moves', () => {
     const page = open(['ACGT'], 'DNA', '?view=music'),
         { run, $ } = page;
-    run('audio = async () => {}; 1');
+    run('audio = () => new Promise(() => {}); 1');
     const key = $('keys').querySelectorAll('[data-note]')[5],
         e = type => ({ type, pointerId: 1, pointerType: 'mouse', button: 0, buttons: 1, clientX: 5, clientY: 5, target: key, preventDefault() {} });
     page.give('underTest', key);

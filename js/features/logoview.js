@@ -191,7 +191,7 @@ refresh = function() {
     $('logoFixHere').checked = $('logoFix').checked;
     $('logoHear').textContent = inLogo() ? 'Stop hearing the logo' : 'Hear the logo';
     $('logoHear').setAttribute('aria-pressed', String(inLogo()));
-    $('logoNote').textContent = profile ? 'A tall letter is probable, and the column is tall where few letters are. Click a column to go there and hear it. Its letters sound as loud as they are tall.' + (profile.sites ? '' : ' The file does not say how many sites it counts, so there is nothing to correct for.') : 'A tall letter is common where the rows agree. ' + (rows.length < 2 ? 'With one sequence every column is full. Open an alignment or a matrix to see a logo.' : 'Click a column to go there and hear it. Its letters sound as loud as they are tall, so gaps and disagreement make it quieter.');
+    $('logoNote').textContent = profile ? 'A tall letter is probable, and the column is tall where few letters are. Click a column to go there and hear it. Its letters sound as loud as they are tall.' + (profile.sites ? '' : profile.format === 'HMMER profile' ? ' The probabilities of a HMMER profile are corrected already, so nothing more is.' : ' The file does not say how many sites it counts, so there is nothing to correct for.') : 'A tall letter is common where the rows agree. ' + (rows.length < 2 ? 'With one sequence every column is full. Open an alignment or a matrix to see a logo.' : 'Click a column to go there and hear it. Its letters sound as loud as they are tall, so gaps and disagreement make it quieter.');
     $('madeRows').hidden = !madeUp();
     $('madeRows').textContent = profile ? 'This is a ' + (profile.format === 'HMMER profile' ? 'profile' : 'matrix') + ' and not an alignment. The row is its consensus, the most probable letter of each position. Logo, entropy and the listening modes for columns use the probabilities themselves. Tests are off, since there are no sequences.' : 'An earlier version made these rows from a matrix. Each column has about the right letters, but no row is a real sequence, so tests are off. Open the matrix again to use its exact probabilities.';
     $('logoFixHere').disabled = $('logoFix').disabled = $('logoFew').disabled = profile?.sites === 0;
@@ -210,13 +210,13 @@ const logoPicture = () => {
 };
 $('logoSave').onclick = () => openPlot(logoPicture);
 // Counts for DNA and RNA in the form of JASPAR, and a table with a letter over each column for proteins. A profile gives its
-// probabilities as such a table, which opens again as the same profile.
+// probabilities as such a table with the gaps and the sites, which opens again as the same profile.
 $('logoTable').onclick = () => {
     const part = cols.slice(A, B + 1);
     if (profile) {
         const letters = [...kind === 'Protein' ? 'ACDEFGHIKLMNPQRSTVWY' : kind === 'RNA' ? 'ACGU' : 'ACGT'];
         for (const x of Object.keys(counts).sort()) if (!letters.includes(x)) letters.push(x);
-        return SS.download('logo.csv', ['position,' + letters.join(','), ...part.map((c, i) => [A + i + 1, ...letters.map(x => c.c[x] ?? 0)].join(','))].join('\n') + '\n', 'text/csv')
+        return SS.download('logo.csv', ['position,' + letters.join(',') + ',gap,sites', ...part.map((c, i) => [A + i + 1, ...letters.map(x => c.c[x] ?? 0), +(1 - c.n).toFixed(6), c.sites].join(','))].join('\n') + '\n', 'text/csv')
     }
     if (kind !== 'Protein') {
         const letters = kind === 'RNA' ? 'ACGU' : 'ACGT',

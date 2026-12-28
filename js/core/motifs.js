@@ -121,7 +121,8 @@
 
     /* words that come back */
     SS.repeatedWords = (rows, from, to, longest = 8, kind = 'Protein') => {
-        const list = [];
+        const list = [],
+            every = new Map; // row and length -> the words of that length in that row, where they are, and the shares of its letters
         rows.forEach((r, row) => {
             const { letters, columns } = lettersOf(r.seq, from, to),
                 f = shares(letters.filter(x => known(x, kind))),
@@ -141,10 +142,11 @@
                     if (!seen) at.set(word, [i]);
                     else if (i - seen.at(-1) >= k) seen.push(i)
                 }
+                every.set(row + ' ' + k, { at, windows, f, columns });
                 for (const [word, places] of at) {
                     if (places.length < 2) continue;
                     const expected = windows * [...word].reduce((s, x) => s * f[x], 1);
-                    list.push({ name: word, text: word, row, count: places.length, expected, tried: Object.keys(f).length ** k, order: SS.atLeast(places.length, expected), places: places.map(i => ({ row, columns: columns.slice(i, i + k) })) })
+                    list.push({ text: word, row, count: places.length, tried: Object.keys(f).length ** k, order: SS.atLeast(places.length, expected) })
                 }
             }
         });
@@ -153,16 +155,20 @@
         const inside = (a, b) => a !== b && a.row === b.row && a.text.length < b.text.length && b.text.includes(a.text) && b.count >= a.count,
             kept = list.filter(a => a.order < .05 && !list.some(b => inside(a, b))),
             words = new Map;
-        // The same word in several rows is one finding.
-        for (const x of kept.sort((a, b) => a.order - b.order)) {
-            const had = words.get(x.text);
-            if (had) {
-                had.places.push(...x.places);
-                had.count += x.count;
-                had.expected += x.expected
-            } else words.set(x.text, x)
+        // The same word in several rows is one finding. It is counted in every row, also where it comes only once or not at
+        // all, or the rows where it is rare would be left out of the comparison with its letters.
+        for (const { text, order } of kept.sort((a, b) => a.order - b.order)) {
+            if (words.has(text)) continue;
+            const places = [];
+            let expected = 0;
+            rows.forEach((r, row) => {
+                const { at, windows, f, columns } = every.get(row + ' ' + text.length);
+                expected += windows * [...text].reduce((s, x) => s * (f[x] ?? 0), 1);
+                for (const i of at.get(text) ?? []) places.push({ row, columns: columns.slice(i, i + text.length) })
+            });
+            words.set(text, { name: text, text, count: places.length, expected, order, places })
         }
-        return [...words.values()].map(({ row, tried, ...x }) => x)
+        return [...words.values()]
     };
 
     /* conserved blocks */

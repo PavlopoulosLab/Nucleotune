@@ -220,7 +220,7 @@ function analysis() {
     });
     $('regions').innerHTML = regions.length + ' highlighted runs' + (regions.length > 50 ? ', the first 50 shown' : '') + ' · ' + regions.slice(0, 50).map(([a, b]) => '<button ' + act('seek', a) + '>' + (a + 1) + '…' + (b + 1) + '</button>').join(' ');
     $('freq').innerHTML = table(['Letter', profile ? 'Expected number' : 'Count', 'Share', 'Distribution', 'Note', 'Hz'], Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, x]) => [k, profile ? x.toFixed(2) : x, pct(x / total), '<div class="meter"><div style="width:' + pct(x / total) + '"></div></div>', map[k] < 0 ? 'Rest' : pitch(map[k]), map[k] < 0 ? '' : hz(map[k]).toFixed(2)]));
-    $('pairs').innerHTML = profile ? NO_SEQUENCES : table(['Row', ...rows.map((r, j) => j + 1)], rows.map((r, j) => [(j + 1) + ' ' + esc(r.name), ...rows.map(t => {
+    $('pairs').innerHTML = madeUp() ? NO_SEQUENCES : table(['Row', ...rows.map((r, j) => j + 1)], rows.map((r, j) => [(j + 1) + ' ' + esc(r.name), ...rows.map(t => {
         let m = 0,
             k = 0;
         for (let i = 0; i < L; i++)

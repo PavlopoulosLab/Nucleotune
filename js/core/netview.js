@@ -28,7 +28,7 @@
         return '#' + [0, 8, 4].map(n => Math.round(255 * part(n, l)).toString(16).padStart(2, '0')).join('')
     };
 
-    // rows: [{ name, url }]; motifs: [{ text, kind, p, q, places: [{ row, columns }], chords: [names], degrees }].
+    // rows: [{ name, url }]; motifs: [{ text, kind, count, expected (blocks have none), places: [{ row, columns }], chords: [names], degrees }].
     SS.netGraph = (rows, motifs, { standing = false } = {}) => {
         const nodes = [],
             links = [],

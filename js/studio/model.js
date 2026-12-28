@@ -163,7 +163,7 @@ function variants() {
         [L === 1 ? 'Position' : 'Positions', L],
         ['Mean information', (cols.reduce((s, c) => s + SS.logo(c, kind, 1).reduce((t, x) => t + x.bits, 0), 0) / L).toFixed(2) + ' bits'],
         ['Mean occupancy', pct(total / L)],
-        ['Sites counted', profile.sites ? profile.sites.toLocaleString('en') : 'Not given'],
+        ...profile.format === 'HMMER profile' ? [] : [['Sites counted', profile.sites ? profile.sites.toLocaleString('en') : 'Not given']],
         [kind === 'Protein' ? 'Variant sites' : 'SNV sites', cols.filter(c => c.v.length).length]
     ] : [
         [rows.length === 1 ? 'Sequence' : 'Sequences', rows.length],

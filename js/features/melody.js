@@ -7,7 +7,7 @@ $('p13').innerHTML = card('Repeats', '<p>Every place is compared with every othe
     card('Local rhythm', '<p>Repeats of 2 to 30 letters, and where they are. Coding DNA often shows a band at 3. The line below is spectral entropy: low where one rhythm stands out, high where none does.</p><canvas id="rhythmMap" height="190" role="img" aria-label="Strength of each repeat length along the sequence"></canvas><p id="rhythmBest"></p>') +
     card('Rows as melodies', '<p>Each row is read as a melody with the current note map, and compared with the reference row. Warping lets one melody linger while the other moves on, so gaps matter less than in the alignment.</p><div id="melodyTable" class="scroll"></div><div class="row">' + button('melodyCsv', 'Comparison CSV') + '</div>') +
     '<div id="wordsBox">' + card('Word signature', '<p>How often each word of three bases occurs. Two DNAs with similar words may be related, but this is a hint and not a test, above all for short sequences. DNA is counted on both strands.</p><canvas id="wordMap" height="120" role="img" aria-label="How often each three-base word occurs"></canvas><p id="wordNote"></p><div class="row"><button id="wordPlay">Hear the signature</button></div>') + '</div>' +
-    card('How these are calculated', '<details><summary>Methods and limits</summary><p>Repeats: the share of equal letters in a window of 12 residues or 24 bases, along every diagonal (a self-similarity matrix, the same as a dot plot). A repeat is listed where at least 60% of residues or 80% of bases agree. Tests, in the Analysis tab, checks whether the longest exact repeat could be chance.</p><p>Local rhythm: a Morlet wavelet on the letters, one letter at a time, without the effect of composition. Longer repeats are measured over longer stretches, so they are placed less exactly.</p><p>Melodies: dynamic time warping (Sakoe and Chiba, 1978) gives the average distance in semitones along the best path. Because any two melodies can be warped somewhat alike, each row is also compared with ' + SHUFFLES + ' shuffled copies of itself. If it is closer than all of them, the order of the letters matters and not only which letters there are. Shared notes is the likeness of the 12 note names used. All of this depends on the note map, so it is not a measure of evolution. Use the identity for that.</p><p>Word signature: overlapping words, on both strands for DNA and as written for RNA. The idea of playing it follows Medina Rodríguez and others (DNA Symphony, 2013). A small number of letters cannot represent a genome.</p></details>');
+    card('How these are calculated', '<details><summary>Methods and limits</summary><p>Repeats: the share of equal letters in a window of 12 residues or 24 bases, along every diagonal (a self-similarity matrix, the same as a dot plot). A repeat is listed where at least 60% of residues or 80% of bases agree. Tests, in the Analysis tab, checks whether the longest exact repeat could be chance.</p><p>Local rhythm: a Morlet wavelet on the letters, one letter at a time, without the effect of composition. Longer repeats are measured over longer stretches, so they are placed less exactly.</p><p>Melodies: dynamic time warping (Sakoe and Chiba, 1978) gives the average distance in semitones along the best path. Because any two melodies can be warped somewhat alike, each row is also compared with ' + SHUFFLES + ' shuffled copies of itself. If it is closer than all of them, the order of the letters matters and not only which letters there are. Shared notes is the likeness of the 12 note names used. All of this depends on the note map, so it is not a measure of evolution, and it replaces neither an alignment nor a search for related sequences. Use the identity for that.</p><p>Word signature: overlapping words, on both strands for DNA and as written for RNA. The idea of playing it follows Medina Rodríguez and others (DNA Symphony, 2013). A small number of letters cannot represent a genome.</p></details>');
 
 let melodyFor = '',
     melodyRows = [],
@@ -157,6 +157,18 @@ function showMelody() {
         key = [raw, kind, val('melodyRow'), val('ref'), JSON.stringify(map), document.documentElement.dataset.theme, $('p13').clientWidth].join('|');
     if (key === melodyFor) return;
     melodyFor = key;
+    if (madeUp()) {
+        // The one row is a consensus: its repeats and rhythms would be those of no sequence.
+        foundRepeats = [];
+        surface('selfMap', 60);
+        surface('rhythmMap', 60);
+        $('wordsBox').hidden = true;
+        $('rhythmBest').textContent = '';
+        $('melodyTable').innerHTML = '';
+        $('melodyCsv').disabled = true;
+        return void ($('repeatTable').innerHTML = '<p>' + NO_SEQUENCES + '</p>')
+    }
+    $('melodyCsv').disabled = false;
     drawSelf(seq);
     drawRhythm(seq);
     drawWords(seq);

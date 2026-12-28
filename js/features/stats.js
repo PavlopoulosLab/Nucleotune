@@ -186,6 +186,11 @@ const nearName = r => r.name.slice(0, 32),
 let nearRows = null,
     nearRef = -1;
 function showNear() {
+    if (madeUp()) {
+        nearRows = null;
+        $('nearPair').hidden = true;
+        return void ($('near').innerHTML = '<p>' + NO_SEQUENCES + '</p>')
+    }
     const ref = num('ref'),
         others = rows.map((r, j) => ({ j, ...SS.comparePair(rows[ref].seq, r.seq, kind) })).filter(x => x.j !== ref && x.compared).sort((a, b) => b.identity - a.identity);
     $('nearPair').hidden = others.length < 2;

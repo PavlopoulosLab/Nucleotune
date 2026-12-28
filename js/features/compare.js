@@ -14,6 +14,10 @@ function safePair(x) {
 const showRestore = () => $('cmpRestore').disabled = !sounds.beforePair;
 
 function showComparison() {
+    if (madeUp()) {
+        $('cmpSites').innerHTML = '';
+        return void ($('cmpStats').innerHTML = '<p>' + NO_SEQUENCES + '</p>')
+    }
     const a = rows[num('cmpA')],
         b = rows[num('cmpB')],
         r = SS.comparePair(a.seq, b.seq, kind);

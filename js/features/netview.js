@@ -68,7 +68,7 @@ function placeNetBody() {
 }
 
 function openNet() {
-    if (!takeMotifs()) return void (motifNetSay.textContent = 'No motif stands out in this range, so there is no network to show.');
+    if (!takeMotifs()) return void (motifNetSay.textContent = madeUp() ? NO_SEQUENCES : 'No motif stands out in this range, so there is no network to show.');
     $('netStanding').checked = false;
     $('netBox').showModal();
     placeNetBody();
@@ -87,7 +87,7 @@ function showNetView() {
     $('netNone').hidden = any;
     if (!any) {
         netMade = '';
-        $('netNone').textContent = cols.length ? 'No motif stands out in this range, so there is no network to show. Try a wider range or other sequences.' : 'Open sequences in the Data tab to see their network.';
+        $('netNone').textContent = madeUp() ? NO_SEQUENCES : cols.length ? 'No motif stands out in this range, so there is no network to show. Try a wider range or other sequences.' : 'Open sequences in the Data tab to see their network.';
         return
     }
     netMade === netFrom() ? fitAgain() : newNet()

@@ -96,7 +96,7 @@ To save a file: `new Blob([await tune.midi()], { type: 'audio/midi' })`.
 | Part | Holds |
 | --- | --- |
 | `title`, `alphabet`, `columns` | What is open |
-| `profile` | `null` for sequences. For a matrix or profile, `{ format, sites }`, with 0 sites if the file does not tell them. Its one row is the consensus |
+| `profile` | `null` for sequences. For a matrix or profile, `{ format, sites }`, with 0 sites if the file does not tell them or, as for HMMER, holds corrected probabilities. Its one row is the consensus |
 | `range`, `reference` | `{ from, to }` and `{ row, first }` |
 | `column`, `playing`, `seconds` | Where the music is, whether it plays, and how long the range takes |
 | `sounding` | The notes of the present column while it plays, as in `notes()` |

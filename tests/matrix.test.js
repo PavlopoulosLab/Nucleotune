@@ -72,6 +72,37 @@ test('a HMMER3 profile gives its match states, and gaps where rows skip them', (
     assert.match(read.note, /insertions/)
 });
 
+test('the first of several matrices is kept with its numbers, whatever stands before it', () => {
+    const matrix = (a, b) => 'letter-probability matrix: alength= 4 w= 2 nsites= 40 E= 0\n' + a + '\n' + b + '\n',
+        // The text output of MEME names a motif several times before its numbers, and TRANSFAC begins with a block of its own.
+        files = [
+            'MEME version 5.5\n\nALPHABET= ACGT\n\nMOTIF AC MEME-1\twidth = 2\n\n\tMotif AC MEME-1 Description\n\n\tMotif AC MEME-1 position-specific probability matrix\n' + matrix('0.5 0.5 0 0', '0 0 0.25 0.75') + '\n\nMOTIF GG MEME-2\n' + matrix('0 0 1 0', '0 0 1 0'),
+            'VV  TRANSFAC MATRIX TABLE\nXX\n//\nAC  M1\nXX\nP0 A C G T\n01 5 5 0 0 M\n02 0 0 5 15 T\nXX\n//\nAC  M2\nP0 A C G T\n01 0 0 4 0 G\n//\n'
+        ];
+    for (const file of files) {
+        const read = SS.readAlignment(file),
+            again = SS.readAlignment(read.text);
+        assert.ok(read.text.length < file.length);
+        assert.deepEqual(again.columns.map(c => c.c), read.columns.map(c => c.c));
+        assert.deepEqual(shares(read), [{ A: .5, C: .5 }, { G: .25, T: .75 }])
+    }
+});
+
+test('rounded shares and percentages are not taken for counts', () => {
+    const letters = [...'ACDEFGHIKLMNPQRSTVWY'],
+        table = rows => 'position,' + letters.join(',') + '\n' + rows.map((r, i) => i + 1 + ',' + letters.map((_, k) => r[k] ?? 0).join(',')).join('\n') + '\n';
+    // Ten times 0.105, written as 0.11 or 0.10, comes to 1.05.
+    let read = SS.readAlignment(table([[.11, .11, .11, .11, .11, .1, .1, .1, .1, .1], [.25, .25]]));
+    assert.equal(read.profile.sites, 0);
+    assert.deepEqual(read.columns.map(c => +c.n.toFixed(6)), [1, .5]);
+    read = SS.readAlignment(table([[33.3, 33.3, 33.4], [25.5, 24.5]]));
+    assert.equal(read.profile.sites, 0);
+    assert.deepEqual(read.columns.map(c => +c.n.toFixed(6)), [1, .5]);
+    // Counts stay counts, also a hundred of them or only two.
+    assert.equal(SS.readAlignment(table([[60, 40], [50, 50]])).profile.sites, 100);
+    assert.equal(SS.readAlignment(table([[1, 1], [2]])).profile.sites, 2)
+});
+
 test('sequences are never taken for a matrix, and broken matrices say what is wrong', () => {
     assert.equal(SS.readAlignment('>a\nACGT\n>b\nACGA\n').format, null);
     assert.throws(() => SS.readAlignment('>MA1\nA [ 1 2 3 ]\nC [ 1 2 ]\nG [ 1 2 3 ]\nT [ 1 2 3 ]\n'), /same number of positions/);
@@ -177,12 +208,17 @@ for (const [name, text] of [['a profile', HMM_LIKE], ['the rows an earlier versi
     run(`load(${JSON.stringify(text)}, 'x'); refresh(); analysis(); 1`);
     await page.wait('Promise.all([testChance(), findBorders(), compareLikeness(), shuffleMaps(), compareGroups(), testBranches()])');
     run('findMotifChords(); findCoupled(); showDuo(); showMany(); showLandscape(); fillSplit(); 1');
-    for (const id of ['chanceNote', 'changeNote', 'likeNote', 'motifChordNote', 'landNote', 'splitFew', 'duoOut', 'manyOut']) assert.match($(id).textContent, /not from sequences/, id);
+    for (const id of ['chanceNote', 'changeNote', 'likeNote', 'motifChordNote', 'landNote', 'splitFew', 'duoOut', 'manyOut', 'near', 'cmpStats', 'pairs']) assert.match($(id).textContent, /not from sequences/, id);
     assert.deepEqual(run('[findings.length, motifFound.length, energies.length, branches.length, foundResults.length, !!likeness, !!coupledFound, !!rowTree(), groupsReady()]'), [0, 0, 0, 0, 0, false, false, false, false]);
     assert.equal($('coupledGo').disabled, true);
+    assert.equal($('nearPair').hidden, true);
+    run('openNet(); 1');
+    assert.match(run("$('motifNetNote').textContent"), /not from sequences/);
     const report = await page.wait('reportFiles(true)');
     assert.doesNotMatch(report[0].text, /p = |p &lt; /);
-    assert.match(report[0].text, /not from sequences/)
+    assert.match(report[0].text, /not from sequences/);
+    assert.doesNotMatch(report[0].text, /Which rows fit the family|averaged over all pairs|too large for it/);
+    assert.ok(!report.some(f => /energy/.test(f.name)))
 });
 
 test('a profile sounds and shows its probabilities', () => {
@@ -197,9 +233,21 @@ test('a profile sounds and shows its probabilities', () => {
     run("chooseBio(4); 1");
     assert.ok(run("events().filter(e => e.i === 1).length") >= 4);
     $('colcsv').onclick();
-    assert.match(downloads.at(-1).text, /\n1,1,A,A,0\.5556,0\.1000/);
-    $('logoTable').onclick();
-    assert.deepEqual(run(`SS.readAlignment(${JSON.stringify(downloads.at(-1).text)}).columns.map(c => c.c)`), run('cols.map(c => c.c)'))
+    assert.match(downloads.at(-1).text, /\n"1","1","A","A","0\.5556","0\.1000"/);
+    // Repeats, rhythms and maps of rows would be those of the consensus, which is no sequence.
+    run("tab(13); 1");
+    assert.match($('repeatTable').innerHTML, /nothing to test or to compare/);
+    assert.equal($('rhythmBest').textContent, '');
+    for (const map of ['Similarity of rows', 'Rows as points', 'Dot plot']) assert.match(run(`($('mapKind').value = '${map}', makeMap().note)`), /not from sequences/, map);
+    // The saved table brings back the letters, the gaps and the number of sites.
+    for (const text of [HMM_LIKE, HMM_LIKE.replace('0.5,0.3,0.1,0', '0.5,0.3,0.185,0'), JASPAR]) {
+        run(`load(${JSON.stringify(text)}, 'x'); refresh(); 1`);
+        $('logoTable').onclick();
+        const kept = 'Object.entries(c.c).map(([x, v]) => x + v.toFixed(9)).sort().join(), +c.n.toFixed(6), c.sites',
+            again = JSON.stringify(downloads.at(-1).text);
+        assert.deepEqual(run(`SS.readAlignment(${again}).columns.map(c => [${kept}])`), run(`cols.map(c => [${kept}])`));
+        assert.equal(run(`SS.readAlignment(${again}).profile.sites`), run('profile.sites'))
+    }
 });
 
 test('a profile comes back from a session and from undo, and an old session keeps its rows', async () => {

@@ -55,6 +55,19 @@ test('words that come back are found once, in their longest form', () => {
     assert.deepEqual(SS.repeatedWords(rowsOf('AAAAAAAAAAAA'), 0, 11), [])
 });
 
+test('a word that comes back is counted in every row, not only where it is a surprise', () => {
+    const rows = rowsOf('MKLWHPQRSTADEWHPQRGGNNCCVVAAWHPQRLIMK', 'ACDEFGHIKLMNPQRSTVWY' + 'YWVTSRQPNMLK' + 'WHPQR', 'ACDEFGHIKLMNPQRSTVWY' + 'YWVTSRQPNMLKIHGFE'),
+        [word] = SS.repeatedWords(rows, 0, 36),
+        alone = SS.repeatedWords(rows.slice(0, 1), 0, 36)[0];
+    assert.equal(word.text, 'WHPQR');
+    assert.deepEqual([word.count, alone.count], [4, 3]);
+    assert.deepEqual(word.places.map(p => p.row), [0, 0, 0, 1]);
+    // Each row adds what its own letters would give, also the row without the word.
+    const share = (seq, x) => [...seq].filter(l => l === x).length / seq.length,
+        expected = rows.reduce((s, r) => s + (r.seq.length - 4) * [...'WHPQR'].reduce((p, x) => p * share(r.seq, x), 1), 0);
+    assert.ok(Math.abs(word.expected - expected) < 1e-12)
+});
+
 test('shuffled sequences seldom have words that come back', () => {
     const random = SS.dice(3),
         letters = 'ACDEFGHIKLMNPQRSTVWY'.repeat(10);
