@@ -25,13 +25,13 @@
         return Array.from(rows, ([name, s]) => '>' + name + '\n' + s).join('\n')
     }
 
-    // Clustal and Stockholm text becomes FASTA. Anything else passes through.
+    // Clustal and Stockholm text and matrices become FASTA. Anything else passes through.
     SS.toFasta = text => {
         const lines = text.replace(/^\uFEFF/, '').split(/\r\n?|\n/),
             head = lines.findIndex(l => l.trim()),
             title = head < 0 ? '' : lines[head].trim(),
             format = STOCKHOLM.test(title) ? 'Stockholm' : CLUSTAL.test(title) ? 'Clustal' : null;
-        if (!format) return { text, format };
+        if (!format) return SS.matrixFasta?.(text) ?? { text, format };
         let body = lines.slice(head + 1);
         const end = format === 'Stockholm' ? body.findIndex(l => l.trim() === '//') : -1,
             more = end >= 0 && body.slice(end + 1).some(l => l.trim());

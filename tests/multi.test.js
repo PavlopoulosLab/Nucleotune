@@ -2,7 +2,9 @@
 // covarying columns, the site-independent energy and the landscape of conserved letters.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import '../js/core/alignment.js';
 import '../js/core/stats.js';
+import '../js/core/motifs.js';
 import '../js/core/multi.js';
 import { openStudio } from './helpers/studio.js';
 
@@ -63,10 +65,12 @@ test('three rows: the relative rate test of Tajima and the odd one out', () => {
     const t = SS.threeRows(a, b, c, 'DNA');
     assert.deepEqual([t.sites, t.same, t.aOnly, t.bOnly, t.cOnly, t.allDiffer], [20, 10, 6, 2, 1, 1]);
     near(t.rate.chi2, 2);
-    near(t.rate.p, .157299, 1e-5);
-    // Expected 3 each: (9 + 1 + 4) / 3.
+    // Few changes get an exact p. Of the 256 ways 8 changes can fall on two rows, 74 are as uneven as 6 and 2.
+    near(t.rate.p, 74 / 256, 1e-12);
+    // Expected 3 each: (9 + 1 + 4) / 3. Of the 3 ** 9 ways, 3261 are no likelier than 6, 2 and 1.
     near(t.odd.chi2, 14 / 3);
-    near(t.odd.p, Math.exp(-7 / 3), 1e-9);
+    near(t.odd.p, 3261 / 19683, 1e-12);
+    assert.deepEqual([t.rate.exact, t.odd.exact], [true, true]);
     // Gaps and unknown letters are left out, and without changes there is no test.
     const none = SS.threeRows('AN-A', 'AAAA', 'AAAA', 'DNA');
     assert.deepEqual([none.sites, none.rate, none.odd], [2, null, null])
@@ -76,7 +80,78 @@ test('a window between three rows is a point of the triangle', () => {
     const [w] = SS.threeWindows(['AAAAAAAAAA', 'AAAAAAAAAA', 'TTTTTAAAAA'], 10, 'DNA');
     assert.deepEqual([w.ab, w.ac, w.bc], [0, .5, .5]);
     // Only the third row differs, so it stands out.
-    assert.deepEqual(w.share, [.25, .25, .5])
+    assert.deepEqual(w.share, [0, 0, 1]);
+    // Rows as far apart from each other lie in the middle, and so do rows that are all the same.
+    for (const rows of [['AAAA', 'CCCC', 'GGGG'], ['AAAA', 'AAAA', 'AAAA']]) SS.threeWindows(rows, 4, 'DNA')[0].share.forEach(x => near(x, 1 / 3, 1e-12));
+    // A to B 1, A to C .75, B to C .75: the shares are 1, 1 and .5 parts of 2.5.
+    const [mixed] = SS.threeWindows(['AAAA', 'CCCC', 'ACGG'], 4, 'DNA');
+    assert.deepEqual([mixed.ab, mixed.ac, mixed.bc], [1, .75, .75]);
+    mixed.share.forEach((x, k) => near(x, [.4, .4, .2][k], 1e-12))
+});
+
+test('with few changes the tests of three rows are exact, and with many they are the chi-square', () => {
+    const rowsWith = (x, y, z) => ['C'.repeat(x) + 'A'.repeat(y + z), 'A'.repeat(x) + 'C'.repeat(y) + 'A'.repeat(z), 'A'.repeat(x + y) + 'C'.repeat(z)],
+        t = (...n) => SS.threeRows(...rowsWith(...n), 'DNA');
+    near(t(4, 0, 0).rate.p, 2 / 16, 1e-12);
+    near(t(3, 0, 0).odd.p, 3 / 27, 1e-12);
+    near(t(5, 5, 5).odd.p, 1, 1e-12);
+    near(t(3, 3, 0).rate.p, 1, 1e-12);
+    // 24 changes are few, 25 are not.
+    assert.equal(t(18, 6, 0).rate.exact, true);
+    const many = t(20, 5, 0).rate;
+    assert.equal(many.exact, false);
+    near(many.p, SS.chiSquareP(9, 1), 1e-12);
+    assert.equal(t(20, 5, 1).odd.exact, false)
+});
+
+test('every module takes the same letters for known ones', () => {
+    for (const kind of ['Protein', 'DNA', 'RNA'])
+        for (const x of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ-.*') {
+            const known = SS.isKnown(x, kind);
+            assert.equal(SS.windowDistances([x, x], 1, 1, kind).d[0][0] !== null, known, kind + ' ' + x + ' in windows');
+            assert.equal(SS.threeRows(x, x, x, kind).sites === 1, known, kind + ' ' + x + ' in three rows');
+            assert.equal(SS.columnBits([{ seq: x }, { seq: x }], kind)[0] > 0, known, kind + ' ' + x + ' in blocks')
+        }
+});
+
+test('the energy of many long rows is ready at once, and each row is compared with the others only', () => {
+    const random = SS.dice(4),
+        make = (n, L) => Array.from({ length: n }, () => Array.from({ length: L }, () => 'ACDEFGHIKLMNPQRSTVWYX-'[Math.floor(random() * 22)]).join('')),
+        few = make(5, 30);
+    // The definition, written out.
+    SS.siteEnergy(few).forEach((e, r) => {
+        let energy = 0;
+        for (let c = 0; c < 30; c++) {
+            const others = few.filter((_, k) => k !== r).map(s => s[c]).filter(x => SS.isKnown(x, 'Protein'));
+            if (SS.isKnown(few[r][c], 'Protein') && others.length) energy -= Math.log((others.filter(x => x === few[r][c]).length + 1 / 20) / (others.length + 1))
+        }
+        near(e.energy, energy, 1e-9)
+    });
+    const seqs = make(64, 12000),
+        start = performance.now();
+    SS.siteEnergy(seqs);
+    const took = performance.now() - start;
+    assert.ok(took < 1200, Math.round(took) + ' ms')
+});
+
+test('a letter pulls only on the places within its reach', () => {
+    // Two rows with one letter each, in the first column.
+    const { depth } = SS.landscape(['A' + '-'.repeat(9), 'A' + '-'.repeat(9)], 'Protein', { reach: 3 });
+    near(depth[0][0], -1 - 1 / Math.sqrt(2), 1e-12);
+    near(depth[0][3], -1 / Math.sqrt(10) - 1 / Math.sqrt(11), 1e-12);
+    assert.deepEqual(depth[0].slice(4), [0, 0, 0, 0, 0, 0]);
+    // And to the left as to the right.
+    const back = SS.landscape(['-'.repeat(9) + 'A', '-'.repeat(9) + 'A'], 'Protein', { reach: 3 }).depth[0];
+    near(back[6], depth[0][3], 1e-12);
+    assert.equal(back[5], 0)
+});
+
+test('the share that axes of distances hold is counted in one way', () => {
+    // One pair of points is farther apart than any space allows, so some axes are negative.
+    const D = [[0, 1, 1, 3], [1, 0, 1, 1], [1, 1, 0, 1], [3, 1, 1, 0]],
+        { explained } = SS.mds(D, 2),
+        { share } = openStudio().run('SS.rowPoints(' + JSON.stringify(D) + ')');
+    near(share, explained[0] + explained[1], 1e-9)
 });
 
 test('two columns that change together stand out, and shuffles say they are no accident', () => {
@@ -320,4 +395,29 @@ test('the statistics of many rows are not worked out again for every column that
     assert.equal(run('pcas'), 0);
     run("($('to').value = '4', range(), 1)");
     assert.ok(run('pcas') > 0, 'a new range is followed')
+});
+
+test('the panels count the selected range, not a column more or less', () => {
+    const { run, $ } = openStudio({ url: '?view=stats' });
+    // The rows differ in columns 2 and 9 only, and the range is 3 to 8.
+    run("($('type').value = 'DNA', load('>a\\nACGTACGTAC\\n>b\\nATGTACGTCC\\n>c\\nATGTACGTCC'), $('from').value = 3, $('to').value = 8, range(), showDuo(), 1)");
+    assert.match($('duoOut').textContent, /The same letter in 6 of 6 columns/);
+    run("($('from').value = 2, $('to').value = 9, range(), showDuo(), 1)");
+    assert.match($('duoOut').textContent, /The same letter in 6 of 8 columns/);
+    assert.match($('duoOut').textContent, /2 changes on A against 0 on B/)
+});
+
+test('the deepest column of a long alignment is named by its place in the alignment', () => {
+    const { run, $ } = openStudio({ url: '?view=stats' }),
+        row = x => x.repeat(210) + 'WW' + x.repeat(108);
+    // Columns 211 and 212 are conserved. From column 11 on, two columns are summed into one.
+    run("($('type').value = 'Protein', load('>a\\n" + row('A') + "\\n>b\\n" + row('C') + "\\n>c\\n" + row('D') + "'), $('from').value = 11, $('to').value = 320, range(), showLandscape(), 1)");
+    assert.match($('landNote').textContent, /around column 211 \(every 2 columns summed\)/)
+});
+
+test('the words of the three-row tests say how p was worked out', () => {
+    const { run, $ } = openStudio({ url: '?view=stats' });
+    run("($('type').value = 'DNA', load('>a\\nCCCCAAAAAA\\n>b\\nAAAAAAAAAA\\n>c\\nAAAAAAAAAA'), showDuo(), 1)");
+    assert.match($('duoOut').textContent, /4 changes on A against 0 on B, chi-square 4\.00, exact p = 0\.125/);
+    assert.match($('duoOut').textContent, /Odd one out: exact p = 0\.037\./)
 });

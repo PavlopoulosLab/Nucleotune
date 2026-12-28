@@ -12,7 +12,7 @@ const has = (run, view, id) => run(`(() => {
         if (c.contains('stats-only') && '${view}' !== 'stats') return false;
         if (!inPanes && c.contains('science-only') && '${view}' !== 'science') return false;
         if (!inPanes && c.contains('music-only') && '${view}' !== 'music') return false;
-        if (/^p\\d+$/.test(e.id ?? '') && !VIEW_TABS['${view}'].includes(+e.id.slice(1))) return false
+        if (/^p\\d+$/.test(e.id ?? '') && !EXPORTS.includes(+e.id.slice(1)) && !VIEW_TABS['${view}'].includes(+e.id.slice(1))) return false
     }
     return true })()`),
     TABS = ['data', 'music', 'science', 'stats'];
@@ -37,15 +37,17 @@ test('a musician gets a plain alignment, whatever a scientist chose for it', () 
 test('every control is in one tab only', () => {
     const { run } = openStudio(),
         WHERE = {
-            data: ['fasta', 'accession', 'blast', 'jump', 'motif', 'from', 'to', 'hearList', 'wav', 'video', 'pdfScore', 'midi', 'figSave', 'colcsv', 'project', 'share'],
-            music: ['style', 'tempo', 'fxReverb', 'editor', 'deskFx', 'map', 'mapBy', 'findNotes', 'fit', 'rare', 'consLoud', 'showMoving', 'showSheet', 'showWaves', 'pianoOpen'],
-            science: ['palette', 'shade', 'rowOrder', 'logo', 'summary', 'trackKey', 'treeToggle', 'showStructure', 'showMaps', 'vcf', 'variantRef', 'landPlot', 'selfMap'],
-            stats: ['chanceGo', 'duoA', 'coupledGo', 'supportGo', 'fft', 'showPlots', 'plotKind', 'cmpA', 'beginStudy']
+            data: ['fasta', 'accession', 'blast', 'jump', 'motif', 'from', 'to', 'hearList', 'project', 'share'],
+            music: ['style', 'fxReverb', 'editor', 'deskFx', 'map', 'mapBy', 'findNotes', 'fit', 'rare', 'consLoud', 'showMoving', 'showSheet', 'showWaves', 'pianoOpen'],
+            science: ['palette', 'shade', 'rowOrder', 'logo', 'summary', 'trackKey', 'treeToggle', 'showStructure', 'showMaps', 'vcf', 'variantRef', 'landPlot', 'methods', 'logoSee'],
+            stats: ['selfMap', 'chanceGo', 'duoA', 'coupledGo', 'supportGo', 'fft', 'showPlots', 'plotKind', 'cmpA', 'beginStudy']
         };
-    for (const [home, ids] of Object.entries(WHERE)) for (const id of ids) assert.deepEqual(TABS.filter(v => has(run, v, id)), [home], id)
+    for (const [home, ids] of Object.entries(WHERE)) for (const id of ids) assert.deepEqual(TABS.filter(v => has(run, v, id)), [home], id);
+    // The play bar, the listening menu and the exports are the same everywhere.
+    for (const id of ['play', 'tempo', 'listenAs', 'wav', 'video', 'pdfScore', 'midi', 'figSave', 'colcsv']) assert.deepEqual(TABS.filter(v => has(run, v, id)), TABS, id)
 });
 
-test('the moving score and the piano are only in Musician', () => {
+test('the moving score and the piano are only in Music', () => {
     const { run } = openStudio();
     run("(setView('music'), $('pianoOpen').click(), setView('science'))");
     assert.deepEqual(run("[$('piano').hidden, $('notes').hidden, document.body.dataset.show]"), [true, true, 'rows']);
@@ -68,7 +70,7 @@ test('what a musician played or switched on does not sound among the data of a s
     assert.equal(run("events().filter(e => e.src === 'You').length"), 1)
 });
 
-test('the musician has every listening mode, and the other tabs hear the data itself', () => {
+test('every workspace has every listening mode, and Biology and Analysis start with the data itself', () => {
     const { run } = openStudio(),
         offered = () => run("Array.from($('mode').options).filter(o => !o.hidden).map(o => o.value)");
     run('pick(7)');

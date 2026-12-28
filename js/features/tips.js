@@ -5,7 +5,7 @@
 (() => {
     const TIPS = SS.TIPS,
         CONTROLS = ['BUTTON', 'SELECT', 'INPUT', 'TEXTAREA', 'SUMMARY', 'A', 'CANVAS'],
-        MARKS = ['tip', 'do', 'edit', 'step', 'hear', 'view-button', 'group', 'jump', 'part'],
+        MARKS = ['tip', 'do', 'edit', 'step', 'hear', 'view-button', 'group', 'jump', 'part', 'track', 'lock'],
         BRIEF = 100, // letters, the most a tooltip shows
         WAIT = 600, // a pointer on its way elsewhere should not raise anything
         LINGER = 150; // time to move the pointer onto the explanation
@@ -30,6 +30,7 @@
             if (e.getAttribute(name) !== null) keys.push(key);
         // A piano key holds a note too, and needs no words.
         if (e.tagName === 'SELECT' && e.getAttribute('data-note') !== null) keys.push('data note');
+        if (e.getAttribute('data-long') !== null) keys.push('data long');
         if (e.tagName === 'SUMMARY') keys.push(e.parentElement.id, 'fold ' + words);
         if (e.tagName === 'TH') keys.push('column ' + words);
         return keys.find(k => k && Object.hasOwn(TIPS, k)) ?? null

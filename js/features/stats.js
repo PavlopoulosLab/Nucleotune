@@ -1,12 +1,11 @@
 'use strict';
 // The Statistics section: is a pattern more than chance, and how sure is an identity.
-const SHUFFLED_VERSIONS = 999,
-    CHANCE_LEAST = 12,
+const CHANCE_LEAST = 12,
     CHANCE_MOST = 5000,
     // Below this a finding is called unlikely to be chance.
     SURE = .05;
 
-$('p4').insertAdjacentHTML('afterbegin', card('Could this be chance?', '<p>Looks for a rhythm, a repeat and a motif in the selected range of one sequence. Then it looks for them again in ' + SHUFFLED_VERSIONS + ' shuffled versions of the same letters.</p><div class="fields"><label>Sequence<select id="chanceRow"></select></label>' + field('chanceKeep', 'Shuffles keep', ['The letters', 'Pairs of letters']) + '<label>Motif, if you have one<input id="chanceMotif" placeholder="N-{P}-[ST]" spellcheck="false" autocomplete="off"></label></div><div class="row"><button id="chanceGo">Compare with shuffled versions</button><button id="chanceCsv" disabled>Save results (CSV)</button></div><p id="chanceNote" role="status"></p><div id="chanceList"></div><details class="fold" id="chanceHow"><summary>How this works</summary><p>p is the share of all versions, the real one included, that are as strong as yours or stronger. It is corrected for the number of findings tested together (Benjamini and Hochberg, 1995). Below 0.05 the app says that chance is unlikely.</p><p>The rhythm is the strongest of all periods from 2 to ' + SS.LONGEST_PERIOD + ' letters, in the sequence and in every shuffled version, so trying many periods is accounted for. The repeat is the longest stretch that comes back letter for letter. The two places may overlap.</p><p>Shuffles that keep pairs of letters also keep how often each letter follows each other one (Altschul and Erickson, 1985). This is the stricter test where neighbors depend on each other, as in DNA. The shuffles are the same each time, so a result can be repeated.</p><p>A finding that is unlikely by chance is not yet a function. It only says that the order of the letters matters.</p></details>'));
+$('p4').insertAdjacentHTML('afterbegin', card('Could this be chance?', '<p>Looks for a rhythm, a repeat and a motif in the selected range of one sequence. Then it looks for them again in many shuffled versions of the same letters.</p><div class="fields"><label>Sequence<select id="chanceRow"></select></label>' + field('chanceKeep', 'Shuffles keep', ['The letters', 'Pairs of letters']) + '<label>Motif, if you have one<input id="chanceMotif" placeholder="N-{P}-[ST]" spellcheck="false" autocomplete="off"></label></div><div class="row"><button id="chanceGo">Compare with shuffled versions</button><button id="chanceCsv" disabled>Save results (CSV)</button></div><p id="chanceNote" role="status"></p><div id="chanceList"></div><details class="fold" id="chanceHow"><summary>How this works</summary><p>p is the share of all versions, the real one included, that are as strong as yours or stronger. It is corrected for the number of findings tested together (Benjamini and Hochberg, 1995). Below 0.05 the app says that chance is unlikely.</p><p>The rhythm is the strongest of all periods from 2 to ' + SS.LONGEST_PERIOD + ' letters, in the sequence and in every shuffled version, so trying many periods is accounted for. The repeat is the longest stretch that comes back letter for letter. The two places may overlap.</p><p>Shuffles that keep pairs of letters also keep how often each letter follows each other one (Altschul and Erickson, 1985). This is the stricter test where neighbors depend on each other, as in DNA. The shuffles are the same each time, so a result can be repeated.</p><p>A finding that is unlikely by chance is not yet a function. It only says that the order of the letters matters.</p></details>'));
 $('near').insertAdjacentHTML('afterend', '<div id="nearPair"><div class="fields"><label>Is this row closer<select id="nearA"></select></label><label>than this one?<select id="nearB"></select></label></div><p id="nearGap" role="status"></p></div><details class="fold" id="nearHow"><summary>How sure the numbers are</summary><p>The interval holds the identity you would expect in 95 of 100 alignments of this length (Wilson, 1927). For the difference of two rows, the columns are drawn anew 1,000 times, or 200 times in alignments of more than 5,000 columns. Both take every column as a separate observation. Neighboring columns often change together, so the real uncertainty is somewhat larger.</p></details>');
 
 // The letters of the chosen row in the range, and the column of each.
@@ -16,7 +15,7 @@ function chanceLetters() {
     for (let i = A; i <= B; i++) if (!gap(seq[i])) columns.push(i);
     return { letters: columns.map(i => seq[i]).join(''), columns }
 }
-const chanceKey = () => [num('chanceRow'), val('chanceKeep'), val('chanceMotif').trim(), kind, A, B, rows[num('chanceRow')]?.seq].join('|');
+const chanceKey = () => [num('chanceRow'), val('chanceKeep'), val('chanceMotif').trim(), kind, A, B, testKey(), rows[num('chanceRow')]?.seq].join('|');
 let chanceFor = '',
     chanceRuns = 0,
     findings = [];
@@ -55,38 +54,45 @@ async function testChance() {
         return stop(e.message)
     }
     if (!found.length) return stop('No rhythm and no repeat to test in this range.');
-    const random = SS.dice(1),
+    const random = testDice(),
         shuffle = val('chanceKeep') === 'Pairs of letters' ? SS.shufflePairs : SS.shuffleLetters;
     for (const f of found) f.shuffled = [];
     showFindings([]);
     chanceFor = key;
     $('chanceGo').disabled = true;
     try {
-        if (!await inPieces(SHUFFLED_VERSIONS, () => {
+        if (!await inPieces(shuffles(), () => {
                 const made = shuffle(letters, random);
                 for (const f of found) f.shuffled.push(f.measure(made))
             }, share => $('chanceNote').textContent = 'Comparing with shuffled versions, ' + Math.round(100 * share) + '%', () => run === chanceRuns && chanceKey() === key)) return forgetFindings()
     } finally {
         $('chanceGo').disabled = false
     }
-    for (const f of found) Object.assign(f, SS.reach(f.value, f.shuffled));
-    SS.correctedP(found.map(f => f.p)).forEach((p, k) => found[k].corrected = p);
+    for (const f of found) Object.assign(f, SS.reach(f.value, f.shuffled), { effect: distanceFrom(f.value, f.shuffled) });
+    correct(found.map(f => f.p)).forEach((p, k) => found[k].corrected = p);
     for (const f of found) Object.assign(f, { row: num('chanceRow'), letters, columns });
     showFindings(found);
-    $('chanceNote').textContent = 'Compared ' + letters.length.toLocaleString('en') + ' letters with ' + SHUFFLED_VERSIONS + ' shuffled versions.'
+    $('chanceNote').textContent = 'Compared ' + letters.length.toLocaleString('en') + ' letters with ' + shuffles().toLocaleString('en') + ' shuffled versions.'
 }
 
 const showP = p => p < .0995 ? p.toFixed(3) : p.toFixed(2),
     timesWord = n => n === 1 ? 'once' : n === 2 ? 'twice' : n + ' times',
     middleOf = list => [...list].sort((a, b) => a - b)[list.length >> 1],
-    reachedBy = f => (f.reached ? f.reached : 'None') + ' of the ' + SHUFFLED_VERSIONS + ' shuffled versions ' + (f.reached === 1 ? 'has' : 'have') + ' ';
+    reachedBy = f => (f.reached ? f.reached : 'None') + ' of the ' + f.shuffled.length.toLocaleString('en') + ' shuffled versions ' + (f.reached === 1 ? 'has' : 'have') + ' ';
 function sentenceOf(f) {
     if (f.what === 'Rhythm') return 'The strongest rhythm has a period of ' + f.period.toFixed(1) + ' letters. ' + reachedBy(f) + 'one as strong.';
     if (f.what === 'Repeat') return 'The longest repeat has ' + f.size + (f.size === 1 ? ' letter, ' : ' letters, ') + (f.size > 30 ? f.letters.substr(f.places[0], 30) + '…' : f.letters.substr(f.places[0], f.size)) + '. ' + reachedBy(f) + 'one as long.';
     if (!f.value) return 'The motif ' + f.motif + ' does not occur in this range.';
     return 'The motif ' + f.motif + ' occurs ' + timesWord(f.value) + '. Shuffled versions have ' + (f.shuffled.reduce((s, x) => s + x, 0) / f.shuffled.length).toFixed(1) + ' on average. ' + reachedBy(f) + 'as many.'
 }
-const isSure = f => f.corrected < SURE;
+const isSure = f => f.corrected < SURE,
+    // How far a value lies from the shuffled ones, in their standard deviations. Null where they are all the same.
+    distanceFrom = (value, shuffled) => {
+        const mean = shuffled.reduce((a, x) => a + x, 0) / shuffled.length,
+            sd = Math.sqrt(shuffled.reduce((a, x) => a + (x - mean) ** 2, 0) / shuffled.length);
+        return sd > 1e-12 ? (value - mean) / sd : null
+    },
+    distanceWords = z => z === null ? '' : ', ' + Math.abs(z).toFixed(1) + ' standard deviations ' + (z < 0 ? 'below' : 'above') + ' their mean';
 
 // The shuffled versions as gray bars and the sequence itself as a line in color.
 function histogram({ value, shuffled, what }) {
@@ -114,7 +120,7 @@ function showFindings(list) {
     $('chanceList').innerHTML = list.length ? list.map((f, k) => {
         const number = SS.letterNumbers(rows[f.row].seq),
             places = (f.places ?? []).slice(0, 12).map(i => '<button ' + act('show', f.columns[i]) + '>' + (number[f.columns[i]] + 1) + '</button>').join(' ');
-        return '<div class="finding"><div><p>' + esc(sentenceOf(f)) + '</p><p><span class="verdict' + (isSure(f) ? ' sure' : '') + '">' + (isSure(f) ? 'Unlikely to be chance' : 'Could be chance') + ', p = ' + showP(f.corrected) + '</span></p><div class="row compact">' + (f.what === 'Rhythm' || f.places.length ? '<button ' + act('hearFinding', k) + '>' + (f.what === 'Rhythm' ? 'Hear the rhythm' : f.what === 'Repeat' ? 'Hear both places' : f.places.length === 1 ? 'Hear it' : f.places.length > 12 ? 'Hear the first 12' : 'Hear all ' + f.places.length) + '</button>' : '') + (places && '<span>At ' + places + (f.places.length > 12 ? ' and ' + (f.places.length - 12) + ' more' : '') + '</span>') + '</div></div>' + histogram(f) + '</div>'
+        return '<div class="finding"><div><p>' + esc(sentenceOf(f)) + '</p><p><span class="verdict' + (isSure(f) ? ' sure' : '') + '">' + (isSure(f) ? 'Unlikely to be chance' : 'Could be chance') + ', p = ' + showP(f.corrected) + '</span>' + distanceWords(f.effect) + '</p><div class="row compact">' + (f.what === 'Rhythm' || f.places.length ? '<button ' + act('hearFinding', k) + '>' + (f.what === 'Rhythm' ? 'Hear the rhythm' : f.what === 'Repeat' ? 'Hear both places' : f.places.length === 1 ? 'Hear it' : f.places.length > 12 ? 'Hear the first 12' : 'Hear all ' + f.places.length) + '</button>' : '') + (places && '<span>At ' + places + (f.places.length > 12 ? ' and ' + (f.places.length - 12) + ' more' : '') + '</span>') + '</div></div>' + histogram(f) + '</div>'
     }).join('') + '<p class="hint">Gray: how the shuffled versions spread. Line: this sequence.</p>' : ''
 }
 
@@ -155,9 +161,9 @@ ACTIONS.hearFinding = k => {
 };
 
 $('chanceGo').onclick = () => testChance().catch(e => tell(e.message));
-$('chanceCsv').onclick = () => csv('chance-tests', ['finding', 'sequence', 'first_column', 'last_column', 'shuffles_keep', 'value', 'period', 'text', 'positions', 'shuffled_versions', 'shuffled_mean', 'shuffled_as_strong', 'p', 'p_corrected'], findings.map(f => {
+$('chanceCsv').onclick = () => csv('chance-tests', ['finding', 'sequence', 'first_column', 'last_column', 'shuffles_keep', 'value', 'period', 'text', 'positions', 'shuffled_versions', 'shuffled_mean', 'shuffled_as_strong', 'p', 'p_corrected', 'standard_deviations_from_mean'], findings.map(f => {
     const number = SS.letterNumbers(rows[f.row].seq);
-    return [f.what, rows[f.row].name, f.columns[0] + 1, f.columns.at(-1) + 1, val('chanceKeep'), f.what === 'Rhythm' ? f.value.toFixed(4) : f.value, f.period?.toFixed(3) ?? '', f.motif ?? (f.what === 'Repeat' ? f.letters.substr(f.places[0], f.size) : ''), (f.places ?? []).map(i => number[f.columns[i]] + 1).join(' '), SHUFFLED_VERSIONS, (f.shuffled.reduce((s, x) => s + x, 0) / f.shuffled.length).toFixed(4), f.reached, f.p.toFixed(4), f.corrected.toFixed(4)]
+    return [f.what, rows[f.row].name, f.columns[0] + 1, f.columns.at(-1) + 1, val('chanceKeep'), f.what === 'Rhythm' ? f.value.toFixed(4) : f.value, f.period?.toFixed(3) ?? '', f.motif ?? (f.what === 'Repeat' ? f.letters.substr(f.places[0], f.size) : ''), (f.places ?? []).map(i => number[f.columns[i]] + 1).join(' '), f.shuffled.length, (f.shuffled.reduce((s, x) => s + x, 0) / f.shuffled.length).toFixed(4), f.reached, f.p.toFixed(4), f.corrected.toFixed(4), f.effect?.toFixed(2) ?? '']
 }));
 
 // Results belong to one sequence, range and choice. Once those change, they go.
@@ -200,7 +206,7 @@ function showGap() {
     const a = num('nearA'),
         b = num('nearB');
     if ($('nearPair').hidden || !within(a, rows) || !within(b, rows)) return;
-    const found = a === b ? null : SS.identityGap(rows[num('ref')].seq, rows[a].seq, rows[b].seq, SS.dice(1), L > 5000 ? 200 : 1000, kind);
+    const found = a === b ? null : SS.identityGap(rows[num('ref')].seq, rows[a].seq, rows[b].seq, testDice(), L > 5000 ? Math.min(200, draws()) : draws(), kind);
     if (!found) return $('nearGap').textContent = 'Choose two different rows.';
     const { gap: by, low, high } = found,
         clear = low > 0 || high < 0,

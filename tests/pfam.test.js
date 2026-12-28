@@ -182,3 +182,9 @@ test('a family plays at once, and structures are not offered for other sequences
     assert.equal(run('played.length'), 1);
     assert.match($('remote').textContent, /The sequences changed, so no structures were added\.$/)
 });
+
+test('a packed answer is unpacked up to a limit', async () => {
+    await assert.rejects(SS.unpackText(gzipSync('A'.repeat(5000)), 4000), /too large/);
+    assert.equal((await SS.unpackText(gzipSync('A'.repeat(4000)), 4000)).length, 4000);
+    await assert.rejects(SS.unpackText(new TextEncoder().encode('A'.repeat(5000)), 4000), /too large/)
+});

@@ -8,13 +8,13 @@ const names = run => run("Array.from($('db').options).map(o => o.value)");
 test('only databases that answer a browser are offered', () => {
     const { run } = openStudio();
     // RNAcentral sends no permission for other sites to read its records, so a lookup there could only fail.
-    assert.deepEqual(names(run), ['UniProt · protein', 'ENA · nucleotide', 'NCBI · DNA', 'NCBI · RNA', 'AlphaFold DB · protein and model', 'miRBase · microRNA', 'Pfam · protein family', 'PDB · structure'])
+    assert.deepEqual(names(run), ['UniProt · protein', 'ENA · nucleotide', 'NCBI · DNA', 'NCBI · RNA', 'AlphaFold DB · protein and model', 'miRBase · microRNA', 'Pfam · protein family', 'Pfam · profile', 'PDB · structure'])
 });
 
 test('each database suggests an identifier of its own', () => {
     const { run, $ } = openStudio(),
         hints = names(run).map(name => { run(`($('db').value = '${name}', $('db').onchange(), 1)`); return $('accession').placeholder });
-    assert.deepEqual(hints, ['P69905', 'X56734', 'NC_012920.1', 'NM_000518.5', 'P69905', 'hsa-miR-21-5p', 'PF00034', '1A3N'])
+    assert.deepEqual(hints, ['P69905', 'X56734', 'NC_012920.1', 'NM_000518.5', 'P69905', 'hsa-miR-21-5p', 'PF00034', 'PF00018', '1A3N'])
 });
 
 for (const [name, id, host, kind, letters] of [
@@ -140,4 +140,24 @@ test('structures of an example are not fetched for other sequences', () => {
     assert.deepEqual(run('asked'), []);
     run(`(setView('music'), ACTIONS.pick(${i}), setView('science'), 1)`);
     assert.equal(run('asked.length'), 1)
+});
+
+test('a sequence pasted where a name belongs is not sent anywhere', async () => {
+    const { run, give, $ } = openStudio(),
+        asked = [];
+    give('fetch', async url => (asked.push(url), { ok: false, status: 404 }));
+    for (const name of names(run).filter(x => !x.startsWith('miRBase')))
+        for (const seq of ['MVLSPADKTNVKAAWG', 'acgtacgtacgt']) {
+            run(`($('db').value = '${name}', $('accession').value = '${seq}', void $('fetchBtn').click(), 1)`);
+            await new Promise(r => setTimeout(r, 1));
+            assert.match($('notice').textContent, /looks like a sequence, so nothing was sent/, name)
+        }
+    run("($('symbol').value = 'MVLSPADKTNVKAAWG', void $('homolog').click(), 1)");
+    await new Promise(r => setTimeout(r, 1));
+    assert.deepEqual(asked, []);
+    // Names with digits, or as short as a gene symbol, still go.
+    for (const id of ['HBB_HUMAN', 'P69905-1']) run(`($('db').value = 'UniProt · protein', $('fetchBtn').disabled = false, $('accession').value = '${id}', void $('fetchBtn').click(), 1)`);
+    run("($('symbol').value = 'CATSPERG', void $('homolog').click(), 1)");
+    await new Promise(r => setTimeout(r, 1));
+    assert.equal(asked.length, 3)
 });

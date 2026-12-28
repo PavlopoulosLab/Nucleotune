@@ -72,7 +72,8 @@
             beat = triplets ? DIVISIONS : unit === 8 && beats % 3 === 0 ? DIVISIONS * 1.5 : unit === 8 ? DIVISIONS / 2 : DIVISIONS,
             // Uneven groups, such as 2 + 2 + 2 + 3 eighths, given in quarter notes.
             groupStarts = score.groups?.map((_, i, all) => all.slice(0, i).reduce((a, x) => a + x, 0) * DIVISIONS),
-            at = column => Math.round(column * bar / perBar),
+            // Between two columns, as the steps of an arpeggio may be, times go to the nearest thirty-second.
+            at = column => Number.isInteger(column) || triplets ? Math.round(column * bar / perBar) : Math.round(column * bar / perBar / 3) * 3,
             bars = Math.max(1, Math.ceil(columns / perBar)),
             end = bars * bar;
         const lay = part => {

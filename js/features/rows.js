@@ -59,6 +59,6 @@ refresh = function() {
 $('grid').addEventListener('click', e => {
     const box = $('grid').getBoundingClientRect(),
         x = e.clientX - box.left,
-        j = viewOrder()[Math.floor((e.clientY - box.top) / (cell < 12 ? 15 : 25))];
+        j = viewOrder()[rowAt(e.clientY - box.top)];
     if (rows.length > 1 && x >= treeRoom && x < left - 4 && j !== undefined) toggleRow(j)
 });

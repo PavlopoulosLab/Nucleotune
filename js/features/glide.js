@@ -2,8 +2,9 @@
 // A preview of the whole alignment in eight seconds, then its conserved stretches one by one: first the overview, then the detail.
 const GLIDE_SECONDS = 8,
     GLIDE_STEPS = 25,
-    KEPT_SHARE = .9,
-    KEPT_LEAST = 5;
+    // The limits of Find regions hold for the overview too.
+    keptLimit = () => num('fraction') / 100,
+    keptLeast = () => num('minSpan');
 let gliding = null;
 // The share of all rows that have the most common known letter. A gap counts against it.
 const keptShare = c => SS.agreeing(c, rows.length, kind);
@@ -25,10 +26,10 @@ function conservedRuns() {
     const out = [];
     let from = -1;
     for (let i = 0; i <= L; i++) {
-        const ok = i < L && keptShare(cols[i]) >= KEPT_SHARE;
+        const ok = i < L && keptShare(cols[i]) >= keptLimit();
         if (ok && from < 0) from = i;
         if (!ok && from >= 0) {
-            if (i - from >= KEPT_LEAST) out.push([from, i - 1]);
+            if (i - from >= keptLeast()) out.push([from, i - 1]);
             from = -1
         }
     }
@@ -104,15 +105,18 @@ function showGlide() {
     $('glide').disabled = heardRows().length < 2;
     $('glide').title = $('glide').disabled ? 'Choose two or more rows to compare' : ''
 }
-let glideFor = null;
+let glideFor = null,
+    glideLimits = '';
 function showRuns() {
     $('glideBox').hidden = rows.length < 2;
-    if (glideFor === cols) return;
+    const limits = val('fraction') + ' ' + val('minSpan');
+    if (glideFor === cols && glideLimits === limits) return;
     glideFor = cols;
+    glideLimits = limits;
     stopGlide();
     showGlide();
     const list = conservedRuns();
-    $('glideList').innerHTML = list.length ? '<p>' + list.length + (list.length === 1 ? ' stretch' : ' stretches') + ' of ' + KEPT_LEAST + ' or more columns where at least 90% of the rows agree' + (list.length > 12 ? '. The 12 longest:' : ', longest first:') + '</p><div class="choices">' + list.slice(0, 12).map(([a, b]) => '<button ' + act('listen', a, b) + ' aria-label="Hear columns ' + (a + 1) + ' to ' + (b + 1) + '">▶︎ ' + (a + 1) + ' to ' + (b + 1) + '</button>').join('') + '<button ' + act('allColumns') + '>Whole alignment</button></div>' : '<p>No stretch of ' + KEPT_LEAST + ' columns where at least 90% of the rows agree.</p>'
+    $('glideList').innerHTML = list.length ? '<p>' + list.length + (list.length === 1 ? ' stretch' : ' stretches') + ' of ' + keptLeast() + ' or more columns where at least ' + num('fraction') + '% of the rows agree' + (list.length > 12 ? '. The 12 longest:' : ', longest first:') + '</p><div class="choices">' + list.slice(0, 12).map(([a, b]) => '<button ' + act('listen', a, b) + ' aria-label="Hear columns ' + (a + 1) + ' to ' + (b + 1) + '">▶︎ ' + (a + 1) + ' to ' + (b + 1) + '</button>').join('') + '<button ' + act('allColumns') + '>Whole alignment</button></div>' : '<p>No stretch of ' + keptLeast() + ' columns where at least ' + num('fraction') + '% of the rows agree.</p>'
 }
 ACTIONS.allColumns = () => $('entire').click();
 $('glide').onclick = () => gliding ? stopGlide() : startGlide().catch(e => tell(e.message));

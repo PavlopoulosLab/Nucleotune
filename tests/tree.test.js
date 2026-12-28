@@ -103,3 +103,15 @@ test('uncertain letters put no two rows together', () => {
     assert.equal(page.run('(() => { const d = SS.treeSupport(rows.map(r => r.seq), SS.dice(1), kind); d.again(); return d.share({ children: [{ row: 0 }, { row: 1 }] }) })()'), 0);
     assert.equal(page.run("SS.identityGap(rows[0].seq, rows[1].seq, rows[2].seq, SS.dice(1), 50, kind).gap"), -1)
 });
+
+test('distances that become negative while the tree is built stay so, as in the published method', () => {
+    // The groups that ape::nj 5.8.1 gives in R for this matrix. With negative distances set to 0 along the way, 2 and 5 are not neighbors.
+    const D = [[0, 4, 6, 6, 2, 5], [4, 0, 1, 1, 1, 1], [6, 1, 0, 9, 1, 3], [6, 1, 9, 0, 1, 6], [2, 1, 1, 1, 0, 1], [5, 1, 3, 6, 1, 0]],
+        t = pure('SS.neighborJoining(' + JSON.stringify(D) + ')'),
+        groups = n => n.children ? [leaves(n), ...n.children.flatMap(groups)] : [],
+        half = g => (g.includes(0) ? g : [0, 1, 2, 3, 4, 5].filter(x => !g.includes(x))).sort().join('');
+    assert.deepEqual([...new Set(groups(t).map(half))].filter(x => x.length > 1 && x.length < 5).sort(), ['013', '0134', '0245']);
+    // No branch has a negative length, in the tree or in its music.
+    const lengths = n => [n.length, ...(n.children ?? []).flatMap(lengths)];
+    assert.ok(lengths(t).every(x => x >= 0), lengths(t).join())
+});

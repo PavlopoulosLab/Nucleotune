@@ -2,8 +2,8 @@
 // Written music: shows and saves what plays as a real score.
 const BAND = ['Harmony', 'Bass', 'Kit', 'Marker', 'Reference', 'You'];
 // The part a note belongs to: a row, a band player, or an instrument for the modes that make one line from all rows.
-const LINES = ['Consensus', 'Entropy', 'Imported SNVs'],
-    scorePart = e => BAND.includes(e.src) ? e.src : typeof e.ch === 'number' && !LINES.includes(e.src) ? 'Row ' + (e.ch + 1) : e.sound;
+const LINES = ['Consensus', 'Sequence logo', 'Entropy', 'Imported SNVs'],
+    scorePart = e => BAND.includes(e.src) || isTake(e.src) ? e.src : typeof e.ch === 'number' && !LINES.includes(e.src) ? 'Row ' + (e.ch + 1) : e.sound;
 
 function scoreData() {
     const { ticks, n, d, dt } = timing(),
@@ -17,12 +17,12 @@ function scoreData() {
             other = row && e.sound !== rows[row - 1].sound,
             id = scorePart(e) + (other ? ' ' + e.sound : e.sound === 'Drums' ? ' drums' : '');
         if (!parts.has(id)) {
-            parts.set(id, { row: row ? +row : 1e3 + parts.size, name: row ? row + ' ' + rows[row - 1].name.replace(/^(?:sp|tr)\|[^|]*\|(\S+).*/, '$1') + (other ? ', ' + e.sound.toLowerCase() : '') : BAND.includes(e.src) ? e.src : e.sound, instrument: e.sound, program: voices[e.sound], drums: e.sound === 'Drums', notes: [] })
+            parts.set(id, { row: row ? +row : 1e3 + parts.size, name: row ? row + ' ' + rows[row - 1].name.replace(/^(?:sp|tr)\|[^|]*\|(\S+).*/, '$1') + (other ? ', ' + e.sound.toLowerCase() : '') : BAND.includes(e.src) || isTake(e.src) ? e.src : e.sound, instrument: e.sound, program: voices[e.sound], drums: e.sound === 'Drums', notes: [] })
         }
         const columns = e.l / dt,
             // A key is often pressed just before the column it is meant for.
-            at = e.src === 'You' ? Math.min(plan.length - 1, Math.round(e.at / dt)) : e.i - A;
-        parts.get(id).notes.push({ at, length: Math.max(1, Math.round(columns)), p: e.p, short: e.sound !== 'Drums' && columns < .5 })
+            at = isTake(e.src) ? Math.min(plan.length - 1, Math.round(e.at / dt)) : e.i - A + (e.late ?? 0);
+        parts.get(id).notes.push({ at, length: e.late || e.src === 'Harmony' && val('arp') !== 'Off' ? Math.max(.25, columns) : Math.max(1, Math.round(columns)), p: e.p, short: e.sound !== 'Drums' && columns < .5 })
     }
     return {
         title: label,

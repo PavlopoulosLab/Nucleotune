@@ -2,6 +2,8 @@
 // Known biology of the rows and what it does to the sound.
 // One entry per row: { accession, name, features, variants, numbers, effects }, or null. Replaced, never changed.
 let known = [];
+// Features from files of the visitor: [{ row, type, from, to, strand, text }]. Replaced, never changed.
+let tracks = [];
 const MARK_KINDS = ['Nothing', 'Active and binding sites', 'Known disease variants', 'Both'],
     EFFECT_KINDS = ['Nothing', 'Predicted effect of a change', 'How sensitive the position is'],
     HEARD_SITES = ['Active site', 'Binding site'];

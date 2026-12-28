@@ -2,7 +2,7 @@
 // What the alignment viewer shows: letter colors, sequence logo, row order, motif matches and BLAST queries.
 (() => {
     const SS = globalThis.SS ||= {},
-        isGap = x => '-.*'.includes(x),
+        isGap = SS.isGap,
         PROTEIN = ['Protein'],
         BASES = ['DNA', 'RNA'],
         ALL = [...PROTEIN, ...BASES],

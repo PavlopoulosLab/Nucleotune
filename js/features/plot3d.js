@@ -83,7 +83,7 @@ function makePlot(name) {
         if (name === 'Three rows in a triangle') return {
             triangle: wins.map(x => ({ share: x.share, start: A + x.start, label: windowName(x) })),
             corners: [na + ' stands out', nb + ' stands out', nc + ' stands out'],
-            note: 'Each point is a window of ' + width + ' columns. It lies near the corner of the row that differs most from the other two there, and in the middle where all three are equally far apart. Color goes from the start of the range (blue) to its end (orange). Click a point to go there.',
+            note: 'Each point is a window of ' + width + ' columns. It lies toward the corner of a row by its share of the changes that set it apart, and in the middle where the three changed equally or not at all. Color goes from the start of the range (blue) to its end (orange). Click a point to go there.',
             csv: csvOut
         };
         return {
@@ -393,6 +393,7 @@ $('plotCanvas').onpointerdown = e => {
     $('plotCanvas').setPointerCapture?.(e.pointerId)
 };
 $('plotCanvas').onpointermove = e => {
+    if (buttonUp(e)) dragFrom = null;
     if (dragFrom && !plotMade?.triangle) {
         const dx = e.clientX - dragFrom.x, dy = e.clientY - dragFrom.y;
         if (Math.abs(dx) + Math.abs(dy) > 3) dragFrom.moved = true;

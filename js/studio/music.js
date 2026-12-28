@@ -28,6 +28,37 @@ const brightness = x => val('bright') === 'Residue size' ? SS.size(x) : undefine
 const roughness = x => val('rough') === 'Rough tone' ? SS.uncertain(x, kind)?.depth : undefined;
 // How much of its loudness a column keeps when conservation is heard. Gaps count against it.
 const agreement = c => val('consLoud') === 'Conservation' && rows.length > 1 ? .12 + .88 * SS.agreeing(c, rows.length, kind) ** 2 : 1;
+const ownSound = id => instruments.includes(val(id)) ? val(id) : null;
+// The MIDI number of a name such as C#4, or -1 for anything else.
+const pitchNamed = name => {
+    for (let n = LOWEST; n <= HIGHEST; n++) if (pitch(n) === name) return n;
+    return -1
+};
+// For each column, the gap of the row it is in, { from, to }, or null. The ends of a row count only when asked for.
+// A stop is no gap: it stays silent.
+function gapRuns(seq, ends) {
+    const out = Array(seq.length).fill(null),
+        gap = x => x === '-' || x === '.';
+    for (let i = 0; i < seq.length; i++) {
+        if (!gap(seq[i])) continue;
+        const run = { from: i, to: i };
+        while (run.to + 1 < seq.length && gap(seq[run.to + 1])) run.to++;
+        if (ends || run.from > 0 && run.to < seq.length - 1) out.fill(run, run.from, run.to + 1);
+        i = run.to
+    }
+    return out
+}
+// How each letter is played: { p, l, v, sound }, with the length in times the usual one and `sound` null for the
+// instrument of the row. Uncertain letters may be treated all alike.
+function letterVoices() {
+    const alike = val('unsureNote'),
+        sound = ownSound('unsureSound');
+    return Object.fromEntries(Object.keys(map).map(x => [x, SS.uncertain(x, kind) ?
+        { p: alike === 'The note of each letter' ? map[x] : pitchNamed(alike), l: TIMES[val('unsureLong')] ?? lengths[x] ?? 1, v: num('unsureLoud') / 100, sound } :
+        { p: map[x], l: lengths[x] ?? 1, v: 1, sound: null }]))
+}
+// The letters of a column of the logo that sound, with how loud, how late and how long.
+const logoColumnNotes = i => SS.logoNotes(cols[i], kind, rows.length, { how: val('logoPlay'), few: $('logoFew').checked });
 const drumFor = x => [36, 38, 42, 45, 46, 49, 37][x.charCodeAt(0) % 7];
 
 const STOP_CUES = { TGA: 49, TAA: 52, TAG: 53 },
@@ -77,8 +108,15 @@ function chordSteps(palette) {
 }
 // What stands after the root in the name of a chord, from its third and fifth in semitones.
 const chordKind = (third, fifth) => third === 3 ? fifth === 6 ? 'dim' : 'm' : third === 4 && fifth === 8 ? 'aug' : '';
+const OWN_CHORDS = 'Your own chords',
+    // The chords written by hand. Where none can be read, the home chord.
+    ownChords = () => {
+        const { chords } = SS.readChords($('ownChords')?.value ?? '');
+        return chords.length ? chords : SS.readChords(names[names.indexOf(val('key'))] + chordKind(...(di => [di[2], di[4]])(chordSteps(val('scale'))))).chords
+    };
 // The chords of a chord journey in the present key: [{ root, name }], the root from 0 to 11.
 function journeyChords(palette, journey) {
+    if (journey === OWN_CHORDS) return ownChords().map(({ root, name }) => ({ root, name }));
     const di = chordSteps(palette),
         key = names.indexOf(val('key')),
         at = x => key + di[x % 7] + 12 * Math.floor(x / 7);
@@ -88,6 +126,24 @@ function journeyChords(palette, journey) {
         return { root, name: names[root] + chordKind(at(y + 2) - at(y), at(y + 4) - at(y)) }
     })
 }
+// Set in js/features/owntracks.js: { pitch, loud, long, sound, pan, rough } for the note of a row in a column, each only
+// where a value is there and assigned to it, or null. Direct and Differences ask for it, Arranged does not.
+let ownValues = () => null,
+    // Set in js/features/song.js: for each bar { kind, from, who, loud, chords }, or null without a song form.
+    songBars = () => null,
+    // Set in js/features/versions.js: puts the notes of locked parts back into a new plan.
+    keepParts = () => {};
+// How the chords, the arpeggio and the song form stand until they are used. A link says only what differs.
+const SONG_REST = {
+    ownChords: '', arp: 'Off', arpRate: 'Eighth notes', arpOct: 1, arpLong: 90, arpOwn: '1 3 2 3', arpUnder: false,
+    songOn: false, songText: 'Intro 2, Verse 4, Chorus 4, Verse 4, Chorus 4, Outro 2',
+    ...Object.fromEntries(['Lead and chords', 'Without drums', 'Everyone', 'Lead only', 'Without drums'].flatMap((who, i) => [['songWho' + i, who], ['songLoud' + i, ['Soft', 'As set', 'Strong', 'Soft', 'Soft'][i]], ['songChords' + i, '']]))
+};
+const ARP_RATES = { 'Quarter notes': 1, 'Eighth notes': 2, 'Eighth triplets': 3, 'Sixteenth notes': 4 },
+    // Who plays in a section of a song: the rows that lead, the other rows, chords, bass, drums.
+    SONG_PLAYERS = {
+        'Everyone': [1, 1, 1, 1, 1], 'Without drums': [1, 1, 1, 1, 0], 'Lead and chords': [1, 0, 1, 0, 0], 'Lead only': [1, 0, 0, 0, 0], 'Band only': [0, 0, 1, 1, 1], 'Rows only': [1, 1, 0, 0, 0]
+    };
 function makePlan() {
     bioCompute();
     if (kind === 'Protein' && BASE_MODES.includes(val('mode'))) $('mode').value = 'Direct';
@@ -110,9 +166,35 @@ function makePlan() {
         return root + di[x % 7] + 12 * Math.floor(x / 7)
     }
     const lastBar = Math.floor((len - 1) / ticks),
-        chordOf = b => form === 'Build & resolve' && b === lastBar && b > 1 ? 0 : +prog[b % prog.length] - 1;
+        song = arr ? songBars(lastBar + 1) : null,
+        chordOf = b => (form === 'Build & resolve' || song?.[b]?.kind === 'Outro') && b === lastBar && b > 1 ? 0 : +prog[b % prog.length] - 1,
+        own = arr && val('prog') === OWN_CHORDS ? ownChords() : null,
+        // The chord of a column: that of its motif, of its section, of the list written by hand, or of the chord journey.
+        chordIn = j => {
+            const bar = j / ticks,
+                b = Math.floor(bar),
+                section = song?.[b],
+                motif = motifChord?.get(A + j)?.degree,
+                written = motif !== undefined ? null : section?.chords ? SS.chordAt(section.chords, bar - section.from) : own && SS.chordAt(own, bar);
+            if (written) return { notes: written.steps.map(x => 48 + written.root + x), name: written.name, written };
+            const ch = motif ?? chordOf(b),
+                notes = [degree(ch), degree(ch + 2), degree(ch + 4)];
+            return { notes, name: names[notes[0] % 12] + chordKind(notes[1] - notes[0], notes[2] - notes[0]) }
+        },
+        arp = arr && val('arp') !== 'Off' ? { pattern: val('arp'), octaves: num('arpOct'), steps: val('arpOwn'), perBar: n * 4 / d * ARP_RATES[val('arpRate')], long: num('arpLong') / 100 } : null,
+        chordsUnder = !arp || $('arpUnder').checked;
     const inShare = x => (counts[x] || 0) * 100 / Math.max(1, total) >= rare && (counts[x] || 0) * 100 / Math.max(1, total) <= common,
-        allowed = x => !gap(x) && map[x] >= 0 && inShare(x);
+        voices = letterVoices(),
+        allowed = x => !gap(x) && voices[x]?.p >= 0 && inShare(x);
+    // A gap may have a note of its own. `runs` says where the gaps of a row begin and end.
+    const gapPitch = pitchNamed(val('gapNote')),
+        wholeGap = val('gapLong') === 'The whole gap',
+        gapVoice = { p: gapPitch, l: TIMES[val('gapLong')] ?? 1, v: num('gapLoud') / 100, sound: ownSound('gapSound') },
+        runs = gapPitch < 0 ? null : rows.map(r => gapRuns(r.seq, val('gapEnds') === 'Like other gaps')),
+        // When a column of the plan starts. The end of the plan does not swing.
+        wholeEnd = j => (j + (j % 2 && j < len ? swing : 0)) * dt,
+        // The last column of the long note that has begun for a gap, by row.
+        begun = new Map;
     let selected = rows.map((r, j) => [r, j]).filter(([r]) => !r.mute && (!solo || r.solo) && r.level);
     crowd = arr ? 1 : Math.sqrt(Math.max(1, selected.length / 2));
     const baseMode = BASE_MODES.includes(mode),
@@ -127,10 +209,9 @@ function makePlan() {
             s = j % ticks,
             phase = s / ticks,
             turn = Math.floor(j / phrase),
-            // A motif chooses the chords of its own columns, where that is switched on.
-            ch = motifChord?.get(i)?.degree ?? chordOf(b);
-        let chord = [degree(ch), degree(ch + 2), degree(ch + 4)],
-            name = names[chord[0] % 12] + chordKind(chord[1] - chord[0], chord[2] - chord[0]),
+            section = song?.[b],
+            [leads, others, ...players] = SONG_PLAYERS[section?.who] ?? SONG_PLAYERS.Everyone;
+        let { notes: chord, name, written } = chordIn(j),
             t = (j + (j % 2 ? swing : 0)) * dt,
             du = dt * (1 + (j % 2 ? -swing : swing)),
             a = [],
@@ -146,18 +227,20 @@ function makePlan() {
 
         // The strip of the mixing desk that the next notes belong to.
         let lane;
-        function add(sound, p, l, v, pan, src, bright, rough) {
+        function add(sound, p, l, v, pan, src, bright, rough, held, late = 0) {
             if (!v || alone && typeof lane === 'number' && !rows[lane].solo) return;
-            let at = Math.max(0, t + hum * (rnd(seed + ct * 121) - .5));
+            let at = Math.max(0, t + late * dt + hum * (rnd(seed + ct * 121) - .5));
             a.push({
                 sound,
                 p: clamp(Math.round(p), 12, 119),
                 l: Math.max(.025, l),
-                v: v * (tag === '!' ? 1.18 : 1) * (c.low && lc === 'Soften regions' ? .3 : 1),
+                v: v * (section?.loud ?? 1) * (tag === '!' ? 1.18 : 1) * (c.low && lc === 'Soften regions' ? .3 : 1),
                 pan,
                 src,
                 at,
                 i,
+                ...held ? { held } : {},
+                ...late ? { late } : {},
                 ...lane === undefined ? {} : { ch: lane },
                 ...bright === undefined || sound === 'Drums' ? {} : { bright },
                 ...rough === undefined || sound === 'Drums' ? {} : { rough }
@@ -196,18 +279,45 @@ function makePlan() {
             lane = selected[0][1];
             let list = mode === 'Imported SNVs' ? c.v.map(x => kind === 'RNA' ? x.a.replace('T', 'U') : kind === 'Protein' ? x.a : x.a.replace('U', 'T')) : [c.top];
             for (let x of list)
-                if (allowed(x)) add(r.sound, r.sound === 'Drums' ? [36, 38, 42, 45][x.charCodeAt(0) % 4] : (mode === 'Entropy' ? 60 + Math.round(c.h * 6) : map[x]) + oct + 12 * r.octave, du * gate, r.level / 100 * (kind === 'Protein' && mode === 'Consensus' ? accent(x) : 1), r.pan / 100, mode, kind === 'Protein' && mode === 'Consensus' ? brightness(x) : undefined, mode === 'Consensus' ? roughness(x) : undefined);
+                if (allowed(x)) {
+                    const { p, l, v, sound } = voices[x],
+                        heard = sound ?? r.sound;
+                    add(heard, heard === 'Drums' ? [36, 38, 42, 45][x.charCodeAt(0) % 4] : (mode === 'Entropy' ? 60 + Math.round(c.h * 6) : p) + oct + 12 * r.octave, du * gate * l, v * r.level / 100 * (kind === 'Protein' && mode === 'Consensus' ? accent(x) : 1), r.pan / 100, mode, kind === 'Protein' && mode === 'Consensus' ? brightness(x) : undefined, mode === 'Consensus' ? roughness(x) : undefined);
+                }
+            continue
+        }
+        if (mode === 'Sequence logo') {
+            const r = selected[0]?.[0];
+            if (!r) continue;
+            lane = selected[0][1];
+            const letters = logoColumnNotes(i),
+                mixed = $('logoClear').checked ? 1 - letters.reduce((s, x) => s + x.loud, 0) * rows.length / Math.max(1, c.n) : 0;
+            for (const { letter: x, loud, late, long } of letters) if (allowed(x)) {
+                const { p, l, v, sound } = voices[x],
+                    heard = sound ?? r.sound,
+                    rough = Math.max(roughness(x) ?? 0, mixed > .01 ? mixed * .7 : 0);
+                add(heard, heard === 'Drums' ? drumFor(x) : p + oct + 12 * r.octave, du * gate * l * long, v * loud * r.level / 100 * accent(x), r.pan / 100, mode, brightness(x), rough || undefined, undefined, late)
+            }
             continue
         }
         let main = 0;
+        // Without a row in the role Lead, the first row leads.
+        const leadRow = selected.some(([r]) => r.role === 'Lead') ? -1 : selected[0]?.[1];
         const fold = foldNote(i);
         for (let [r, k] of selected) {
             lane = k;
             let x = r.seq[i];
-            if (!allowed(x) || mode === 'Differences' && (gap(c.ref) || x === c.ref)) continue;
-            let p = map[x],
-                l = du * gate,
-                v = r.level / 100,
+            const run = gap(x) ? runs?.[k][i] : null,
+                whole = run && wholeGap;
+            if (!run && !allowed(x) || mode === 'Differences' && (gap(c.ref) || x === c.ref) || whole && i <= (begun.get(k) ?? -1)) continue;
+            let end = run ? Math.min(run.to, B) : i;
+            // Where the reference has a gap too, nothing differs, so the note ends there.
+            if (whole && mode === 'Differences') for (end = i; end < Math.min(run.to, B) && !gap(cols[end + 1].ref);) end++;
+            const voice = run ? gapVoice : voices[x],
+                heard = voice.sound ?? r.sound;
+            let p = voice.p,
+                l = whole ? wholeEnd(end + 1 - A) - t : du * gate * voice.l,
+                v = r.level / 100 * voice.v,
                 role = r.role;
             if (arr) {
                 let lead = role === 'Lead',
@@ -217,7 +327,10 @@ function makePlan() {
                     role = lead ? 'Lead' : 'Answer'
                 }
                 if (!solo && form === 'Build & resolve' && b === 0 && k > 1) continue;
-                if (!solo && main >= 4 || chance >= density * (lead ? 1 : .86)) continue;
+                if (!solo && !(role === 'Lead' || leadRow === k ? leads : others)) continue;
+                // One note for a whole gap has a single place to begin, so neither chance nor the part of the row takes it away.
+                if (whole) role = '';
+                else if (!solo && main >= 4 || chance >= density * (lead ? 1 : .86)) continue;
                 if (role === 'Answer' && phase < .5 || role === 'Anchor' && s % Math.max(1, Math.round(ticks / 2)) || role === 'Pulse' && s % 2 === 0 || role === 'Sustain' && s !== 0 || role === 'Spark' && s % 4 !== 3) continue;
                 p = 60 + (p - 60 + 120) % 12;
                 if (s === 0 || !lead || phase === .5) {
@@ -234,29 +347,52 @@ function makePlan() {
                 v *= lead ? 1 : .68;
                 main++
             }
-            const effect = knownRoughness(k, i);
-            if (fold) {
+            if (whole) begun.set(k, end);
+            const effect = run ? null : knownRoughness(k, i),
+                // What the visitor's own values do to this note, or null.
+                own = arr || run ? null : ownValues(k, i);
+            if (fold && !whole) {
                 l *= fold.length;
                 v *= fold.level
             }
             v /= crowd;
-            const shaped = arr ? null : shapePitch(k, i);
-            add(r.sound, r.sound === 'Drums' ? drumFor(x) : shaped ?? p + oct + 12 * r.octave, l, (kind === 'Protein' ? v * accent(x) : v) * shapeLoudness(k, i) * knownLoudness(i) * agreement(c), r.pan / 100, 'Row ' + (k + 1), kind === 'Protein' ? brightness(x) : undefined, effect === null ? shapeRoughness(k, i) : effect)
+            const shaped = arr || run ? null : shapePitch(k, i);
+            if (own) {
+                l *= own.long ?? 1;
+                v *= own.loud ?? 1
+            }
+            const voiced = own?.sound ?? heard;
+            add(voiced, voiced === 'Drums' ? drumFor(x) : own?.pitch != null ? own.pitch + oct + 12 * r.octave : shaped ?? p + oct + 12 * r.octave, l, (run ? v : (kind === 'Protein' ? v * accent(x) : v) * shapeLoudness(k, i) * knownLoudness(i)) * agreement(c), own?.pan ?? r.pan / 100, 'Row ' + (k + 1), kind === 'Protein' && !run ? brightness(x) : undefined, run ? undefined : own?.rough ?? (effect === null ? shapeRoughness(k, i) : effect), whole)
         }
         if (!arr || form === 'Rows only' || solo && !alone || !c.n) continue;
+        // A chord that lasts less than a bar ends where the next one begins, and is struck where it begins.
+        let until = Infinity;
+        if (written && (own ?? section.chords ?? []).concat(section?.chords ?? []).some(x => x.bars % 1))
+            for (until = 1; until < ticks && j + until < len && chordIn(j + until).written === written;) until++;
+        const turns = until < Infinity && s > 0 && chordIn(j - 1).written !== written,
+            playedBy = part => players[part] && (part || chordsUnder);
+        if (arp && players[0]) {
+            lane = 'band0';
+            for (const { k, late } of SS.arpSteps(s, ticks, arp.perBar)) {
+                const p = SS.arpNote(chord, k, { ...arp, seed: seed + b * 31 });
+                if (p !== null) add(back[0][0], p + oct, dt * ticks / arp.perBar * arp.long, back[0][1] * .55, back[0][2], 'Harmony', undefined, undefined, undefined, late)
+            }
+        }
         // The later styles have their rhythms in js/data/rhythms.js.
         if (Object.hasOwn(RHYTHMS, beat)) {
             const rhythm = RHYTHMS[beat],
                 quarters = n * 4 / d,
                 // After the last bar the piece ends, or begins again.
                 soon = b === lastBar ? 0 : b + 1,
-                next = degree(motifChord?.get(A + soon * ticks)?.degree ?? chordOf(soon)),
+                next = chordIn(soon * ticks).notes[0],
                 notes = rhythmNotes(rhythm, { bar: b, s, perBar: ticks, quarters, chord, next });
+            if (turns && !notes.some(x => x.part === 0)) for (const p of chord) notes.push({ part: 0, p: p + 12 * (rhythm.up ?? 0), steps: rhythm.steps * quarters, v: 1 });
             if (rhythm.opens && j && j % phrase === 0) notes.push({ part: 2, p: rhythm.opens, v: DRUM_TOUCH[rhythm.opens] });
             for (const { part, p, steps, v } of notes) {
                 if (part === 2 && form === 'Build & resolve' && b === 0 && s) continue;
+                if (!playedBy(part)) continue;
                 lane = 'band' + part;
-                add(part === 2 ? 'Drums' : back[part][0], part === 2 ? p : p + oct, part === 2 ? .13 : dt * ticks / quarters / rhythm.steps * steps * .9, v * back[part][1] * [.4, .9, 1][part], back[part][2], ['Harmony', 'Bass', 'Kit'][part])
+                add(part === 2 ? 'Drums' : back[part][0], part === 2 ? p : p + oct, part === 2 ? .13 : Math.min(dt * ticks / quarters / rhythm.steps * steps * .9, part ? Infinity : until * dt), v * back[part][1] * [.4, .9, 1][part], back[part][2], ['Harmony', 'Bass', 'Kit'][part])
             }
             continue
         }
@@ -277,13 +413,13 @@ function makePlan() {
             light = form === 'Build & resolve' && b === 0;
         let hit = reg ? between : latin ? fresh && [0, 3, 6].includes(u) : jazz ? fresh && [1, 4, 7].includes(u) : triple ? counted && eighth(s) % 2 === 0 : slow ? s === 0 : house ? between : s % 4 === 0;
         lane = 'band0';
-        if (hit)
-            for (let y of chord) add(back[0][0], y + oct, slow ? dt * ticks * .88 : reg || house ? dt * .35 : dt * 1.35, back[0][1] * .4, back[0][2], 'Harmony');
+        if ((hit || turns) && playedBy(0))
+            for (let y of chord) add(back[0][0], y + oct, slow ? Math.min(dt * ticks * .88, until * dt) : reg || house ? dt * .35 : dt * 1.35, back[0][1] * .4, back[0][2], 'Harmony');
         lane = 'band1';
-        if (s === 0 || (!slow && (jazz ? s % 2 === 0 : fresh && (reg ? [3, 4, 7] : latin ? [3, 4] : [4]).includes(u)))) add(back[1][0], chord[(u === 4 || u === 3) ? 2 : 0] - 12 + oct, dt * (s === 0 ? 1.75 : .86), back[1][1] * .9, back[1][2], 'Bass');
+        if (playedBy(1) && (s === 0 || (!slow && (jazz ? s % 2 === 0 : fresh && (reg ? [3, 4, 7] : latin ? [3, 4] : [4]).includes(u))))) add(back[1][0], chord[(u === 4 || u === 3) ? 2 : 0] - 12 + oct, dt * (s === 0 ? 1.75 : .86), back[1][1] * .9, back[1][2], 'Bass');
         lane = 'band2';
         let drum = (p, v) => add('Drums', p, .13, v * back[2][1], back[2][2], 'Kit');
-        if (!light || s === 0) {
+        if (playedBy(2) && (!light || s === 0)) {
             if (reg ? fresh && u === 4 : house ? counted && eighth(s) % 2 === 0 : latin ? fresh && [0, 3, 4, 7].includes(u) : s === 0 || !triple && fresh && u === 4) drum(36, 1.15);
             if (triple ? counted && [2, 4].includes(eighth(s)) : fresh && (reg ? [4] : latin ? [2, 5] : [2, 6]).includes(u)) drum(reg || latin ? 37 : 38, .77);
             if (!slow && (off || house || jazz || beat === 'Lo-fi')) drum(s === ticks - 1 && b % 2 ? 46 : 42, off ? .39 : .22);
@@ -291,11 +427,14 @@ function makePlan() {
         }
     }
     readings = null;
-    // Your own part, kept in columns of the alignment so that it follows the tempo.
-    for (const n of takeSounds() ? take : []) {
+    keepParts();
+    // What the visitor recorded, kept in columns of the alignment so that it follows the tempo. A track with Solo is heard alone.
+    if (tracksAlone()) for (const x of plan) x.a = [];
+    for (const n of takeHeard()) {
         const i = Math.floor(n.at);
         if (i < A || i > B) continue;
-        plan[i - A].a.push({ sound: n.sound, p: n.p, l: Math.max(.025, n.length * dt), v: n.v * .8, pan: 0, src: 'You', at: (n.at - A) * dt, i })
+        const { level, pan, sound } = trackOf(n);
+        plan[i - A].a.push({ sound: sound ?? n.sound, p: n.p, l: Math.max(.025, n.length * dt), v: n.v * .8 * level / 100, pan: pan / 100, src: trackName(n.track), at: (n.at - A) * dt, i })
     }
     afterPlan();
     // Counted at the end, because the Note editor can move a note out of the range.
@@ -311,11 +450,28 @@ function makePlan() {
 // Notes changed or added in the Note editor (js/core/noteedits.js), and what puts them into a new plan. Replaced, never changed.
 let edits = { changed: [], added: [] },
     afterPlan = () => 0;
-// What the visitor played along: [{ at, length, p, v, sound }], in columns. Replaced, never changed.
-let take = [];
-// It has no Solo of its own, so it rests while another part has it, and while two sequences are compared.
-const takeSounds = () => soundOf(view) === 'music' && !sounds.beforePair && !rows.some(r => r.solo) && !bandAlone();
-const safeTake = list => (Array.isArray(list) ? list : []).filter(n => n && Number.isFinite(n.at) && n.at >= 0 && n.at < L && n.length > 0 && n.length <= 64 && Number.isInteger(n.p) && n.p >= 12 && n.p <= 119 && n.v > 0 && n.v <= 1 && n.sound !== 'Drums' && instruments.includes(n.sound)).slice(0, 5000).map(({ at, length, p, v, sound }) => ({ at, length, p, v, sound }));
+// What the visitor played along: [{ at, length, p, v, sound, track }], in columns. Replaced, never changed. Notes of the
+// first track carry no `track`. `takeTracks` holds how each track is heard: { sound, level, pan, mute, solo }.
+let take = [],
+    takeTracks = [];
+const TRACKS_MOST = 8,
+    TRACK_REST = { level: 100, pan: 0, mute: false, solo: false },
+    trackOf = n => takeTracks[n.track ?? 0] ?? TRACK_REST,
+    // The part a recorded note belongs to: You, You 2, You 3 and so on.
+    trackName = (track = 0) => track ? 'You ' + (track + 1) : 'You',
+    isTake = src => /^You( \d)?$/.test(src),
+    musicFront = () => soundOf(view) === 'music' && !sounds.beforePair,
+    othersAlone = () => rows.some(r => r.solo) || bandAlone(),
+    tracksSolo = () => musicFront() && take.some(n => trackOf(n).solo && !trackOf(n).mute),
+    // Recorded tracks with Solo silence the rows and the band, unless one of those has Solo too.
+    tracksAlone = () => tracksSolo() && !othersAlone(),
+    // The tracks rest while another part has Solo, and while two sequences are compared.
+    takeSounds = () => tracksSolo() || musicFront() && !othersAlone(),
+    takeHeard = () => {
+        const alone = tracksSolo();
+        return takeSounds() ? take.filter(n => !trackOf(n).mute && (!alone || trackOf(n).solo)) : []
+    };
+const safeTake = list => (Array.isArray(list) ? list : []).filter(n => n && Number.isFinite(n.at) && n.at >= 0 && n.at < L && n.length > 0 && n.length <= 64 && Number.isInteger(n.p) && n.p >= 12 && n.p <= 119 && n.v > 0 && n.v <= 1 && n.sound !== 'Drums' && instruments.includes(n.sound)).slice(0, 5000).map(({ at, length, p, v, sound, track }) => ({ at, length, p, v, sound, ...Number.isInteger(track) && track > 0 && track < TRACKS_MOST ? { track } : {} }));
 
 function toggleBeat(i) {
     let pat = patterns[$('mask').selectedIndex] || val('custom').replace(/[^x!.]/gi, '').toLowerCase() || 'x',

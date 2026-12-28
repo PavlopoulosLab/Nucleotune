@@ -30,13 +30,13 @@ function drawSummary(end) {
     const shown = look('summary') && document.body.dataset.show !== 'structure';
     $('gridFoot').hidden = !shown;
     if (!shown) return;
-    const signs = cell >= 12,
+    const signs = cell >= 10,
         lanes = summaryLanes(),
         tall = lane => LANE_BAR + 3 + (signs && lane.sign ? LANE_LETTER : 0),
         high = 5 + lanes.reduce((n, lane) => n + tall(lane), 0),
         [g] = surface('gridFoot', high);
     // They stay in sight only where at least three sequences still fit over them.
-    $('gridFoot').classList.toggle('after', $('gridBox').clientHeight - $('gridHead').clientHeight - high < (cell < 12 ? 45 : 75));
+    $('gridFoot').classList.toggle('after', $('gridBox').clientHeight - $('gridHead').clientHeight - high < 3 * letterSizes(cell).step);
     g.font = '12px Arial, Helvetica, sans-serif';
     let y = 5;
     rect(g, P.grid, 0, 0, 4000, 1);
@@ -88,7 +88,7 @@ let picture = null;
 function drawWhole(o, w) {
     const order = viewOrder(),
         wide = Math.min(L, Math.floor(w)),
-        key = [look('palette'), look('shade'), P.bg, teal, wide, order.join()].join('|');
+        key = [look('palette'), look('shade'), P.bg, teal, wide, order.join(), ownColorKey()].join('|');
     if (picture?.cols !== cols || picture.key !== key) {
         const canvas = document.createElement('canvas');
         canvas.width = wide;
@@ -98,7 +98,7 @@ function drawWhole(o, w) {
             for (let x = 0; x < wide; x++) {
                 const i = Math.floor(x * L / wide),
                     a = rows[j].seq[i];
-                rect(g, gap(a) ? P.gap : colorOf(a, i) ?? P.bg, x, line, 1, 1)
+                rect(g, gap(a) ? P.gap : colorOf(a, i, false, j) ?? P.bg, x, line, 1, 1)
             }
         });
         picture = { cols, key, canvas }

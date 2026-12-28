@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import '../js/core/mapsearch.js';
 import '../js/core/forecast.js';
 import '../js/core/properties.js';
+import '../js/core/fitschemes.js';
 import '../js/core/circle.js';
 import { openStudio } from './helpers/studio.js';
 

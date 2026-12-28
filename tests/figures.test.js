@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import '../js/core/alignment.js';
 import '../js/core/figures.js';
 import '../js/core/images.js';
 import '../js/core/viewer.js';

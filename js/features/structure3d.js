@@ -2,7 +2,7 @@
 // Draws the superposed structures and walks along them with the music.
 const STYLES = ['Ribbon', 'Tube', 'Putty', 'Balls and sticks', 'Atoms', 'Surface', 'Surface with ribbon'],
     SHAPE_COLORS = ['Rows', ...SHAPE_KINDS.slice(1), 'Conservation', 'As in the alignment', 'Helices and strands', 'Along the chain'];
-$('shapeStage').innerHTML = '<div class="row compact"><label>Draw as <select id="shapeStyle">' + opts(STYLES) + '</select></label><label>Color <select id="shapeColor">' + opts(SHAPE_COLORS) + '</select></label><label>Show <select id="shapeWhich"></select></label><label>Camera <select id="shapeCamera">' + opts(['Turn with the music', 'Walk along the chain', 'Stay still']) + '</select></label><label id="shapeCutLabel">Cut into it <input type="range" id="shapeCut" min="0" max="100" value="0"></label><span class="row compact push"><button id="shapePng">Save picture</button><button id="shapeMore" aria-expanded="false" aria-controls="shapeAdd">Add structures</button></span></div><div class="scope"><canvas id="shape3d" tabindex="0" role="img" aria-label="The structures in three dimensions. Arrow keys turn them, with Shift they move them, plus and minus zoom. The text below describes the current column."></canvas><div id="shapeKey"></div><div id="shapeTips"><p class="hint" id="shapeHow"><span class="mouse-only">Drag to turn, scroll to zoom, Shift + drag to move, also while it plays. Click a residue to go there.</span><span class="touch-only">Drag to turn, pinch to zoom, also while it plays. Tap a residue to go there.</span></p><p class="hint" id="shapeUnder"></p></div><div class="row compact" id="shapeZoom"><button id="shapeOut" aria-label="Zoom out">−</button><button id="shapeIn" aria-label="Zoom in">+</button><button id="shapeReset">Reset view</button><button id="shapeWhole" aria-pressed="false">Enlarge</button></div></div><p id="shapeNow"></p>';
+$('shapeStage').innerHTML = '<div class="row compact"><label>Draw as <select id="shapeStyle">' + opts(STYLES) + '</select></label><label>Color <select id="shapeColor">' + opts(SHAPE_COLORS) + '</select></label><label>Show <select id="shapeWhich"></select></label><label>Camera <select id="shapeCamera">' + opts(['Turn with the music', 'Walk along the chain', 'Stay still']) + '</select></label><label id="shapeCutLabel">Cut into it <input type="range" id="shapeCut" min="0" max="100" value="0"></label><span class="row compact push"><button id="shapePng">Save picture</button><button id="shapeMore" aria-expanded="false" aria-controls="shapeAdd">Add structures</button></span></div><div class="scope"><canvas id="shape3d" tabindex="0" role="img" aria-label="The structures in three dimensions. Arrow keys turn them, with Shift they move them, plus and minus zoom. The text below describes the current column."></canvas><div id="shapeKey"></div><div id="shapeTips"><p class="hint" id="shapeHow"><span class="mouse-only">Drag to turn, scroll to zoom, Shift + drag to move, also while it plays. Click a residue to go there.</span><span class="touch-only">Drag to turn, pinch to zoom, also while it plays. Tap a residue to go there.</span></p><p class="hint" id="shapeUnder"></p></div><div class="row compact" id="shapeZoom"><button id="shapeOut" aria-label="Zoom out">−</button><button id="shapeIn" aria-label="Zoom in">+</button><button id="shapeReset">Reset view</button></div></div><p id="shapeNow"></p>';
 if (matchMedia('(prefers-reduced-motion: reduce)').matches) $('shapeCamera').value = 'Stay still';
 
 const FRONT = [[1, 0, 0], [0, 1, 0], [0, 0, 1]],
@@ -116,7 +116,7 @@ function puttyOf(j) {
 const FOLD_COLORS = () => ({ H: pink, E: amber, C: P.gaptext });
 function residueColors(j) {
     const what = val('shapeColor'),
-        key = [what, j, P.bg, P.cursor, teal, val('ref'), val('shapeFit'), val('shapeFar'), look('palette'), look('shade')].join();
+        key = [what, j, P.bg, P.cursor, teal, val('ref'), val('shapeFit'), val('shapeFar'), look('palette'), look('shade'), ownColorKey()].join();
     if (dyes.cols !== cols || dyes.shapes !== shapes) dyes = { cols, shapes };
     if (dyes[key]) return dyes[key];
     const n = shapes[j].ca.length,
@@ -134,7 +134,7 @@ function residueColors(j) {
             of = Object.fromEntries(Object.entries(FOLD_COLORS()).map(([k, c]) => [k, rgb(c)]));
         paint((_, k) => of[fold[k]])
     } else if (what === 'As in the alignment') paint(i => {
-        const c = colorOf(rows[j].seq[i], i);
+        const c = colorOf(rows[j].seq[i], i, false, j);
         return c && rgb(c)
     });
     else if (what === 'Conservation') paint(i => rows.length > 1 && SS.hasKnown(cols[i], kind) ? ramp(SS.conservation(cols[i], rows.length).score / 11) : null);
@@ -430,7 +430,6 @@ const spread = () => {
     const [a, b] = [...touching.values()];
     return { far: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
 };
-$('shapeWhole').onclick = () => $('enlarge').onclick();
 $('shapeMore').onclick = () => $('shapeAdd').open = !$('shapeAdd').open;
 $('shapeAdd').addEventListener('toggle', () => {
     $('shapeMore').setAttribute('aria-expanded', String($('shapeAdd').open));
@@ -444,6 +443,7 @@ $('shape3d').onpointerdown = e => {
     e.target.setPointerCapture(e.pointerId)
 };
 $('shape3d').onpointermove = e => {
+    if (grip && buttonUp(e)) $('shape3d').onpointercancel(e);
     if (!grip) {
         const box = $('shape3d').getBoundingClientRect(),
             hit = e.pointerType === 'mouse' && residueAt(e.clientX - box.left, e.clientY - box.top);

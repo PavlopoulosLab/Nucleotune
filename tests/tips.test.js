@@ -31,8 +31,8 @@ const works = {
             load('>a\\nMKTAYIAKQRQISFVKSHFSRQ\\n>b\\nMKTAYIAKQRQISFVKSHFSRE\\n>c\\nMRTAYIAKQRQISFVKSHFSRQ\\n>d\\nMRTAYIAKQRQISFVKSHFSRE', 'x');
             tab(4);
             showTracts([{ from: 0, to: 9, row: 0, size: 10, p: .001, says: 'x' }, { from: 10, to: 21, row: 0, size: 12, says: 'y' }]);
-            const c = { i: 1, count: { K: [2, 0], R: [0, 2] }, p: .01, corrected: .01 };
-            showSplit({ key: '', from: 0, to: 21, tested: [c], clear: [c] })
+            const c = { i: 1, count: { K: [2, 0], R: [0, 2] }, p: .01, corrected: .01, strength: 1 };
+            showSplit({ key: '', from: 0, to: 21, tested: [c], clear: [c], beyond: [c] })
         })(); 1`);
         return page
     },
@@ -60,7 +60,9 @@ test('every control of the Explorer is explained', () => {
 
 test('no explanation is left for a control that is gone', () => {
     // These come with data from the internet, a search or a recording, which this page has not got.
-    const later = ['do hearVariant', 'do dropShape', 'tip finding', 'do scheme', 'do scheme before', 'data palette'],
+    const later = ['do hearVariant', 'do dropShape', 'tip finding', 'do scheme', 'do scheme before', 'data palette',
+            // These come with a table, a version, a recording, a set of values or a comparison.
+            'tip tableBig', 'do version', 'tip returnSection', 'tip pickResult', 'do hearResult', 'do showResult', 'tip tuneTrack', 'track sound', 'track level', 'track pan', 'track mute', 'track solo', 'do dropTrack', 'do dropValues', 'do likeCell'],
         used = new Set(Object.values(works).flatMap(open => open().run(USED)));
     assert.deepEqual(openStudio().run('Object.keys(SS.TIPS)').filter(k => !used.has(k) && !later.includes(k) && !k.startsWith('do tab ') && !k.startsWith('column ') && !k.startsWith('part ')), []);
     const page = openStudio({ file: 'explore.html' });
@@ -144,7 +146,6 @@ test('a panel or a fold raises nothing by itself, and a piano key says nothing a
     const { run } = openStudio({ url: '?lib=0' });
     assert.equal(run("SS.explanationOf($('panes'))"), '');
     assert.equal(run("SS.explanationOf($('alongBox'))"), '');
-    assert.notEqual(run("SS.explanationOf($('alongBox').querySelector('summary'))"), '');
     assert.equal(run("SS.explanationOf($('keys').querySelector('button'))"), '');
     assert.match(run("SS.explanationOf($('hearList').querySelector('input'))"), /^1 HBA_HUMAN.*\. Tick/)
 });

@@ -56,11 +56,11 @@ test('range, search and what is shown are in labelled sets', () => {
 
 test('what few people need is folded away at first, and stays open for those who use it', () => {
     const page = openStudio(), { $ } = page;
-    for (const id of ['alongBox', 'paletteBox', 'forecastBox', 'freqBox', 'columnsBox']) assert.equal($(id).open, false, id);
-    $('alongBox').open = true;
-    $('alongBox').ontoggle();
+    for (const id of ['paletteBox', 'forecastBox', 'freqBox', 'columnsBox']) assert.equal($(id).open, false, id);
+    $('columnsBox').open = true;
+    $('columnsBox').ontoggle();
     const again = openStudio({ localStorage: page.localStorage }).$;
-    assert.deepEqual(['alongBox', 'freqBox'].map(id => again(id).open), [true, false])
+    assert.deepEqual(['columnsBox', 'freqBox'].map(id => again(id).open), [true, false])
 });
 
 test('a tab opens with all its sections closed, so that everything it offers is in sight', () => {
@@ -76,16 +76,16 @@ test('the pressed tab and the title of the panel follow the section that is open
     const { run, $ } = openStudio(),
         marked = () => [run("Array.from($('tabs').querySelectorAll('[aria-pressed=true]')).map(e => e.textContent)"), $('paneTitle').textContent];
     run('(tab(3), 1)');
-    assert.deepEqual(marked(), [['Musician'], 'Musician']);
+    assert.deepEqual(marked(), [['Music'], 'Music']);
     run('(tab(9), 1)');
-    assert.deepEqual(marked(), [['Statistician'], 'Statistician']);
+    assert.deepEqual(marked(), [['Analysis'], 'Analysis']);
     run('(tab(15), 1)');
     assert.deepEqual(marked(), [['Data'], 'Data'])
 });
 
 
 test('a section of another tab brings that tab with it', () => {
-    for (const [from, i, to] of [['music', 30, 'stats'], ['science', 14, 'music'], ['science', 8, 'music'], ['music', 15, 'data'], ['data', 10, 'science']]) {
+    for (const [from, i, to] of [['music', 30, 'stats'], ['science', 14, 'music'], ['music', 8, 'science'], ['music', 15, 'data'], ['data', 10, 'science']]) {
         const { run, $ } = openStudio({ url: '?lib=0&view=' + from });
         run(`(tab(${i}), 1)`);
         assert.equal(run('view'), to);
@@ -107,23 +107,23 @@ test('quick start is two ways to compare, beside the listening mode', () => {
     assert.deepEqual(run("$('easy').querySelectorAll('button').map(b => b.textContent)"), ['Compare rows', 'Hear differences'])
 });
 
-test('a tab with two groups shows them as two tabs side by side, one at a time', () => {
+test('each workspace shows its groups as tabs side by side, one at a time', () => {
     const { run } = openStudio(),
         shown = () => run("Array.from($('groupTabs').children).filter(b => !b.hidden).map(b => b.textContent + (b.getAttribute('aria-selected') === 'true' ? '*' : ''))"),
         sections = () => run("$('panes').querySelectorAll('.part').filter(p => !p.hidden && !p.classList.contains('none')).map(p => p.querySelector('button').textContent)");
     run("(setView('data'), 1)");
-    assert.deepEqual(shown(), ['Open*', 'Export']);
-    assert.deepEqual(sections(), ['Import', 'Rows and reference', 'Range and search']);
-    run("($('groupExport').click(), 1)");
-    assert.deepEqual(shown(), ['Open', 'Export*']);
-    assert.ok(sections().includes('Figures') && !sections().includes('Import'));
+    assert.deepEqual(shown(), ['Import*', 'Dataset', 'Projects']);
+    assert.deepEqual(sections(), ['Import', 'Align sequences']);
+    run("($('groupDataset').click(), 1)");
+    assert.deepEqual(shown(), ['Import', 'Dataset*', 'Projects']);
+    assert.ok(sections().includes('Range and search') && !sections().includes('Import'));
     // A section of the other group brings its group to the front.
     run('(tab(15), 1)');
-    assert.deepEqual(shown(), ['Open*', 'Export']);
+    assert.deepEqual(shown(), ['Import*', 'Dataset', 'Projects']);
     run("(setView('music'), 1)");
-    assert.deepEqual(shown(), ['Sound*', 'Notes']);
+    assert.deepEqual(shown(), ['Compose*', 'Arrange', 'Perform', 'Mix']);
     run("(setView('science'), 1)");
-    assert.equal(run("$('groupTabs').hidden"), true);
+    assert.deepEqual(shown(), ['Sequences*', 'Profiles', 'Structures']);
     assert.deepEqual(run("$('panes').querySelectorAll('.part').filter(p => !p.dataset.group).length"), 0)
 });
 
@@ -153,13 +153,14 @@ test('no panel is left without a tab, and none is in two', () => {
     const { run } = openStudio(),
         all = run('pages.length - 2');
     for (const view of ['data', 'music', 'science', 'stats']) assert.equal(run("new Set(VIEW_TABS." + view + ").size === VIEW_TABS." + view + ".length"), true, view);
-    assert.equal(run('Object.values(VIEW_TABS).flat().length'), all);
-    assert.equal(run('new Set(Object.values(VIEW_TABS).flat()).size'), all)
+    // The export sections open over every workspace, so they are in none.
+    assert.equal(run('[...Object.values(VIEW_TABS), EXPORTS].flat().length'), all);
+    assert.equal(run('new Set([...Object.values(VIEW_TABS), EXPORTS].flat()).size'), all)
 });
 
 test('codon settings are beside the listening mode, only while it reads codons', () => {
     const { run, $ } = openStudio({ url: '?lib=2' });
-    for (const id of ['frame', 'frameStop', 'frameVoices']) assert.ok(inside(run, 'listenSetup', id), id);
+    for (const id of ['frame', 'frameStop', 'frameVoices']) assert.ok(inside(run, 'listenBox', id), id);
     assert.equal($('codonSettings').hidden, true);
     run("($('mode').value = 'Codons', $('mode').onchange(), 1)");
     assert.equal($('codonSettings').hidden, false);
@@ -191,12 +192,12 @@ test('no two elements share an id', () => {
     assert.deepEqual(ids.filter((id, i) => ids.indexOf(id) !== i), [])
 });
 
-test('help sits in a menu that closes after use, and sessions are in Data', () => {
+test('the settings sit in a menu that closes after use, and sessions are in Data', () => {
     const studio = openStudio(),
         { $ } = studio,
         inside = $('menu').querySelectorAll('[id]').map(e => e.id);
-    for (const id of ['helpLaunch', 'explain']) assert.ok(inside.includes(id), id);
-    for (const id of ['undo', 'redo', 'project', 'share', 'restore']) assert.ok(!inside.includes(id), id);
+    for (const id of ['explain']) assert.ok(inside.includes(id), id);
+    for (const id of ['helpLaunch', 'undo', 'redo', 'project', 'share', 'restore']) assert.ok(!inside.includes(id), id);
     assert.equal(studio.run("VIEW_TABS.data.includes(32) && !!$('p32').querySelector('#project')"), true);
     $('menuOpen').click();
     assert.equal($('menuOpen').getAttribute('aria-expanded'), 'true');
@@ -248,13 +249,13 @@ test('changing to the musician view leaves the other sources as they are', () =>
     assert.equal($('library').hidden, false)
 });
 
-test('help on variants leads a musician to the Bioscientist tab, where they are', () => {
+test('help on variants leads a musician to the Biology tab, where they are', () => {
     const { run, $ } = openStudio({ url: '?lib=0' });
     const topic = run("SS_DOCS.findIndex(t => t.target === 'p19')");
     run("($('helpLaunch').onclick(), $('manualNav').onclick({ target: [...$('manualNav').querySelectorAll('button')].find(b => +b.dataset.id === " + topic + ") }), $('manualGo').onclick(), 1)");
     assert.equal(run('view'), 'science');
     assert.equal($('p19').hidden, false);
-    assert.match(run('SS_DOCS[' + topic + '].html'), /Bioscientist tab/)
+    assert.match(run('SS_DOCS[' + topic + '].html'), /Biology tab/)
 });
 
 test('the letter table is folded until it is opened, and stays as it was left', () => {
@@ -299,16 +300,16 @@ test('a closed panel has a button at the edge that brings it back', () => {
     const page = openStudio({ url: '?lib=0' });
     page.$('foldPanel').click();
     assert.equal(page.run("document.body.classList.contains('folded')"), true);
-    assert.equal(page.$('unfoldName').textContent, 'Open Musician');
+    assert.equal(page.$('unfoldName').textContent, 'Open Music');
     page.$('unfold').click();
     assert.equal(page.run("document.body.classList.contains('folded')"), false)
 });
 
 test('the arrows move between the two group tabs, and only the chosen one is in the Tab order', () => {
     const { run } = openStudio({ url: '?view=music' }),
-        press = (id, key) => run(`$('${id}').onkeydown({ key: '${key}', preventDefault() {}, stopPropagation() {} }); ['groupSound', 'groupNotes'].map(x => [$(x).getAttribute('aria-selected'), $(x).tabIndex])`);
-    assert.deepEqual(press('groupSound', 'ArrowRight'), [['false', -1], ['true', 0]]);
-    assert.deepEqual(press('groupNotes', 'Home'), [['true', 0], ['false', -1]])
+        press = (id, key) => run(`$('${id}').onkeydown({ key: '${key}', preventDefault() {}, stopPropagation() {} }); ['groupCompose', 'groupArrange'].map(x => [$(x).getAttribute('aria-selected'), $(x).tabIndex])`);
+    assert.deepEqual(press('groupCompose', 'ArrowRight'), [['false', -1], ['true', 0]]);
+    assert.deepEqual(press('groupArrange', 'Home'), [['true', 0], ['false', -1]])
 });
 
 test('a long note is cut only where a sentence ends', () => {

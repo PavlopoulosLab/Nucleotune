@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import '../js/core/alignment.js';
 import '../js/core/share.js';
 import '../js/core/compare.js';
 import '../js/core/validate.js';

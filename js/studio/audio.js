@@ -231,19 +231,22 @@ async function audio(notes = []) {
     prepareSounds(ctx, notes);
     await ctx.resume()
 }
+// The seconds that a letter sounds when it is heard alone.
+const heardLength = x => .45 * (lengths[x] ?? 1);
 async function audition(x) {
     if (map[x] < 0) return;
     await audio();
     let o = routing(ctx);
+    const l = heardLength(x);
     sound(o, {
         sound: 'Piano',
         p: map[x],
-        l: .45,
+        l,
         v: 1,
         pan: 0,
         bright: kind === 'Protein' ? brightness(x) : undefined
     }, ctx.currentTime);
-    setTimeout(() => drop(o), 1500)
+    setTimeout(() => drop(o), l * 1000 + 1050)
 }
 // Notes that are played apart from the music, such as the tree or a finding: [{ at, sound, p, l, v, pan }], `at` in seconds.
 let asideOut = null;
@@ -315,7 +318,7 @@ async function play() {
         duration = plan.length * dt,
         wait = count * ticks * dt;
     // Clicks and your own notes do not swing, so they may stand before the other notes of their column.
-    start = ctx.currentTime + .06 - Math.min(wait || clicking() ? cursor * dt : plan[cursor].t, ...plan[cursor].a.filter(e => e.src === 'You').map(e => e.at));
+    start = ctx.currentTime + .06 - Math.min(wait || clicking() ? cursor * dt : plan[cursor].t, ...plan[cursor].a.filter(e => isTake(e.src)).map(e => e.at));
     if (wait) {
         // The clicks lead up to the music, each on its own beat of the bar.
         start += wait;
@@ -327,6 +330,9 @@ async function play() {
     passes = [start];
     const first = start,
         begins = start + cursor * dt;
+    // The one note of a whole gap may have begun before this place. What is left of it is played.
+    const here = notes[cursor].t;
+    for (const x of notes.slice(0, cursor)) for (const e of x.a) if (e.held && e.at + e.l > here + .05) playNote({ ...e, l: e.at + e.l - here }, Math.max(ctx.currentTime, start + here));
     // Switching Loop on or off changes which pass is the last, and so whether this one fades out.
     chain.fadeAgain = () => {
         const at = Math.max(ctx.currentTime, begins);

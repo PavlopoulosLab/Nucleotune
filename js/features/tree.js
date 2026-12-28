@@ -48,14 +48,15 @@ const SUPPORT_WORK = 1.5e9,
     // Fewer trees where the alignment is large, so that it takes seconds and not minutes.
     supportRounds = () => {
         const pairs = rows.length * (rows.length - 1) / 2;
-        return [1000, 500, 200, 100].find(n => n * pairs * L <= SUPPORT_WORK) ?? 0
+        return [2000, 1000, 500, 200, 100].find(n => n <= draws() && n * pairs * L <= SUPPORT_WORK) ?? 0
     };
-async function testBranches() {
+// `show` puts the tree beside the alignment.
+async function testBranches(show = true) {
     const tree = rowTree(),
         rounds = supportRounds(),
         run = ++supportRuns;
     if (!tree || rows.length < 4 || !rounds) return;
-    const draws = SS.treeSupport(rows.map(r => r.seq), SS.dice(1), kind);
+    const draws = SS.treeSupport(rows.map(r => r.seq), testDice(), kind);
     $('supportGo').disabled = true;
     try {
         if (!await inPieces(rounds, draws.again, share => $('supportNote').textContent = 'Building ' + rounds + ' trees, ' + Math.round(100 * share) + '%', () => run === supportRuns && rowTree() === tree)) return
@@ -67,9 +68,14 @@ async function testBranches() {
     fillBranches();
     // The tree is the same, so its branches have the same numbers.
     $('branch').value = chosen;
-    if (!treeShown()) $('treeShow').click();
+    if (show && !treeShown()) $('treeShow').click();
     else draw()
 }
+const forgetSupport = () => {
+    support = null;
+    supportRuns++;
+    showSupport()
+};
 const shareOf = node => supportOf()?.share.get(node) ?? null,
     isWeak = node => $('supportFade').checked && shareOf(node) !== null && shareOf(node) < WEAK;
 function showSupport() {

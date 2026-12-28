@@ -69,7 +69,8 @@ test('every example is under one kind, and the DNA and RNA lists hold their alig
     }
     const names = [families, protein, dna, rna].flat().map(x => x[0]);
     assert.equal(new Set(names).size, names.length, 'none is listed twice');
-    assert.equal(names.length, run('shelf.length - shelfRetired.size'))
+    // Matrices and profiles have a shelf of their own.
+    assert.equal(names.length + run("$('shelfMatrices').querySelectorAll('button').length"), run('shelf.length - shelfRetired.size'))
 });
 
 test('the first example brings an alignment of more than five rows, structures and variants', () => {
@@ -177,4 +178,41 @@ test('on every shelf the examples that come with a 3D structure are listed first
         assert.ok(has.includes(true), id);
         assert.deepEqual(has, [...has].sort((a, b) => b - a), id)
     }
+});
+
+test('identity and gaps of an alignment: the mean over all pairs, and the share of cells without a letter', () => {
+    const { run } = openStudio(),
+        of = (seqs, kind = 'Protein') => run(`SS.alignmentFigures(${JSON.stringify(seqs)}, '${kind}')`);
+    // Pairs: 3 of 4, 2 of 3, 2 of 3. One of twelve cells is a gap.
+    const x = of(['ACDE', 'ACDF', 'AC-G']);
+    assert.ok(Math.abs(x.identity - (3 / 4 + 2 / 3 + 2 / 3) / 3) < 1e-12);
+    assert.equal(x.gaps, 1 / 12);
+    // Uncertain letters are not compared, and they are no gaps.
+    assert.deepEqual(of(['ACN', 'ACG'], 'DNA'), { identity: 1, gaps: 0 });
+    assert.deepEqual(of(['A-', '-A']), { identity: null, gaps: .5 });
+    assert.equal(of(['ACDE']).identity, null)
+});
+
+test('every aligned example in the Import menu says its identity and its gaps', () => {
+    const { run, $ } = openStudio(),
+        plain = html => html.replace(/<[^>]+>/g, ' ');
+    let seen = 0;
+    for (const [i, name] of run('shelf.map((x, i) => [i, x[0]])')) {
+        const says = plain(run(`shelfBadges(shelf[${i}])`));
+        if (!/Aligned/.test(says)) {
+            assert.doesNotMatch(says, /identity|gaps/, name);
+            continue
+        }
+        seen++;
+        run(`(pick(${i}), 1)`);
+        const x = run('SS.alignmentFigures(rows.map(r => r.seq), kind)'),
+            gaps = +(x.gaps * 100).toFixed(1);
+        assert.ok(says.includes(Math.round(x.identity * 100) + '% identity'), name + ': ' + says);
+        assert.ok(says.includes(gaps ? gaps + '% gaps' : x.gaps ? 'Under 0.1% gaps' : 'No gaps'), name + ': ' + says)
+    }
+    assert.ok(seen > 40);
+    // The test patterns are in a menu.
+    const lines = $('example').querySelectorAll('option').map(o => o.textContent);
+    assert.equal(lines.length, 14);
+    for (const line of lines) assert.match(line, /\d+% identity, (No|no|[\d.]+%) gaps/)
 });

@@ -5,7 +5,7 @@ $('p30').insertAdjacentHTML('afterbegin', card('', '<p>Choose two rows, and a th
     '<div class="fields"><label>Row A<select id="duoA"></select></label><label>Row B<select id="duoB"></select></label><label>Row C<select id="duoC"></select></label><label>Window<select id="duoWindow">' + opts(PLOT_WINDOWS) + '</select></label></div>' +
     '<div id="duoOut"></div><div class="row">' + button('duoPlot', 'See it in 3D') + button('duoTriangle', 'Triangle') + button('duoCsv', 'Results CSV') + '</div>' +
     '<details class="fold"><summary>How these are worked out</summary><p>Identity is the share of shared columns with the same letter, with the 95% interval of Wilson (1927). Whether the differences cluster is a chi-square test: the share of differing letters in each window, among the columns that both rows have there, is compared with the share over the whole range, with one less degree of freedom than there are windows. A window with fewer than half its columns shared is joined to the next. The dispersion index is the chi-square over its degrees of freedom, and is close to 1 when differences fell evenly. ' +
-    'With three rows, the relative rate test of Tajima (1993, <a target="_blank" rel="noopener" href="https://doi.org/10.1093/genetics/135.2.599">doi:10.1093/genetics/135.2.599</a>) takes C as the outgroup and compares the columns where only A differs with those where only B differs. If A and B changed equally often since they parted, the two counts differ only by chance; the test is a chi-square with one degree of freedom. The odd-one-out test compares the three counts of a single row differing with an even split, with two degrees of freedom. Neither test corrects for several changes in one column, so with distant rows it understates the changes.</p></details>'));
+    'With three rows, the relative rate test of Tajima (1993, <a target="_blank" rel="noopener" href="https://doi.org/10.1093/genetics/135.2.599">doi:10.1093/genetics/135.2.599</a>) takes C as the outgroup and compares the columns where only A differs with those where only B differs. If A and B changed equally often since they parted, the two counts differ only by chance; the test is a chi-square with one degree of freedom. The odd-one-out test compares the three counts of a single row differing with an even split, with two degrees of freedom. With fewer than 25 changes the chi-square is not reliable, so p is then exact: the chance of counts that are no likelier than these, if every change fell on any of the rows alike. Neither test corrects for several changes in one column, so with distant rows it understates the changes.</p></details>'));
 $('duoWindow').value = '20';
 
 $('p31').innerHTML = card('', '<p>All rows of the selected range at once.</p><div id="manyOut"></div>') +
@@ -71,7 +71,8 @@ function twoRows(a, b) {
         chi2, p: chi2 === null ? null : SS.chiSquareP(chi2, windows.length - 1)
     }
 }
-const pText = p => p === null ? '' : p < .001 ? 'p < 0.001' : 'p = ' + p.toFixed(3);
+const pText = p => p === null ? '' : p < .001 ? 'p < 0.001' : 'p = ' + p.toFixed(3),
+    exactText = t => (t.exact ? 'exact ' : '') + pText(t.p);
 
 function showDuo() {
     if (!rows.length) return;
@@ -100,11 +101,11 @@ function showDuo() {
             nc = esc(rows[c].name);
         duoResult.three = t;
         html += '<h4>With ' + nc + ' as C</h4>' + table(['All the same', 'Only A differs', 'Only B differs', 'Only C differs', 'All differ'], [[t.same, t.aOnly, t.bOnly, t.cOnly, t.allDiffer]]);
-        html += t.rate ? '<p>Relative rate, with C as the outgroup: ' + t.aOnly + (t.aOnly === 1 ? ' change' : ' changes') + ' on A against ' + t.bOnly + ' on B, chi-square ' + t.rate.chi2.toFixed(2) + ', ' + pText(t.rate.p) + '. ' +
+        html += t.rate ? '<p>Relative rate, with C as the outgroup: ' + t.aOnly + (t.aOnly === 1 ? ' change' : ' changes') + ' on A against ' + t.bOnly + ' on B, chi-square ' + t.rate.chi2.toFixed(2) + ', ' + exactText(t.rate) + '. ' +
             (t.rate.p < .05 ? (t.aOnly > t.bOnly ? na : nb) + ' changed more often since the two parted.' : 'No sign that A and B changed at different rates.') + '</p>' : '<p>No column where only A or only B differs, so the rates cannot be compared.</p>';
         if (t.odd) {
             const most = [t.aOnly, t.bOnly, t.cOnly].indexOf(Math.max(t.aOnly, t.bOnly, t.cOnly));
-            html += '<p>Odd one out: ' + pText(t.odd.p) + '. ' + (t.odd.p < .05 ? [na, nb, nc][most] + ' stands out from the other two.' : 'None of the three stands out more than chance allows.') + '</p>'
+            html += '<p>Odd one out: ' + exactText(t.odd) + '. ' + (t.odd.p < .05 ? [na, nb, nc][most] + ' stands out from the other two.' : 'None of the three stands out more than chance allows.') + '</p>'
         }
     }
     $('duoOut').innerHTML = html
@@ -136,8 +137,10 @@ $('duoCsv').onclick = () => {
 
 let energies = [],
     coupledFor = '',
+    // What was found for them: { columns, vary, rounds, pairs }.
+    coupledFound = null,
     coupling = false;
-const coupledKey = () => [kind, A, B, ...rows.map(r => r.seq)].join('|');
+const coupledKey = () => [kind, A, B, testKey(), ...rows.map(r => r.seq)].join('|');
 function showMany() {
     if (!rows.length) return;
     const seqs = rangeRows(),
@@ -145,6 +148,7 @@ function showMany() {
     // Coupled columns belong to these rows and this range.
     if (coupledFor && coupledFor !== coupledKey()) {
         coupledFor = '';
+        coupledFound = null;
         $('coupledNote').textContent = $('coupledOut').innerHTML = ''
     }
     $('manyOut').innerHTML = '<p>' + n + (n === 1 ? ' row' : ' rows') + ', columns ' + (A + 1) + ' to ' + (B + 1) + '.</p>';
@@ -182,10 +186,12 @@ $('energyCsv').onclick = () => csv('site-energy', ['row', 'name', 'energy', 'let
 async function findCoupled() {
     const seqs = rangeRows(),
         key = coupledKey(),
-        rounds = seqs[0].length > 300 ? 49 : 99,
-        found = SS.coupledColumns(seqs, kind, { random: SS.dice(1), later: true, most: 15 });
+        // A tenth of the versions of other tests, because every pair of columns is measured in each.
+        rounds = Math.round((shuffles() + 1) / (seqs[0].length > 300 ? 20 : 10)) - 1,
+        found = SS.coupledColumns(seqs, kind, { random: testDice(), later: true, most: 15 });
     $('coupledNote').textContent = $('coupledOut').innerHTML = '';
     coupledFor = key;
+    coupledFound = null;
     if (!found.pairs.length) return void ($('coupledNote').textContent = 'Fewer than two columns vary, so there is nothing to pair.');
     coupling = $('coupledGo').disabled = true;
     try {
@@ -197,9 +203,10 @@ async function findCoupled() {
         coupling = false;
         $('coupledGo').disabled = rows.length < 3
     }
+    coupledFound = { columns: found.columns, vary: found.vary, rounds, pairs: found.result() };
     $('coupledNote').textContent = found.columns + ' varying columns were paired.' + (found.vary > found.columns ? ' These are the first of ' + found.vary.toLocaleString('en') + '. Choose a smaller range for the others.' : '');
     $('coupledOut').innerHTML = table(['Column', 'Column', 'Corrected MI', 'p'],
-        found.result().map(q => [jumpLink(A + q.a), jumpLink(A + q.b), q.score.toFixed(3), q.p.toFixed(3)])) +
+        coupledFound.pairs.map(q => [jumpLink(A + q.a), jumpLink(A + q.b), q.score.toFixed(3), q.p.toFixed(3)])) +
         (found.columns === 2 ? '<p class="hint">With only two varying columns there is nothing to correct for, so this is the plain mutual information.</p>' : '')
 }
 $('coupledGo').onclick = () => findCoupled().catch(e => tell(e.message));

@@ -51,7 +51,7 @@
         RNA: nucleotides('U')
     };
 
-    const isGap = x => '-.*'.includes(x),
+    const isGap = SS.isGap,
         dna = x => x === 'U' ? 'T' : x;
     // Codons along one sequence, read through gaps: where each starts, its bases and its amino acid
     // in the standard code (* for stop, null when a base is not A, C, G or T/U).
@@ -112,19 +112,22 @@
         return sd ? values.map(v => (v - mean) / sd) : null
     }
 
-    // Do amino acids that replace each other in evolution sound alike? Rank correlation between distance
-    // in sound and BLOSUM62, with a Mantel test: the letters are shuffled over the same sounds.
-    // `tracks` holds one list of values per audible quality, each given equal weight.
-    // With `circle` the distance is in steps on the circle of fifths (js/core/circle.js) instead of in pitch.
-    SS.proteinFit = (map, { size = false, shuffles = 999, circle = false } = {}) => {
+    // Do amino acids that are alike sound alike? Rank correlation, or with `linear` the plain one, between distance in sound
+    // and a scheme of js/core/fitschemes.js, with a Mantel test: the letters are shuffled over the same sounds.
+    // `tracks` holds one list of values per audible quality, each given equal weight. `sound` is what counts as distance:
+    // pitch, the name of the note whatever its octave, or steps on the circle of fifths (js/core/circle.js).
+    SS.proteinFit = (map, { size = false, shuffles = 999, circle = false, scheme = 'BLOSUM62', sound = circle ? 'fifths' : 'pitch', linear = false } = {}) => {
         const letters = Array.from(AMINO).filter(x => map[x] >= 0),
             tracks = [spread(letters.map(x => map[x])), size && spread(letters.map(x => VOLUME[x]))].filter(Boolean),
             n = letters.length;
         if (n < 4 || !tracks.length) return null;
         const pairs = letters.flatMap((_, i) => letters.slice(0, i).map((_, j) => [i, j])),
-            target = ranks(pairs.map(([i, j]) => -SS.blosum62(letters[i], letters[j]))),
-            distance = order => pairs.map(([i, j]) => circle ? SS.fifthsApart(map[letters[order[i]]], map[letters[order[j]]]) : Math.sqrt(tracks.reduce((s, t) => s + (t[order[i]] - t[order[j]]) ** 2, 0))),
-            fitOf = order => correlation(ranks(distance(order)), target),
+            alike = ([i, j]) => SS.alikeness(scheme, letters[i], letters[j]),
+            inOrder = linear ? x => x : ranks,
+            apart = { fifths: SS.fifthsApart, name: (a, b) => Math.min((a - b + 120) % 12, (b - a + 120) % 12) }[sound],
+            target = inOrder(pairs.map(x => -alike(x))),
+            distance = order => pairs.map(([i, j]) => apart ? apart(map[letters[order[i]]], map[letters[order[j]]]) : Math.sqrt(tracks.reduce((s, t) => s + (t[order[i]] - t[order[j]]) ** 2, 0))),
+            fitOf = order => correlation(inOrder(distance(order)), target),
             order = letters.map((_, i) => i),
             fit = fitOf(order);
         if (fit === null) return null;
@@ -138,20 +141,21 @@
             }
             if (fitOf(order) >= fit - 1e-12) asGood++
         }
-        const far = pairs.filter(([i, j]) => SS.blosum62(letters[i], letters[j]) >= 2)
-            .map(([i, j]) => ({ pair: letters[j] + letters[i], step: Math.abs(map[letters[i]] - map[letters[j]]) }))
+        const far = pairs.filter(x => alike(x) >= SS.alikeFrom(scheme))
+            .map(([i, j]) => ({ pair: letters[j] + letters[i], step: (apart ?? ((a, b) => Math.abs(a - b)))(map[letters[i]], map[letters[j]]) }))
             .sort((a, b) => b.step - a.step);
         return { fit, p: shuffles ? (asGood + 1) / (shuffles + 1) : null, letters: n, far }
     };
 
     // Transitions are the more common mutations. In how many of the eight comparisons
-    // does a transition sound like a smaller step than a transversion?
-    SS.nucleotideFit = map => {
+    // does a transition sound like a smaller step than a transversion? Other schemes pair the bases in another way.
+    SS.nucleotideFit = (map, scheme = 'Transitions and transversions') => {
         const t = 'U' in map && !('T' in map) ? 'U' : 'T';
         if (!['A', 'C', 'G', t].every(x => map[x] >= 0)) return null;
-        const step = (a, b) => Math.abs(map[a] - map[b]),
-            small = [step('A', 'G'), step('C', t)],
-            large = [step('A', 'C'), step('A', t), step('G', 'C'), step('G', t)],
+        const step = ([a, b]) => Math.abs(map[a === 'T' ? t : a] - map[b === 'T' ? t : b]),
+            close = SS.BASE_SCHEMES[scheme],
+            small = close.map(step),
+            large = close[0].flatMap(a => close[1].map(b => step([a, b]))),
             mean = a => a.reduce((s, x) => s + x, 0) / a.length;
         if (!Math.max(...small, ...large)) return null;
         return { right: small.flatMap(a => large.filter(b => a < b)).length, of: 8, transitions: mean(small), transversions: mean(large) }

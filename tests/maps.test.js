@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { openStudio } from './helpers/studio.js';
 import { FakeAudio } from './helpers/audio.js';
+import '../js/core/alignment.js';
+import '../js/core/multi.js';
 import '../js/core/maps.js';
 
 const { SS } = globalThis;
@@ -67,7 +69,7 @@ test('Maps is for the scientist, and is remembered there', () => {
     assert.equal($('maps').hidden, true);
     run("(setView('science'), 1)");
     assert.equal($('maps').hidden, false);
-    assert.deepEqual(run('VIEW_STAGES.science'), ['rows', 'structure', 'maps'])
+    assert.deepEqual(run('VIEW_STAGES.science'), ['rows', 'structure', 'logo', 'maps'])
 });
 
 test('each map says what it shows, and those that need structures say so', () => {

@@ -1,6 +1,9 @@
 'use strict';
 // Canvas drawings: alignment, piano roll, spectrum, statistics.
+// Set while a plot is drawn for a file or a large window (js/features/bigplot.js): { id, take }.
+let plotPaper = null;
 function surface(id, h) {
+    if (plotPaper?.id === id) return plotPaper.take(h);
     let c = $(id),
         w = c.clientWidth || 800,
         d = Math.min(devicePixelRatio, 2);
@@ -82,7 +85,7 @@ function draw() {
         cur = plan[pos - A];
     $('now').textContent = cur?.name || '';
     $('info').textContent = 'Ref ' + (c.coord ?? (c.ref === '*' ? 'stop' : 'gap')) + ' · ' + (kind !== 'Protein' ? '' : SS.hasKnown(c, kind) ? 'conservation ' + SS.conservation(c, rows.length).score + ' of 11 · ' : 'no conservation score · ') + Object.entries(c.c).map(([k, v]) => k + '×' + v).join(' ') + ' · H ' + c.h.toFixed(2) + ' bits · ' + (c.low ? 'low complexity · ' : '') + c.v.map(x => x.r + '→' + x.a + ' · ').join('') + (cur?.a.filter(e => e.sound !== 'Drums').slice(0, 5).map(e => pitch(e.p) + ' ' + hz(e.p).toFixed(0) + ' Hz').join(' / ') || 'No pitched onset');
-    if (page === 14) followEditor();
+    if (editorShown()) followEditor();
     if (page === 8) labDraw()
 }
 
@@ -196,13 +199,17 @@ function fourier() {
     return n
 }
 
-function analysis() {
-    let n = fourier(),
-        [g, w] = surface('fft', 180),
+function drawPeriods() {
+    let [g, w] = surface('fft', 180),
         max = Math.max(1e-12, ...seqSpec.map(x => x[2]));
     rect(g, P.bg, 0, 0, w, 180);
     for (let [f, period, p] of seqSpec) rect(g, teal, f * (w - 26) * 2, 148 - p / max * 134, Math.max(1, (w - 26) / seqSpec.length * .7), p / max * 134);
-    for (let i = 0; i <= 5; i++) text(g, (i / 10).toFixed(1), i * (w - 26) / 5, 166);
+    for (let i = 0; i <= 5; i++) text(g, (i / 10).toFixed(1), i * (w - 26) / 5, 166)
+}
+
+function analysis() {
+    let n = fourier();
+    drawPeriods();
     let peaks = seqSpec.filter((e, i, a) => e[2] > 1e-12 && e[2] > (a[i - 1]?.[2] || 0) && e[2] >= (a[i + 1]?.[2] || 0)).sort((a, b) => b[2] - a[2]).slice(0, 5);
     $('peaks').innerHTML = '<p>' + n + ' residues · Horizontal axis in cycles per residue · Relative bar height</p>' + (peaks.length ? table(['Cycles / residue', 'Period · residues', 'Power'], peaks.map(r => r.map(x => x.toPrecision(5)))) : 'No nonzero peak.');
     let regions = [];

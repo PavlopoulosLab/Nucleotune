@@ -124,3 +124,22 @@ test('unknown letters hide no word beside them, and make no word look rare', () 
         [block] = SS.conservedBlocks(rowsOf(...Array.from({ length: 8 }, (_, j) => any(20) + 'WCW' + (j < 5 ? 'X' : 'H') + 'CW' + any(20))), 'Protein', 0, 45, 6, SS.dice(1), 199);
     assert.equal(block.text, 'WCWxCW')
 });
+
+test('the expected number and the p of a motif in DNA and RNA are the ones worked out by hand', () => {
+    // 20 letters: 5 A and 6 T. The pattern AATAAA has 15 places, each with a chance of .25 ** 5 * .3.
+    const expected = 15 * .25 ** 5 * .3;
+    for (const [kind, seq] of [['DNA', 'AATAAATTTTTGGGGGCCCC'], ['RNA', 'AAUAAAUUUUUGGGGGCCCC']]) {
+        const signal = SS.knownMotifs(rowsOf(seq), kind, 0, 19).find(m => m.name === 'Polyadenylation signal');
+        assert.ok(Math.abs(signal.expected - expected) < 1e-12, kind + ' ' + signal.expected);
+        assert.ok(Math.abs(signal.p - (1 - Math.exp(-expected))) < 1e-12, kind + ' ' + signal.p)
+    }
+});
+
+test('the p of a block counts the alignment itself with its shuffled versions', () => {
+    // Four conserved columns in a row among sixteen. A die that always shows 0 puts the first column last, so no shuffled
+    // version has four in a row.
+    const rows = rowsOf('WWWW' + 'ACDEFGHIKLMN', 'WWWW' + 'CDEFGHIKLMNA', 'WWWW' + 'DEFGHIKLMNAC'),
+        [block] = SS.conservedBlocks(rows, 'Protein', 0, 15, 4, () => 0, 99);
+    assert.equal(block.text, 'WWWW');
+    assert.equal(block.p, 1 / 100)
+});

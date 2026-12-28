@@ -1,6 +1,7 @@
 // Protein structures: reading files, exposure, superposition and matching to rows.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import '../js/core/alignment.js';
 import '../js/core/structure.js';
 
 const { SS } = globalThis;

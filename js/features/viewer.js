@@ -10,6 +10,16 @@ let colors = [],
     motifAsked = '',
     paletteKind = null,
     treeRoom = 0;
+// How wide a column can be, in pixels. Letters, boxes, rows and names follow it, and 22 is the usual size.
+const ZOOMS = Array.from($('zoom').options, o => +o.value),
+    ZOOM_USUAL = 22;
+function letterSizes(z) {
+    // Under 10 pixels a column has a color and no letter.
+    if (z < 10) return { small: true, font: 9, step: 12, name: 10 };
+    const font = Math.max(9, Math.round(z * 13 / ZOOM_USUAL));
+    return { small: false, font, step: Math.max(font + 4, Math.round(z * 25 / ZOOM_USUAL)), name: clamp(font, 10, 18) }
+}
+const rowAt = y => Math.floor(y / letterSizes(cell).step);
 const LOGO = 58,
     FADED = .25; // what is left of the color of a letter outside the range, not in a match, or in a silent row
 
@@ -20,9 +30,12 @@ function paletteColor(letter, i, printed) {
 }
 
 // The same as it is shown: faded or left out where the shading says so. Kept, because drawing asks for thousands at a time.
-function colorOf(letter, i, printed = false) {
+// `j` is its row, which matters only where the visitor's own values color a row.
+function colorOf(letter, i, printed = false, j = 0) {
     const paper = printed ? '#ffffff' : P.bg,
-        shade = look('shade'),
+        own = ownPaint(j, i, paper);
+    if (own !== undefined) return own;
+    const shade = look('shade'),
         key = [look('palette'), kind, shade, paper].join();
     if (colorsFor?.cols !== cols || colorsFor.key !== key) {
         colors = [];
@@ -92,9 +105,9 @@ function drawLogo(g, i, x, z, base) {
 function drawGrid(o, w) {
     fillPalettes();
     const z = cell = num('zoom'),
-        small = z < 12,
-        step = small ? 15 : 25,
-        tall = step - 4,
+        { small, font, step, name: nameFont } = letterSizes(z),
+        tall = small ? step - 2 : step - Math.max(2, Math.round(step * .16)),
+        letterY = Math.round(tall / 2 + font * .35),
         logo = look('logo'),
         names = viewOrder(),
         reference = num('ref'),
@@ -106,7 +119,7 @@ function drawGrid(o, w) {
         [g] = surface('grid', 1 + rows.length * step),
         base = 24 + LOGO;
     treeRoom = treeRoomFor(width);
-    left = Math.min(158, width * .3) + treeRoom;
+    left = Math.min(Math.round(158 * Math.max(1, nameFont / 13)), width * .3) + treeRoom;
     drawTree(g, treeRoom, step);
     const count = Math.max(1, Math.floor((width - left) / z));
     first = clamp(pos - Math.floor(count * .33), 0, Math.max(0, L - count));
@@ -118,10 +131,13 @@ function drawGrid(o, w) {
     $('logoFixLabel').hidden = !logo;
     // One letter alone tells nothing, so nothing is left of it after the correction.
     if (logo) text(head, rows.length < 2 && $('logoFix').checked ? 'Logo needs 2 rows' : 'Logo, ' + SS.logoTop(kind).toFixed(1) + ' bits', 0, base - 4, P.label);
+    g.font = nameFont + 'px Arial, Helvetica, sans-serif';
     names.forEach((j, line) => {
         const color = j === reference ? teal : P.label;
-        text(g, shorten(g, (j === reference ? '◆ ' : '') + rows[j].name, left - treeRoom - 6), treeRoom, step * line + (small ? 11 : 15), legible(audible[j] ? color : SS.mix(color, .45, P.bg), P.bg, READ))
+        text(g, shorten(g, (j === reference ? '◆ ' : '') + rows[j].name, left - treeRoom - 6), treeRoom, 1 + step * line + Math.round(tall / 2 + nameFont * .35), legible(audible[j] ? color : SS.mix(color, .45, P.bg), P.bg, READ))
     });
+    g.font = font + 'px Arial, Helvetica, sans-serif';
+    g.textAlign = 'center';
     for (let i = first; i < end; i++) {
         const c = cols[i],
             x = left + (i - first) * z,
@@ -141,16 +157,18 @@ function drawGrid(o, w) {
                 y = 1 + step * line,
                 same = different && j !== reference && a === c.ref && !gap(a),
                 dim = i < A || i > B || science && motifHits.length && !motifCells[j]?.has(i) || !audible[j],
-                full = same ? null : gap(a) ? P.gap : colorOf(a, i),
+                full = same ? null : gap(a) ? P.gap : colorOf(a, i, false, j),
                 color = dim && full ? SS.mix(full, FADED, paper) : full,
                 // On a faded tile the letter is only as strong as reading it takes.
-                ink = dim ? legible(color ?? paper, color ?? paper, READ) : same || !color ? P.label : gap(a) ? P.gaptext : plain ? P.celltext : SS.inkOn(color);
+                ink = dim ? legible(color ?? paper, color ?? paper, READ) : same || !color ? P.label : gap(a) ? P.gaptext : plain && !ownChosen('Color') ? P.celltext : SS.inkOn(color);
             if (color) rect(g, color, small ? x : x + 1, y, small ? z : z - 2, tall);
-            if (!small) text(g, same ? '·' : a, x + z / 2 - 4, y + 15, ink);
-            if (science && !small && !same && !gap(a) && !gap(c.ref) && a !== c.ref) rect(g, dim ? ink : plain || !color ? P.mark : SS.inkOn(color), x + 2, y + 18, z - 4, 2);
+            if (!small) text(g, same ? '·' : a, x + z / 2, y + letterY, ink);
+            if (science && !small && !same && !gap(a) && !gap(c.ref) && a !== c.ref) rect(g, dim ? ink : plain && !ownChosen('Color') || !color ? P.mark : SS.inkOn(color), x + 2, y + tall - 3, z - 4, tall > 14 ? 2 : 1);
             if (science && c.v.some(v => SS.asDna(v.a, kind) === SS.asDna(a, kind))) rect(g, dim ? SS.mix(pink, FADED, paper) : pink, x + (small ? 0 : 1), y, small ? z : z - 2, 4)
         })
     }
+    g.textAlign = 'start';
+    showZoom();
     drawKnown();
     drawSummary(end);
     const here = cols[pos],
@@ -167,7 +185,7 @@ function showKey() {
         box.style.background = color;
         item.append(box, label + ' ');
         return item
-    }), [palette.note, val('shade') === 'Everywhere' ? '' : 'Colors shown: ' + val('shade').toLowerCase() + '.'].filter(Boolean).join(' '))
+    }), [palette.note, val('shade') === 'Everywhere' ? '' : 'Colors shown: ' + val('shade').toLowerCase() + '.', ownChosen('Color') ? 'Your own values color the letters now, from ' + (val('ownTurn') === 'High values low' ? 'high (pale) to low' : 'low (pale) to high') + ' (strong): ' + ownChosen('Color').name + '.' : ''].filter(Boolean).join(' '))
 }
 
 // Each kind of sequence has its own palettes. A choice that suits both is kept.
@@ -245,11 +263,50 @@ $('grid').addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse' || !rows.length) return;
     const box = $('grid').getBoundingClientRect(),
         i = first + Math.floor((e.clientX - box.left - left) / cell),
-        r = rows[viewOrder()[Math.floor((e.clientY - box.top) / (cell < 12 ? 15 : 25))]];
+        r = rows[viewOrder()[rowAt(e.clientY - box.top)]];
     if (!r || e.clientX - box.left < left || i >= L) return $('cellInfo').textContent = '';
     const at = Array.from(r.seq.slice(0, i + 1)).filter(x => !gap(x)).length;
     $('cellInfo').textContent = 'Pointer: ' + r.name + ', column ' + (i + 1) + ', ' + (r.seq[i] === '*' ? 'stop' : gap(r.seq[i]) ? 'gap' : r.seq[i] + ', letter ' + at)
 });
+/* larger and smaller letters, for every view of an alignment */
+let zoomSaid = null;
+function showZoom() {
+    const z = num('zoom');
+    if (z === zoomSaid) return;
+    zoomSaid = z;
+    for (const b of document.querySelectorAll('.zoomPair button')) {
+        const way = b.dataset.do.slice(5);
+        if (way === 'usual') {
+            b.textContent = Math.round(z / ZOOM_USUAL * 100) + '%';
+            b.setAttribute('aria-label', 'Size of the letters: ' + b.textContent + '. Press for the usual size')
+        } else b.disabled = way === 'out' ? z <= ZOOMS[0] : z >= ZOOMS.at(-1)
+    }
+}
+function drawZoomed() {
+    const wide = $('grid').clientWidth;
+    draw();
+    // Taller rows can bring a scroll bar, which leaves less width than the letters were drawn for.
+    if ($('grid').clientWidth !== wide) draw();
+    drawPlotAlign()
+}
+$('zoom').onchange = drawZoomed;
+ACTIONS.zoom = way => {
+    const z = num('zoom'),
+        to = way === 'usual' ? ZOOM_USUAL : way === 'in' ? ZOOMS.find(x => x > z) : ZOOMS.findLast(x => x < z);
+    if (to === undefined || to === z) return;
+    $('zoom').value = to;
+    drawZoomed()
+};
+// Two fingers apart on a trackpad, or the wheel with Ctrl, as on a map.
+let pinched = 0;
+for (const id of ['gridBox', 'wrapBox', 'plotAlign']) $(id)?.addEventListener('wheel', e => {
+    if (!e.ctrlKey) return;
+    e.preventDefault();
+    pinched += e.deltaY;
+    if (Math.abs(pinched) < 24) return;
+    ACTIONS.zoom(pinched < 0 ? 'in' : 'out');
+    pinched = 0
+}, { passive: false });
 $('grid').addEventListener('pointerleave', () => $('cellInfo').textContent = '');
 
 // The view in sight on the whole window: the panel goes, and the view grows to the bar with Play, which stays.
@@ -271,6 +328,13 @@ window.addEventListener('resize', e => {
     fitBig();
     draw()
 });
+// Every view in the middle has the button, beside its name.
+const GROW_ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 3h5v5M17 3l-6 6M8 17H3v-5M3 17l6-6"/></svg>';
+function nameEnlarge(on) {
+    $('enlarge').setAttribute('aria-pressed', String(on));
+    $('enlarge').innerHTML = GROW_ICON + '<span>' + (on ? 'Back to normal' : 'Enlarge') + '</span>'
+}
+nameEnlarge(false);
 function enlarge(on) {
     if (on === document.body.classList.contains('bigView')) return;
     document.body.classList.toggle('bigView', on);
@@ -287,17 +351,14 @@ function enlarge(on) {
         beforeBig = { box, show, sized: box.classList.contains('sized'), h: box.style.getPropertyValue('--sized-h') };
         fitBig()
     }
-    for (const [id, word] of [['enlarge', 'Enlarge'], ['sheetWhole', 'Expand'], ['shapeWhole', 'Enlarge']]) {
-        $(id).setAttribute('aria-pressed', String(on));
-        $(id).textContent = on ? 'Back to normal' : word
-    }
+    nameEnlarge(on);
     draw();
     drawScore();
     resizeSheet(sheetSize);
     // Pictures drawn to the size of their box, such as the structure and the plots, follow it.
     globalThis.dispatchEvent?.(new Event('resize'))
 }
-$('enlarge').onclick = $('sheetWhole').onclick = () => enlarge(!document.body.classList.contains('bigView'));
+$('enlarge').onclick = () => enlarge(!document.body.classList.contains('bigView'));
 window.addEventListener('keydown', e => {
     if (e.key === 'Escape' && document.body.classList.contains('bigView') && !document.querySelector('dialog[open]')) enlarge(false)
 });

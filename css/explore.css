@@ -65,3 +65,9 @@ label.big { display: block; font-weight: 700; margin-top: 12px; }
 #toStudio { display: inline-block; padding: 10px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--raised); color: var(--text); text-decoration: none; font: inherit; }
 #toStudio:hover { border-color: var(--accent); }
 #whichPage { max-width: 70ch; color: var(--muted); }
+/* The way back, as large as the title beside it. It stays in sight while the page is scrolled. */
+.topLine { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; position: sticky; top: 0; z-index: 3; background: var(--bg); padding: 8px 0; }
+.topLine h1 { margin: 6px 0; }
+#backToStudio { display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 12px 24px; border-radius: 12px; font-size: 20px; text-decoration: none; }
+#backToStudio:hover { filter: brightness(1.08); }
+html:has(.explorer) { scroll-padding-top: 90px; }

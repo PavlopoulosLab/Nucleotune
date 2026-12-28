@@ -6,10 +6,12 @@
 <meta name="theme-color" content="#f4f8fc">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; style-src-attr 'unsafe-inline'; img-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
-<meta name="description" content="Hear DNA, RNA and proteins. A source of ideas for musicians, and a working tool for biomedical scientists, including those with low vision or hearing loss. Free, in your browser.">
+<meta name="description" content="From sequences to music, and from music to sequences: hear DNA, RNA and proteins. A source of ideas for musicians, and a working tool for biomedical scientists, including those with low vision or hearing loss. Free, in your browser.">
 <meta property="og:type" content="website">
+<meta property="og:url" content="https://nucleotune.org/">
+<link rel="canonical" href="https://nucleotune.org/">
 <meta property="og:title" content="Nucleotune: listen to the sounds of life hidden in sequences">
-<meta property="og:description" content="A source of ideas for musicians, and a working tool for biomedical scientists, including those with low vision or hearing loss.">
+<meta property="og:description" content="From sequences to music. From music to sequences. A source of ideas for musicians, and a working tool for biomedical scientists, including those with low vision or hearing loss.">
 <title>Nucleotune: play DNA, RNA and proteins</title>
 <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/theme.css">
@@ -26,11 +28,18 @@
 <div class="hero wrap">
   <div>
     <h1>Listen to the sounds of life hidden in sequences</h1>
+    <p class="tagline">From sequences to music. From music to sequences.</p>
     <p><b>Nucleotune</b> turns DNA, RNA and proteins into sound. For musicians it is a source of ideas. For biomedical scientists it is a working tool, including for those with low vision or hearing loss.</p>
     <div class="actions"><button class="btn primary" id="hear">Play insulin</button><a class="btn" href="studio.html">Open the studio</a><a class="btn" href="explore.html">Open the Explorer</a><span id="reading" aria-hidden="true"></span></div>
   </div>
   <span class="logo dance"><span class="sway"><img class="only-light" src="assets/logo-light.svg" alt="Logo: a treble clef holding a DNA ladder and the letters A, C, G and T on a wavy staff"><img class="only-dark" src="assets/logo-dark.svg" alt="Logo: a treble clef holding a DNA ladder and the letters A, C, G and T on a wavy staff"></span><span class="floaters" aria-hidden="true"><i style="--x:43%;--d:-11.4s;--t:11.4s;--s:18px;--c:var(--f1)">♪</i><i style="--x:11%;--d:-9.9s;--t:9.6s;--s:30px;--c:var(--f2)">A</i><i style="--x:9%;--d:-10.9s;--t:10.3s;--s:18px;--c:var(--f3)">♫</i><i style="--x:57%;--d:-5.0s;--t:10.4s;--s:30px;--c:var(--f4)">C</i><i style="--x:56%;--d:-0.7s;--t:12.4s;--s:20px;--c:var(--f1)">♩</i><i style="--x:82%;--d:-7.5s;--t:14.7s;--s:30px;--c:var(--f2)">G</i><i style="--x:76%;--d:-4.8s;--t:14.9s;--s:18px;--c:var(--f3)">T</i><i style="--x:73%;--d:-10.3s;--t:10.7s;--s:20px;--c:var(--f4)">♬</i><i style="--x:71%;--d:-1.4s;--t:10.9s;--s:20px;--c:var(--f1)">A</i><i style="--x:15%;--d:-7.0s;--t:12.8s;--s:22px;--c:var(--f2)">♪</i><i style="--x:14%;--d:-6.6s;--t:9.4s;--s:18px;--c:var(--f3)">C</i><i style="--x:81%;--d:-2.5s;--t:13.1s;--s:26px;--c:var(--f4)">G</i><i style="--x:42%;--d:-5.6s;--t:14.5s;--s:22px;--c:var(--f1)">U</i><i style="--x:40%;--d:-3.0s;--t:10.1s;--s:20px;--c:var(--f2)">♫</i><i style="--x:12%;--d:-6.9s;--t:12.2s;--s:22px;--c:var(--f3)">T</i><i style="--x:59%;--d:-3.5s;--t:14.9s;--s:18px;--c:var(--f4)">♩</i></span></span>
 </div>
+<nav class="wrap ways" aria-label="Where to start">
+  <a href="studio.html?lib=0&amp;view=music"><b>Make music</b><span>Turn biological sequences into musical compositions.</span></a>
+  <a href="studio.html?lib=42&amp;view=science"><b>Explore biology</b><span>Listen to sequences, alignments, variants and structures.</span></a>
+  <a href="studio.html?lib=0&amp;view=music&amp;tab=21&amp;tune=1"><b>Convert music</b><span>Transform a melody or musical file into a sequence.</span></a>
+  <a href="studio.html?lib=34&amp;view=stats&amp;tab=4"><b>Analyze patterns</b><span>Discover similarities, periodicities and statistical relationships.</span></a>
+</nav>
 <section class="player" aria-label="Try it">
   <canvas id="stave" role="img" aria-label="Letters of the chosen sequence as notes on a wavy staff"></canvas>
   <div class="wrap">

@@ -11,7 +11,7 @@ const faithful = run => {
     assert.ok(run('events().every(e => e.p === map[rows[+e.src.slice(4) - 1].seq[e.i]] && Math.abs(e.at - e.i * timing().dt) < 1e-9)'))
 };
 
-test('Musician and Data play the arranged music, and the Bioscientist and the Statistician the data itself', () => {
+test('Music and Data play the arranged music, and Biology and Analysis the data itself', () => {
     for (const url of ['?lib=0', '?lib=0&view=data']) {
         const { run, $ } = openStudio({ url });
         assert.equal($('mode').value, 'Arranged', url);
@@ -28,7 +28,7 @@ test('Musician and Data play the arranged music, and the Bioscientist and the St
     assert.deepEqual(run('events()'), before, 'Data saves what the musician made')
 });
 
-test('new data in the Bioscientist tab is still heard as it is, and its arrangement waits in Musician', () => {
+test('new data in the Biology tab is still heard as it is, and its arrangement waits in Music', () => {
     const { run, $ } = openStudio({ url: '?lib=0&view=science' });
     run('pick(1)');
     assert.equal($('mode').value, 'Direct');
@@ -72,18 +72,18 @@ test('Science keeps its own listening choice while the same data stays loaded', 
     assert.equal($('mode').value, 'Direct')
 });
 
-test('a research mapping opens Sound from properties in Music, and the Bioscientist keeps its place', () => {
+test('a mapping of properties plays in the workspace where it is chosen, which keeps its place', () => {
     const { run, $ } = openStudio();
     run('pick(0)');
     $('mode').value = 'I · Hydrophobicity';
     $('mode').onchange();
-    assert.deepEqual([run('view'), run('pages[page]')], ['music', 'Sound from properties']);
+    assert.deepEqual([run('view'), run('pages[page]')], ['music', 'Style and tempo']);
     run("(setView('science'), tab(19), 1)");
     $('mode').value = 'I · Hydrophobicity';
     $('mode').onchange();
     assert.deepEqual([run('view'), run('page')], ['science', 19]);
     assert.equal($('mode').value, 'I · Hydrophobicity');
-    // Each tab keeps its own: the Musician still hears the mapping chosen there.
+    // Each tab keeps its own: the Music still hears the mapping chosen there.
     run("setView('music')");
     assert.equal($('mode').value, 'I · Hydrophobicity')
 });
@@ -137,7 +137,7 @@ test('an older project file without a view opens with its recorded sound', async
 test('every panel card with a help topic has its Help button', () => {
     const { run } = openStudio(),
         labels = run("document.querySelectorAll('.helpTopic').map(b => b.getAttribute('aria-label'))");
-    for (const title of ['Drop files, share settings, compare rows', 'Save a figure', 'Musician tab, keyboard and MIDI', 'Exports and reproducibility'])
+    for (const title of ['Drop files, share settings, compare rows', 'Save a figure', 'Music tab, keyboard and MIDI', 'Exports and reproducibility'])
         assert.ok(labels.includes('Help for ' + title), title)
 });
 

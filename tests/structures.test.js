@@ -301,3 +301,16 @@ test('a model that comes after other sequences were opened is not used, and the 
         assert.equal($('remote').textContent, 'The sequences changed, so the model of P69905 was not used.')
     }
 });
+
+test('the size limit goes by the unpacked text, and one limit holds for files and codes', async () => {
+    const { run, give, $ } = openStudio(),
+        // The size that is announced is that of the packed file.
+        answer = size => async () => ({ ok: true, headers: { get: () => '9000000' }, text: async () => ({ length: size }) });
+    assert.equal(run('MAX_STRUCTURE'), 6e7);
+    give('fetch', answer(6.1e7));
+    run("(void getStructures(['7QIZ']), 1)");
+    for (let i = 0; i < 20; i++) await new Promise(r => setTimeout(r, 1));
+    assert.match($('shapeMsg').textContent, /7QIZ \(larger than 60 MB\)/);
+    run("(openStructures([{ size: 6.1e7, name: 'a.cif' }]), 1)");
+    assert.match($('notice').textContent, /under 60 MB/)
+});

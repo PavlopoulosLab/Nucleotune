@@ -245,9 +245,33 @@ test('how things look and what a file is saved as are no steps of Undo', () => {
 
 test('Undo keeps the list of Find regions and the group of sections in front', () => {
     const page = openStudio({ url: '?lib=0' });
-    page.run("$('regionType').value = 'Conserved runs'; findRuns(); remember(); $('tempo').value = 150; refresh(); remember(); $('groupNotes').click(); 1");
+    page.run("$('regionType').value = 'Conserved runs'; findRuns(); remember(); $('tempo').value = 150; refresh(); remember(); $('groupArrange').click(); 1");
     const list = page.$('regionResults').innerHTML;
     page.run("$('undo').click(); 1");
     assert.equal(page.$('regionResults').innerHTML, list);
-    assert.equal(page.$('groupNotes').getAttribute('aria-selected'), 'true')
+    assert.equal(page.$('groupArrange').getAttribute('aria-selected'), 'true')
+});
+
+test('work with predictions for many long proteins is saved in a file that opens again', async () => {
+    const first = openStudio();
+    // 64 proteins of 1500 letters, each with 20 predicted effects per letter.
+    first.run("($('type').value = 'Protein', load(Array.from({ length: 64 }, (_, j) => '>p' + j + '\\n' + 'MKVLAAGIVG'.repeat(150)).join('\\n'), 'Many'), 1)");
+    first.run("(known = rows.map((_, j) => ({ accession: 'P00001', name: 'p' + j, features: [], variants: [], numbers: Array.from({ length: 1500 }, (_, i) => i + 1), effects: Array.from({ length: 1500 }, (_, i) => Array.from({ length: 20 }, (_, k) => (i * 7 + k * 31) % 1000)) })), 1)");
+    first.$('project').click();
+    const text = first.downloads.at(-1).text,
+        second = openStudio();
+    assert.ok(text.length <= 2e7, text.length + ' characters');
+    second.page = { files: [{ size: Buffer.byteLength(text), text: async () => text }], value: '' };
+    await second.$('restore').onchange.call(second.page);
+    assert.equal(second.run('label'), 'Many');
+    assert.equal(second.run('known.length'), 64);
+    assert.equal(second.run('known[63].effects[1499][19]'), first.run('known[63].effects[1499][19]'))
+});
+
+test('a session that is too large to open again says so when it is saved', () => {
+    const page = openStudio();
+    page.run("(load('>a\\nACGTACGT', 'Small'), $('project').click(), 1)");
+    assert.doesNotMatch(page.$('notice').textContent, /larger/);
+    page.run("(variantText = '1,A,C\\n'.repeat(3.6e6), $('project').click(), 1)");
+    assert.match(page.$('notice').textContent, /larger than 20 MB, so Load session will not open it/)
 });

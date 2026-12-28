@@ -110,7 +110,7 @@ test('the score view shows pages that follow the position, and can be turned by 
     run('(seek(L - 1), 1)');
     assert.match($('pageNow').textContent, /^Page (\d+) of \1$/);
     assert.equal($('sheetCursor').hidden, false);
-    // Opened again, the Musician tab starts on the Score.
+    // Opened again, the Music tab starts on the Score.
     assert.equal(openStudio({ localStorage }).$('sheetView').hidden, true);
     $('showMoving').click();
     assert.equal($('sheetView').hidden, true)
@@ -241,15 +241,15 @@ test('the drawn sheet shows a crash above the staff with a cross, not a snare', 
 test('the sheet music expands to the whole window, and Escape, another view or a menu word brings the rest back', () => {
     const page = openStudio({ url: '?lib=0' }), { run, $ } = page, big = () => run("document.body.classList.contains('bigView')");
     $('showSheet').click();
-    $('sheetWhole').click();
-    assert.deepEqual([big(), $('sheetWhole').getAttribute('aria-pressed'), $('sheetWhole').textContent], [true, 'true', 'Back to normal']);
-    page.fire('keydown', { key: 'Escape', target: $('sheetWhole'), preventDefault() {}, stopImmediatePropagation() {} });
-    assert.deepEqual([big(), $('sheetWhole').getAttribute('aria-pressed'), $('sheetWhole').textContent], [false, 'false', 'Expand']);
-    $('sheetWhole').click();
+    $('enlarge').click();
+    assert.deepEqual([big(), $('enlarge').getAttribute('aria-pressed'), $('enlarge').textContent.replace(/.*>/, '')], [true, 'true', 'Back to normal']);
+    page.fire('keydown', { key: 'Escape', target: $('enlarge'), preventDefault() {}, stopImmediatePropagation() {} });
+    assert.deepEqual([big(), $('enlarge').getAttribute('aria-pressed'), $('enlarge').textContent.replace(/.*>/, '')], [false, 'false', 'Enlarge']);
+    $('enlarge').click();
     $('showMoving').click();
     assert.equal(big(), false, 'the score has no button to leave it');
     $('showSheet').click();
-    $('sheetWhole').click();
+    $('enlarge').click();
     run('(ACTIONS.open(1), 1)');
     assert.equal(big(), false, 'a button that leads to a section shows it')
 });
@@ -289,7 +289,7 @@ test('a drum stroke is written once, with rests after it, however long its colum
 
 test('every view in the middle has a handle under it, and the height it sets stays for that view alone', () => {
     const page = openStudio({ url: '?lib=0' }), { run, $ } = page;
-    assert.deepEqual(run("Object.keys(GRIPS).filter(v => $('grip-' + v)?.getAttribute('role') === 'separator')"), ['score', 'sheet', 'waves', 'piano', 'rows', 'structure', 'maps', 'plots']);
+    assert.deepEqual(run("Object.keys(GRIPS).filter(v => $('grip-' + v)?.getAttribute('role') === 'separator')"), ['score', 'sheet', 'waves', 'piano', 'rows', 'structure', 'logo', 'maps', 'plots', 'roll', 'results']);
     run("gripHeight('maps', 600); gripHeight('rows', 300); 1");
     const again = openStudio({ url: '?lib=0', localStorage: page.localStorage });
     assert.deepEqual(again.run("['maps', 'rows', 'plots'].map(v => $(GRIPS[v]).style.getPropertyValue('--sized-h'))"), ['600px', '300px', '']);

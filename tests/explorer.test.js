@@ -1,10 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import '../js/core/alignment.js';
 import '../js/core/formats.js';
 import '../js/core/compare.js';
 import '../js/core/tune.js';
-import '../js/core/alignment.js';
 import '../js/core/csv.js';
 import '../js/core/explorer.js';
 

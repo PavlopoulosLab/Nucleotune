@@ -18,7 +18,7 @@ $('fastasave').onclick = () => download('alignment.fasta', rows.map(r => '>' + r
 $('events').onclick = () => csv('note-events', ['column', 'onset_s', 'duration_s', 'source', 'instrument', 'MIDI', 'Hz', 'gain', 'pan', 'brightness', 'roughness', 'edited'], events().map(e => [e.i + 1, e.at, e.l, e.src, e.sound, e.p, e.sound === 'Drums' ? '' : hz(e.p), e.v, e.pan, e.bright?.toFixed(3), e.rough?.toFixed(2), e.hand ? 'yes' : '']));
 
 function controls() {
-    return Array.from(document.querySelectorAll('input[id]:not([type=file]),select[id]')).filter(e => !['seek', 'from', 'to', 'example', 'manualSearch', 'midiOut', 'midiOnly', 'cmpA', 'cmpB', 'waveA', 'waveB', 'waveFormat', 'shapeWhich', 'shapeCut', 'mapOne', 'mapTwo', 'chanceRow', 'chanceKeep', 'chanceMotif', 'nearA', 'nearB', 'changeRow', 'changeBy', 'splitFrom', 'supportFade', 'keepWork', 'motif', 'shareLink', 'blastRow', 'askFirst', 'askFirst2', 'groupSet', 'shapeIds', 'shapeChain', 'gramFormat', 'gramDpi', 'gramColors', 'pace', 'blastPart', 'blastProgram', 'knownIds', 'knownOf', 'melodyRow', 'branch', 'videoShape', 'sheetColor'].includes(e.id) && !/^k(it|x)[A-Z]/.test(e.id))
+    return Array.from(document.querySelectorAll('input[id]:not([type=file]),select[id]')).filter(e => !['takeTrack', 'seek', 'from', 'to', 'example', 'manualSearch', 'midiOut', 'midiOnly', 'cmpA', 'cmpB', 'waveA', 'waveB', 'waveFormat', 'shapeWhich', 'shapeCut', 'mapOne', 'mapTwo', 'chanceRow', 'chanceKeep', 'chanceMotif', 'nearA', 'nearB', 'changeRow', 'changeBy', 'splitFrom', 'supportFade', 'keepWork', 'motif', 'shareLink', 'blastRow', 'askFirst', 'askFirst2', 'groupSet', 'shapeIds', 'shapeChain', 'gramFormat', 'gramDpi', 'gramColors', 'pace', 'blastPart', 'blastProgram', 'knownIds', 'knownOf', 'ownOf', 'reportRun', 'melodyRow', 'branch', 'videoShape', 'sheetColor', 'bigPartWhich', 'resultAll', 'listenAs', 'toolFind', 'logoFixHere', 'relativesOf'].includes(e.id) && !/^k(it|x)[A-Z]|^(tune|net|bigTable|bigPlot)[A-Z]/.test(e.id))
 }
 const projectState = () => ({
     version: 1,
@@ -30,9 +30,11 @@ const projectState = () => ({
     variantText,
     A,
     B,
+    // In the order of their names, so that a control that moves on the page changes nothing here.
     // The alphabet the sequences were read with. The menu may already be set for the next ones.
-    settings: { ...Object.fromEntries(controls().map(e => [e.id, e.type === 'checkbox' ? e.checked : e.value])), type: kind },
+    settings: { ...Object.fromEntries(controls().map(e => [e.id, e.type === 'checkbox' ? e.checked : e.value]).sort(([a], [b]) => a < b ? -1 : 1)), type: kind },
     map,
+    lengths,
     rows: rows.map(({
         seq,
         name,
@@ -40,12 +42,23 @@ const projectState = () => ({
     }) => rest),
     shapes,
     known,
+    tracks,
     take,
-    edits
+    edits,
+    ...Object.fromEntries(Object.entries(KEPT).map(([name, x]) => [name, x.get()]))
 });
 
+// Load session opens files up to this size, and Save session goes by it too.
+const SESSION_MOST = 2e7,
+    bytesOf = text => new TextEncoder().encode(text).length;
 // Everything needed to come back to this point. `summary` repeats the parameters in use for people to read.
-const sessionText = () => JSON.stringify({
+// Work that would be too large with one value on each line is written without the lines.
+function sessionText() {
+    const all = sessionParts(),
+        read = JSON.stringify(all, null, 2);
+    return bytesOf(read) <= SESSION_MOST ? read : JSON.stringify(all)
+}
+const sessionParts = () => ({
     app: 'Nucleotune',
     about: 'Open this file with Load session. The summary is for reading only. Loading uses the parts below it.',
     saved: new Date().toISOString(),
@@ -53,11 +66,12 @@ const sessionText = () => JSON.stringify({
     ...projectState(),
     source,
     pos: place()
-}, null, 2);
+});
 $('project').onclick = () => {
-    const name = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40);
-    download('nucleotune-session' + (name ? '-' + name : '') + '.json', sessionText(), 'application/json');
-    tell('Session saved. The file contains your sequences.')
+    const name = label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40),
+        text = sessionText();
+    download('nucleotune-session' + (name ? '-' + name : '') + '.json', text, 'application/json');
+    tell(bytesOf(text) > SESSION_MOST ? 'Session saved, but the file is larger than 20 MB, so Load session will not open it. Remove some annotations, structures or variants and save again.' : 'Session saved. The file contains your sequences.')
 };
 
 const isProject = x => x?.version === 1 && Array.isArray(x.rows) && typeof x.raw === 'string' && !!x.settings,
@@ -75,6 +89,7 @@ function openProject(x) {
     setView(home, false);
     $('type').value = settings.type;
     plainMapping();
+    for (const id of ['fitBy', 'fitSound', 'fitHow', 'fitBases']) $(id).selectedIndex = 0;
     load(x.raw, typeof x.label === 'string' ? x.label.slice(0, 200) : 'Unnamed');
     if (x.rows.length !== rows.length) throw Error('Its mixer does not match its sequences.');
     preset(Math.max(0, styleNamed(x.settings.style)));
@@ -94,10 +109,13 @@ function openProject(x) {
     };
     shapes = forRows(x.shapes, SS.safeShape);
     known = forRows(x.known, SS.safeKnown);
+    tracks = SS.safeTracks(x.tracks, rows.map(r => Array.from(r.seq).filter(a => !gap(a)).length));
     take = safeTake(x.take);
     edits = SS.safeEdits(x.edits, L, ROW_MODES);
+    for (const [name, kept] of Object.entries(KEPT)) kept.set(x[name], x.settings ?? {});
     marks = (Array.isArray(x.marks) ? x.marks : []).filter(i => Number.isInteger(i) && i >= 0 && i < L);
     map = SS.safeMap(x.map);
+    lengths = SS.safeLengths(x.lengths);
     $('variants').value = typeof x.variantText === 'string' ? x.variantText : '';
     variants();
     renderMap();
@@ -141,7 +159,7 @@ function openSession(text) {
 }
 $('restore').onchange = async function() {
     const file = this.files[0];
-    if (file?.size > 2e7) tell('That file is larger than 20 MB, so it was not opened.');
+    if (file?.size > SESSION_MOST) tell('That file is larger than 20 MB, so it was not opened.');
     else if (file) {
         const text = await file.text().catch(unread);
         if (typeof text === 'string') openSession(text)
@@ -152,7 +170,8 @@ $('restore').onchange = async function() {
 // What a part is called in a file with separate tracks.
 const partTitle = (id, sound) => {
     const row = /^Row (\d+)/.exec(id)?.[1];
-    return row ? rows[row - 1].name + ' ' + sound : { Harmony: 'Chords', Kit: 'Drums', Marker: 'Bells', You: 'Your part' }[id] ?? id
+    if (isTake(id)) return id === 'You' ? 'Your part' : 'Your track ' + id.slice(4);
+    return row ? rows[row - 1].name + ' ' + sound : { Harmony: 'Chords', Kit: 'Drums', Marker: 'Bells' }[id] ?? id
 };
 
 // Gives each part a channel of its own while there are any left. After that, parts share one with others on
@@ -326,7 +345,7 @@ $('stems').onclick = async function() {
     if (seconds * parts.size > STEM_SECONDS) return $('progress').textContent = 'That is ' + parts.size + ' tracks of ' + Math.round(seconds) + ' seconds, which is more than the browser can hold. Choose a shorter range or fewer rows.';
     const jobs = [...parts].map(([id, list], k) => ({ list, name: String(k + 1).padStart(2, '0') + ' ' + partTitle(id, rows[/^Row (\d+)/.exec(id)?.[1] - 1]?.sound) })),
         // All that the tracks depend on. The page can be used while they are made.
-        state = () => JSON.stringify([raw, A, B, val('volume'), madeIn(projectState().settings), rows.map(rowMix), map, take, edits]),
+        state = () => JSON.stringify([raw, A, B, val('volume'), madeIn(projectState().settings), rows.map(rowMix), map, lengths, take, edits, ...Object.values(KEPT).map(x => x.get())]),
         made = state();
     this.disabled = true;
     silence();

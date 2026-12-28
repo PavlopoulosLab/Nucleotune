@@ -1,13 +1,13 @@
 'use strict';
 // What the middle of the Studio shows, how wide the panel is, and the drawer with the piano. All of it is remembered in this browser.
 const FRAME = 'ss-frame',
-    STAGES = { showMoving: 'score', showSheet: 'sheet', showRows: 'rows', showStructure: 'structure', showMaps: 'maps', showWaves: 'waves', showPianoView: 'piano', showPlots: 'plots' },
+    STAGES = { showMoving: 'score', showSheet: 'sheet', showRows: 'rows', showStructure: 'structure', showLogo: 'logo', showMaps: 'maps', showWaves: 'waves', showRoll: 'roll', showPianoView: 'piano', showPlots: 'plots', showResults: 'results' },
     // What each tab can show in the middle. The first is where it starts. The musician has the letters under every picture.
-    VIEW_STAGES = { data: ['rows'], music: ['score', 'sheet', 'waves', 'piano'], science: ['rows', 'structure', 'maps'], stats: ['plots'] },
+    VIEW_STAGES = { data: ['rows'], music: ['score', 'sheet', 'roll', 'piano', 'waves'], science: ['rows', 'structure', 'logo', 'maps'], stats: ['plots', 'results'] },
     kept = { data: 'rows', music: 'score', science: 'rows', stats: 'plots', piano: false, width: 0 };
 try {
     const before = JSON.parse(stored('localStorage', FRAME));
-    // The Musician tab always opens on the Score. The other tabs open on what was left.
+    // The Music tab always opens on the Score. The other tabs open on what was left.
     for (const name of Object.keys(VIEW_STAGES)) if (name !== 'music' && VIEW_STAGES[name].includes(before?.[name])) kept[name] = before[name];
     kept.piano = before?.piano === true;
     if (Number.isFinite(before?.width)) kept.width = before.width
@@ -30,8 +30,11 @@ function showStage(what) {
     $('waves').hidden = what !== 'waves';
     $('pianoStage').hidden = what !== 'piano';
     $('structure').hidden = what !== 'structure';
+    $('logoStage').hidden = what !== 'logo';
     $('maps').hidden = what !== 'maps';
     $('plots').hidden = what !== 'plots';
+    $('rollStage').hidden = what !== 'roll';
+    $('resultStage').hidden = what !== 'results';
     $('score').hidden = what !== 'score';
     $('sheetView').hidden = what !== 'sheet';
     showWaves();
@@ -87,21 +90,16 @@ function panelWidth(px) {
     if (!kept.width) document.body.style.removeProperty('--panel-w');
     panelRange()
 }
-$('panelEdge').onpointerdown = e => {
-    const edge = $('panelEdge');
-    edge.setPointerCapture?.(e.pointerId);
-    edge.classList.add('dragging');
-    edge.onpointermove = m => {
+onPull($('panelEdge'), () => ({
+    move: m => {
         panelWidth(m.clientX - $('panel').getBoundingClientRect().left);
         window.onresize()
-    };
-    edge.onpointerup = edge.onpointercancel = () => {
-        edge.onpointermove = edge.onpointerup = edge.onpointercancel = null;
-        edge.classList.remove('dragging');
+    },
+    end: () => {
         keepFrame();
         redraw()
     }
-};
+}));
 // The arrows widen and narrow it in steps, and a double click or Home gives back the usual width.
 $('panelEdge').onkeydown = e => {
     const now = $('panel').getBoundingClientRect().width || 400,
@@ -139,7 +137,7 @@ showPiano(kept.piano);
 
 // Lists the folds that were left open. They start closed.
 const FOLDED = 'ss-folded';
-for (const id of ['alongBox', 'freqBox', 'columnsBox']) {
+for (const id of ['freqBox', 'columnsBox']) {
     const open = () => (stored('localStorage', FOLDED) ?? '').split(' ').filter(Boolean);
     $(id).open = open().includes(id);
     $(id).ontoggle = () => {

@@ -24,7 +24,7 @@ h5, h6 { font-size: 15px; margin: 14px 0 4px; }
 h6 { color: var(--muted); }
 p { margin: 7px 0 12px; }
 small, .hint, p, label { color: var(--muted); font-size: 15px; }
-#panes p { max-width: 95ch; }
+:is(#panes, #bigPartBody) p { max-width: 95ch; }
 select { width: 100%; text-overflow: ellipsis; }
 
 .topbar { position: relative; z-index: 6; flex: none; display: flex; align-items: center; gap: 10px 18px; padding: 7px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
@@ -47,7 +47,7 @@ select { width: 100%; text-overflow: ellipsis; }
 #explorerLink:hover { border-color: var(--accent); }
 .topbar, .topbar label { font-size: 15px; }
 #menu { display: none; }
-#menu.open { display: grid; gap: 6px; position: absolute; top: calc(100% + 6px); right: 12px; width: min(300px, 94vw); max-height: calc(100dvh - 80px); overflow: auto;
+#menu.open { display: grid; gap: 6px; position: absolute; top: calc(100% + 8px); right: 0; width: min(300px, 94vw); max-height: calc(100dvh - 80px); overflow: auto;
     padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); }
 #menu > :is(button, .file, a) { text-align: left; }
 #menu .hint { margin: 4px 0 0; font-size: 14px; }
@@ -96,9 +96,9 @@ body.folded { --panel: 52px; }
 [data-show=sheet] #aligncard { max-height: 40%; }
 /* the waves: the channels scroll, and the mix under them stays */
 [data-show=waves] #waves { flex: 1 1 0; min-height: 260px; display: flex; flex-direction: column; gap: 8px; }
-:is([data-show=maps], [data-show=plots]) #screen > #aligncard, :is([data-show=maps], [data-show=plots]) #lookBox { display: none; }
+:is([data-show=logo], [data-show=maps], [data-show=plots], [data-show=results]) #screen > #aligncard, :is([data-show=logo], [data-show=maps], [data-show=plots], [data-show=results]) #lookBox { display: none; }
 /* They keep their room, so that the buttons beside them stay under the pointer. */
-:is([data-show=maps], [data-show=plots], [data-show=structure]) :is(#lookOpen, #treeToggle) { visibility: hidden; }
+:is([data-show=logo], [data-show=maps], [data-show=plots], [data-show=results], [data-show=structure]) :is(#lookOpen, #treeToggle) { visibility: hidden; }
 #waves > * { flex: none; }
 #waves > :is(#waveRows, #wavePair) { flex: 1 1 0; min-height: 0; }
 #waveRows:not([hidden]) { position: relative; overflow-y: auto; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; background: var(--cv-bg); }
@@ -189,6 +189,9 @@ b, output { color: var(--accent); }
 
 .fields, .stats, .choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr)); gap: 13px; margin: 12px 0; }
 .fields label { display: grid; align-content: start; gap: 6px; }
+/* A tick box stands right before its words, on the line of the menus beside it. */
+.fields label:has(> input:is([type=checkbox], [type=radio])) { display: flex; align-items: center; align-self: end; gap: 8px; min-height: 36px; }
+.fields label > input:is([type=checkbox], [type=radio]) { flex: none; margin: 0; }
 .fields output { float: right; }
 .fields input[type=range] { width: 100%; }
 .stat { padding: 4px 13px; border-left: 3px solid var(--accent); }
@@ -300,8 +303,8 @@ td button { padding: 4px 8px; }
 body:not([data-view=stats]) .stats-only { display: none; }
 /* Around the picture each tab shows only its own. */
 body:not([data-view=science]) #screen .science-only, body:not([data-view=music]) :is(#screen, #bar) .music-only { display: none; }
-/* Data shows the plain letters and the statistician the plots, so neither needs a switch between pictures. */
-body:is([data-view=data], [data-view=stats]) #stageButtons { display: none; }
+/* Data shows the plain letters only, so it needs no switch between pictures. */
+body[data-view=data] #stageButtons { display: none; }
 
 /* the notes, and the drawer with the piano */
 #piano { padding: 10px 16px; border-bottom: 1px solid var(--line); max-height: 45dvh; overflow: auto; }
@@ -309,12 +312,17 @@ body:is([data-view=data], [data-view=stats]) #stageButtons { display: none; }
 #takeStatus { color: var(--muted); font-size: 15px; }
 #glideNote { margin: 0; padding: 7px 16px; border-bottom: 1px solid var(--line); }
 #score { height: 230px; background: var(--cv-bg); }
-#keys { position: relative; height: 104px; margin-top: 10px; user-select: none; touch-action: manipulation; }
-#keys button { position: absolute; top: 0; padding: 0 0 6px; border: 1px solid #8a99b3; border-radius: 0 0 6px 6px;
+/* Two pianos, key over key: the upper one only shows notes, the lower one is played. */
+.pianoKeys { position: relative; height: 104px; user-select: none; -webkit-user-select: none; }
+#hearKeys { height: 64px; pointer-events: none; }
+#keys { touch-action: manipulation; }
+#keysBox .keysSay { position: sticky; left: 0; width: max-content; margin: 6px 0 3px; font-weight: 600; }
+.pianoKeys > * { position: absolute; top: 0; padding: 0 0 6px; border: 1px solid #8a99b3; border-radius: 0 0 6px 6px;
     display: flex; align-items: flex-end; justify-content: center; font: 13px var(--sans); }
-#keys button.white { height: 100%; background: #fdfdfb; color: #41506b; }
-#keys button.black { height: 62%; z-index: 1; background: #0d1d36; color: #c9d6ee; border-color: #000; }
-#keys button.lit { background: var(--orange-fill); color: #04224a; }
+.pianoKeys > .white { height: 100%; background: #fdfdfb; color: #41506b; }
+.pianoKeys > .black { height: 62%; z-index: 1; background: #0d1d36; color: #c9d6ee; border-color: #000; }
+.pianoKeys > .lit { background: var(--orange-fill); color: #04224a; }
+#keys > .lit { background: var(--accent); color: #fff; }
 
 #bar { flex: none; position: relative; z-index: 7; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: var(--surface); border-top: 1px solid var(--line); }
 .dock { padding: 9px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
@@ -355,6 +363,7 @@ body:is([data-view=data], [data-view=stats]) #stageButtons { display: none; }
 .fitScore strong { font: 26px var(--sans); }
 .fitScore .meter { flex: 1; max-width: 420px; }
 #fit details { padding: 12px 14px; }
+#fit td:last-child { white-space: normal; }
 
 #play { min-width: 96px; }
 #position { min-width: 90px; }
@@ -461,7 +470,7 @@ body:has(#manual[open]) { overflow: hidden; }
     [data-show=waves] #waves { min-height: 240px; gap: 5px; }
     .waveRow { grid-template-columns: 84px auto minmax(0, 1fr); gap: 6px; padding-left: 8px; }
     #waveNote { display: none; }
-    :is([data-show=waves], [data-show=structure], [data-show=maps], [data-show=plots]):not(.folded, .bigView) #screen { flex-basis: 62%; }
+    :is([data-show=waves], [data-show=structure], [data-show=logo], [data-show=maps], [data-show=plots], [data-show=roll], [data-show=results]):not(.folded, .bigView) #screen { flex-basis: 62%; }
     #waves .views button { padding-block: 4px; }
     #wavePick:not([hidden]) { width: 100%; flex-wrap: nowrap; }
     #wavePick label { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 6px; }
@@ -477,7 +486,7 @@ body:has(#manual[open]) { overflow: hidden; }
     .dock .vol input { width: 64px; }
     #position { min-width: 0; }
     #piano { padding-inline: 10px; }
-    #keys { width: 800px; }
+    .pianoKeys { width: 800px; }
 }
 /* A phone on its side: the track stands beside the buttons, to leave the height to the view. */
 @media (max-width: 860px) and (max-height: 500px) {
@@ -527,7 +536,10 @@ body:has(#manual[open]) { overflow: hidden; }
 /* Each letter in its own color; the bar underneath rises with its pitch. */
 #map .row { position: relative; overflow: hidden; padding: 8px 8px 13px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--letter) 55%, var(--line)); background: color-mix(in srgb, var(--letter) 20%, var(--surface)); }
 #map .row::after { content: ""; position: absolute; left: 0; bottom: 0; height: 5px; width: var(--high); background: var(--letter); }
-#map .row button { background: var(--letter); color: #04121f; border-color: transparent; font-weight: 700; min-width: 40px; }
+#map .row > button { background: var(--letter); color: #04121f; border-color: transparent; font-weight: 700; min-width: 40px; }
+
+#map .octaves { display: inline-flex; gap: 2px; }
+#map .octaves button { min-width: 0; padding: 5px 7px; }
 
 /* The search for the best notes. */
 #findRow { margin-top: 16px; }
@@ -602,15 +614,21 @@ body:has(#manual[open]) { overflow: hidden; }
 #groupRows { margin: 12px 0; }
 
 /* maps and the wrapped alignment */
-[data-show=maps] #maps, [data-show=plots] #plots { flex: 1 1 0; min-height: 320px; display: flex; flex-direction: column; gap: 8px; }
+[data-show=logo] #logoStage, [data-show=maps] #maps, [data-show=plots] #plots, [data-show=results] #resultStage { flex: 1 1 0; min-height: 320px; display: flex; flex-direction: column; gap: 8px; }
 #maps > * { flex: none; margin: 0; }
 #maps { overflow-y: auto; }
 #maps > .scope { flex: 1 1 0; min-height: 120px; position: relative; }
 #mapCanvas { position: absolute; inset: 0; cursor: crosshair; background: var(--cv-bg); }
 #mapNow { min-height: 20px; font-size: 15px; font-variant-numeric: tabular-nums; }
 #maps select { max-width: 200px; }
+/* the logo: the canvas stays in place while the box scrolls over all lines */
+#logoStage > * { flex: none; margin: 0; }
+#logoStage > .scope { flex: 1 1 0; min-height: 150px; overflow-y: auto; }
+#logoCanvas { display: block; position: sticky; top: 0; width: 100%; cursor: pointer; background: var(--cv-bg); }
+#logoNow { min-height: 20px; font-size: 15px; font-variant-numeric: tabular-nums; }
+#madeRows { margin: 0; padding: 8px 12px; border-left: 3px solid var(--accent); background: var(--raised, var(--surface)); }
 /* the whole alignment in lines is its own overview */
-#aligncard.whole > :is(#overview, #trackKey, #paletteKey, .hint, #knownNow) { display: none; }
+#aligncard.whole > :is(#overview, #trackKey, #paletteKey, .hint, #knownNow, #ownNow) { display: none; }
 #screen > #aligncard.whole { flex: 1 1 0; }
 #aligncard > #wrapBox { flex: 1 1 0; min-height: 110px; overflow: auto; margin-top: 4px; }
 #aligncard > #wrapBox[hidden], #foldTrack[hidden], #aligncard > #gridBox[hidden] { display: none; }
@@ -627,7 +645,7 @@ body:has(#manual[open]) { overflow: hidden; }
 /* The card scrolls, so without a least height a low window would leave nothing of it. */
 [data-show=structure] #screen > #aligncard { max-height: 36%; min-height: 112px; }
 [data-show=structure] #aligncard > #gridBox { min-height: 90px; }
-[data-show=structure] :is(#place, #readout, #paletteKey, #aligncard .hint, #knownNow) { display: none; }
+[data-show=structure] :is(#placeRow, #readout, #paletteKey, #aligncard .hint, #knownNow, #ownNow) { display: none; }
 [data-show=structure] #structure:has(#shapeStage:not([hidden])) > #shapeAdd:not([open]) { display: none; }
 #structure > * { flex: none; }
 #structure > #shapeStage:not([hidden]) { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
@@ -672,10 +690,10 @@ body:has(#manual[open]) { overflow: hidden; }
 #library h4 { margin: 14px 0 6px; font-size: 15px; color: var(--muted); }
 
 /* Annotations */
-#knownLanes { display: block; width: 100%; }
-#knownLanes[hidden] { display: none; }
+#knownLanes, #ownLanes { display: block; width: 100%; }
+#knownLanes[hidden], #ownLanes[hidden] { display: none; }
 #knownAll { width: 100%; cursor: pointer; margin-top: 8px; }
-#knownNow { margin: 6px 0 0; min-height: 1.4em; }
+#knownNow, #ownNow { margin: 6px 0 0; min-height: 1.4em; }
 
 /* Repeats and melody */
 #repeatSplit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; margin-top: 10px; }
@@ -747,16 +765,16 @@ body:has(#manual[open]) { overflow: hidden; }
 /* structures and maps on a phone */
 @media (max-width: 860px) {
     /* No row for the one button that is left over the view. */
-    body[data-view=stats] #screenTop > .push { display: none; }
+    body[data-view=data] #screenTop > .push { display: none; }
     body[data-view=data] #screenTop > .push { width: auto; }
     body[data-view=data] #screenTop > div:first-child { flex-basis: 0; }
     /* The picture has the room to itself, and its controls stand in one line that scrolls sideways. */
     [data-show=structure] #screen > #aligncard, [data-show=structure] #lookBox { display: none; }
-    [data-show=structure] #structure, [data-show=maps] #maps, [data-show=plots] #plots { min-height: 150px; }
+    [data-show=structure] #structure, [data-show=logo] #logoStage, [data-show=maps] #maps, [data-show=plots] #plots { min-height: 150px; }
     /* Without a structure, the form to add one has its full height and the view scrolls. */
     [data-show=structure] #structure:has(> #shapeStage[hidden]) { flex: none; min-height: 0; }
-    :is(#shapeStage, #maps) > .row { flex-wrap: nowrap; overflow-x: auto; }
-    :is(#shapeStage, #maps) > .row > * { flex: none; }
+    :is(#shapeStage, #logoStage, #maps) > .row { flex-wrap: nowrap; overflow-x: auto; }
+    :is(#shapeStage, #logoStage, #maps) > .row > * { flex: none; }
     #shapeWhole { display: none; }
     #shapeStage #shapeKey { flex-direction: row; max-width: calc(100% - 16px); font-size: 13px; gap: 0 10px; padding: 3px 7px; }
     #shapeKey .ramp b { width: 50px; }
@@ -779,11 +797,11 @@ body:has(#manual[open]) { overflow: hidden; }
 /* The rows a plot is about, under it. */
 #plotAlign { flex: none; margin: 0; padding: 0 12px 8px; }
 #plotAlign > .row b { font-size: 15px; }
-#plotAlign.shut :is(.plotAlignBox, #plotAlignNote, label) { display: none; }
+#plotAlign.shut :is(.plotAlignBox, #plotAlignNote, label, .zoomPair) { display: none; }
 #plots .splitGrip { display: grid; margin: 4px 0 0; }
 .plotAlignBox.sized { height: var(--align-h); max-height: none; }
 .plotAlignBox { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px; max-height: 260px; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; }
-#plotAlignNames div { height: 18px; line-height: 18px; font-size: 13px; white-space: nowrap; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; padding-top: 1px; }
+#plotAlignNames div { box-sizing: border-box; height: var(--align-row, 18px); line-height: var(--align-row, 18px); font-size: var(--align-font, 13px); white-space: nowrap; max-width: 22ch; overflow: hidden; text-overflow: ellipsis; }
 .plotAlignScroll { overflow-x: auto; position: relative; }
 #plotAlignCanvas { display: block; }
 #plotAlignNow { position: absolute; top: 0; box-sizing: border-box; border-left: 1.5px solid var(--cv-cursor); background: color-mix(in srgb, var(--cv-cursor) 28%, transparent); pointer-events: none; }
@@ -797,14 +815,14 @@ body:has(#manual[open]) { overflow: hidden; }
 /* In the panel a label and its control share one line: the names in one column, every control starting at the same edge. */
 /* One label width for every row, in rem so that labels and the buttons under them (different text sizes) line up. */
 #panes { --lab: 8.5rem; }
-#panes :is(.row, .pair) > label:has(> select, > input:not([type=checkbox], [type=radio], [type=file])) { display: grid; grid-template-columns: var(--lab); grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); align-items: center; gap: 8px; flex: 1 1 100%; }
-#panes :is(.row, .pair) > label > select { width: 100%; min-width: min(13em, 100%); }
-#panes .pair { display: contents; }
+:is(#panes, #bigPartBody) :is(.row, .pair) > label:has(> select, > input:not([type=checkbox], [type=radio], [type=file])) { display: grid; grid-template-columns: var(--lab); grid-auto-flow: column; grid-auto-columns: minmax(0, max-content); align-items: center; gap: 8px; flex: 1 1 100%; }
+:is(#panes, #bigPartBody) :is(.row, .pair) > label > select { width: 100%; min-width: min(13em, 100%); }
+:is(#panes, #bigPartBody) .pair { display: contents; }
 /* In such a row the controls without a label, and its short notes, start at the same edge as the rest. */
-#panes .row:has(> label > select, > label > input:not([type=checkbox], [type=radio], [type=file]), > .pair > label > select) > :is(button, select, .hint, .pair > button, .pair > select) { margin-left: calc(var(--lab) + 8px); }
-#panes .row:has(> .pair > label > select) > .pair > :is(button, select) { margin-left: calc(var(--lab) + 8px); }
-#panes #prev + #next { margin-left: 0; }
-#panes #length { flex-basis: 100%; text-align: left; }
+:is(#panes, #bigPartBody) .row:has(> label > select, > label > input:not([type=checkbox], [type=radio], [type=file]), > .pair > label > select) > :is(button, select, .hint, .pair > button, .pair > select) { margin-left: calc(var(--lab) + 8px); }
+:is(#panes, #bigPartBody) .row:has(> .pair > label > select) > .pair > :is(button, select) { margin-left: calc(var(--lab) + 8px); }
+:is(#panes, #bigPartBody) #prev + #next { margin-left: 0; }
+:is(#panes, #bigPartBody) #length { flex-basis: 100%; text-align: left; }
 #usedSave { margin: 4px 0 8px; }
 #plotAlignNames .sounding { color: var(--text); font-weight: 700; }
 #plotAlignNames .silent { color: var(--muted); }
@@ -828,9 +846,9 @@ body:has(#manual[open]) { overflow: hidden; }
 .viewGrip::after { content: "⋯"; position: relative; display: grid; place-items: center; width: 56px; height: 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--raised, var(--surface)); color: var(--muted); font: 700 14px/1 Arial, sans-serif; }
 .viewGrip:hover::before, .viewGrip:focus-visible::before, .viewGrip.dragging::before { background: var(--accent); }
 .viewGrip:hover::after, .viewGrip:focus-visible::after, .viewGrip.dragging::after { border-color: var(--accent); color: var(--accent); }
-:is([data-show=score] #grip-score, [data-show=sheet] #grip-sheet, [data-show=waves] #grip-waves, [data-show=piano] #grip-piano, [data-show=rows] #grip-rows, [data-show=structure] #grip-structure, [data-show=maps] #grip-maps, [data-show=plots] #grip-plots) { display: grid; }
+:is([data-show=score] #grip-score, [data-show=sheet] #grip-sheet, [data-show=waves] #grip-waves, [data-show=piano] #grip-piano, [data-show=rows] #grip-rows, [data-show=structure] #grip-structure, [data-show=logo] #grip-logo, [data-show=roll] #grip-roll, [data-show=results] #grip-results, [data-show=maps] #grip-maps, [data-show=plots] #grip-plots) { display: grid; }
 /* A box given a height keeps it: what lies below moves down, and the middle scrolls. */
-[data-show=score] #notes.sized, #screen .sized:is(#waves, #pianoStage, #aligncard, #structure, #maps, #plots, #sheetScroll) { flex: none; height: var(--sized-h); max-height: none; min-height: 0; }
+[data-show=score] #notes.sized, #screen .sized:is(#waves, #pianoStage, #aligncard, #structure, #logoStage, #maps, #plots, #rollStage, #resultStage, #sheetScroll) { flex: none; height: var(--sized-h); max-height: none; min-height: 0; }
 [data-show=sheet] :is(#notes, #sheetView):has(#sheetScroll.sized) { flex: none; align-self: stretch; width: 100%; }
 /* The motifs and the chords each one plays. */
 .motifChords { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
@@ -838,11 +856,13 @@ body:has(#manual[open]) { overflow: hidden; }
 .motifChords li > button { grid-row: span 3; }
 .motifChords .mono { overflow-wrap: anywhere; font-weight: 600; }
 .motifChords .chords { font-weight: 600; color: var(--group, var(--accent)); }
-/* The Piano view: the piano of the drawer, larger, with what was played under it. */
+/* The Piano view: the pianos of the drawer, larger, with what was played under it. */
 [data-show=piano] #pianoStage { flex: none; display: flex; flex-direction: column; gap: 6px; }
 #pianoStage #pianoStageNote { margin: 0; }
 .piano-view #piano { border: 1px solid var(--line); border-radius: 10px; max-height: none; }
-.piano-view #keys { height: clamp(150px, 26vh, 260px); touch-action: none; }
+.piano-view .pianoKeys { height: clamp(88px, 15vh, 190px); }
+.piano-view #hearKeys { height: clamp(70px, 10vh, 150px); }
+.piano-view #keys { touch-action: none; }
 .piano-view #keysBox { overflow-x: visible; }
 .piano-view #pianoOpen { display: none; }
 @media (max-width: 860px) {
@@ -854,11 +874,12 @@ body:has(#manual[open]) { overflow: hidden; }
 .playedNote { padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; font: 600 13px/1.6 var(--mono, Menlo, monospace); }
 .playedNote.chord { border-color: var(--accent); }
 /* The note on every key, and the letter of the computer keyboard above it. A tap on either still reaches the key. */
-#keys button { flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; }
-#keys button > span { pointer-events: none; line-height: 1; }
-#keys .keyName { font-weight: 600; }
+.pianoKeys > * { flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; }
+.pianoKeys > * > span { pointer-events: none; line-height: 1; }
+.pianoKeys .keyName { font-weight: 600; }
 #keys .keyType { font: 600 13px/1 var(--sans); color: var(--accent); opacity: .85; }
 #keys .black .keyType { color: #9fd3c7; }
+#keys .lit .keyType { color: inherit; }
 #keys .keyType:empty { display: none; }
 @media (pointer: coarse) { #keys .keyType { display: none; } }
 /* What the middle shows: a row of large choices on the left, under the name of the data. The tools stay at its right end. */
@@ -895,3 +916,273 @@ body:is([data-view=data], [data-view=stats]) #screenTop > .push { order: 0; flex
 /* Buttons that open another tool show its logo. */
 .toolBtn { display: inline-flex; align-items: center; gap: .4em; }
 .toolBtn img { height: 1.5em; width: auto; }
+
+/* The motif network. Its frame has the shape of the box, so a wide network can be moved about in a small window. */
+#netBox { width: min(1180px, 97vw); max-height: 96dvh; padding: 18px 22px; }
+#netBox h2 { margin-top: 0; }
+#netView { display: block; width: 100%; height: min(58dvh, 620px); margin: 8px 0; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+#netView.dragging { cursor: grabbing; }
+#netView text { font: 13px Arial, Helvetica, sans-serif; fill: var(--text); text-anchor: middle; pointer-events: none; }
+#netView .row text { text-anchor: end; }
+#netView .netHead { font-weight: 700; }
+.netLink { fill: none; stroke: #8fa3bb; stroke-opacity: .7; }
+.netLink.plays { stroke: #ef7d2d; }
+.netLink.uses { stroke: #a48ee8; }
+.netNode { cursor: pointer; outline: none; }
+.netNode.row .hit { fill: var(--bg); }
+.netNode.row circle { fill: #0f8f7e; stroke: var(--bg); }
+.netNode.motif rect { fill: #ef7d2d; stroke: #ef7d2d; stroke-width: 2; }
+#netView .netNode.motif text { fill: #0b2545; font-weight: 700; }
+.netNode.motif.likely rect { fill: var(--surface); }
+#netView .netNode.motif.likely text { fill: var(--text); font-weight: 400; }
+#netView .netNode:is(.tune, .chord) text { fill: #fff; font-weight: 700; }
+.netNode:is([aria-pressed=true], :focus-visible) :is(rect, circle) { stroke: var(--text); stroke-width: 2.5; }
+#netView.some :is(.netNode, .netLink):not(.lit) { opacity: .16; }
+#netView.some .netLink.lit { stroke-opacity: 1; }
+#netAbout p { margin: 4px 0; }
+.netTools { align-items: center; }
+.netZoom { display: inline-flex; gap: 6px; margin-left: auto; }
+
+/* Which notes the lower piano plays */
+#keysBox .keysSay [role=group] { display: inline-flex; gap: 0; margin-left: 10px; vertical-align: middle; }
+#playAll, #playInKey { margin: 0; }
+#playAll { border-radius: 8px 0 0 8px; }
+#playInKey { border-radius: 0 8px 8px 0; border-left: 0; }
+#playAll[aria-pressed=true], #playInKey[aria-pressed=true] { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.pianoKeys > .outside:not(.lit) { opacity: .35; }
+
+/* Smoothness of the notes against similarity */
+.tradePlot { display: block; width: 100%; max-width: 640px; height: auto; margin: 4px 0; }
+.tradePlot .axis { fill: var(--muted); font-size: 13px; }
+.tradePlot .tried { fill: var(--muted); opacity: .3; }
+.tradePlot .front { fill: none; stroke: var(--accent); stroke-width: 2; }
+.tradePlot .best { fill: var(--accent); stroke: var(--surface); stroke-width: 1.5; cursor: pointer; }
+.tradePlot .best:hover { stroke: var(--text); }
+.tradePlot .was { fill: none; stroke: var(--text); stroke-width: 2; }
+
+/* Larger and smaller letters, beside every alignment. */
+#placeRow { flex: none; flex-wrap: nowrap; }
+#placeRow #place { min-width: 0; }
+.zoomPair { gap: 2px; flex: none; }
+.zoomPair button { min-width: 32px; padding: 4px 8px; font-size: 14px; font-variant-numeric: tabular-nums; }
+.zoomPair [data-do="zoom usual"] { min-width: 54px; }
+
+/* Read out, not shown: the drawing under it has the same title. */
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Every small plot of the panel has a button that opens it large. */
+.plotWrap { position: relative; }
+.plotWrap > :is(canvas, svg:not(.icon)) { width: 100%; }
+.plotBig { position: absolute; top: 6px; right: 6px; padding: 6px; background: color-mix(in srgb, var(--surface) 88%, transparent); opacity: .75; }
+.plotBig:is(:hover, :focus-visible) { opacity: 1; }
+#bigPlot { width: min(1180px, 95vw); max-height: 94vh; }
+#bigPlotView { background: #ffffff; border: 1px solid var(--line); border-radius: 8px; margin: 10px 0; text-align: center; }
+#bigPlotView svg { display: block; width: 100%; height: auto; max-height: calc(94vh - 190px); margin: auto; }
+
+/* Surprise me, Compare and Explain. */
+.three { display: flex; gap: 6px; margin-right: calc(6px - var(--bar-gap, 18px)); }
+.three button, .topbar .views button { white-space: nowrap; }
+#compareBox { width: min(980px, 95vw); }
+#whyBox { width: min(760px, 95vw); }
+#explainSoundText h3 { margin-top: 14px; }
+#compareUse { margin-bottom: 10px; }
+#compareRolls { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+#compareRolls figure { margin: 0; }
+#compareRolls figcaption { font-weight: 700; margin-bottom: 4px; }
+#compareRolls svg { display: block; width: 100%; height: 110px; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; }
+#compareRolls rect { fill: var(--cv-a); }
+#compareRolls .band { fill: var(--cv-g); }
+#compareTable { max-height: 40vh; margin: 12px 0; }
+@media (max-width: 1340px) { .three button { padding: 6px 9px; font-size: 14px; } .brand h1 { display: none; } }
+@media (max-width: 1240px) { .three { margin-left: auto; } .three + .tools { margin-left: 0; } }
+@media (min-width: 986px) and (max-width: 1080px) { .topbar { column-gap: 10px; padding-inline: 10px; } .topbar .views button { padding-inline: 8px; font-size: 14px; } .three { margin-right: 0; } .three button { padding-inline: 7px; } }
+@media (max-width: 985px) { .topbar { flex-wrap: wrap; } .three + .tools { margin-left: auto; } .three { order: 9; width: 100%; margin: 0; } .three button { flex: 1; } }
+
+/* The form of a song: one block for each section, as wide as it is long. */
+#songStrip { display: flex; gap: 3px; margin-top: 10px; }
+.songPart { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 3px; border-top: 6px solid var(--part, var(--cv-a)); }
+.songPart button { min-width: 0; padding: 6px 4px; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.songPart.k1 { --part: var(--cv-g); }
+.songPart.k2 { --part: var(--cv-t); }
+.songPart.k3 { --part: var(--cv-c); }
+.songPart.k4 { --part: var(--cv-snv); }
+:is(#panes, #bigPartBody) fieldset { margin: 0 0 12px; padding: 8px 12px 12px; border: 1px solid var(--line); border-radius: 10px; min-width: 0; }
+:is(#panes, #bigPartBody) legend { padding: 0 6px; font-weight: 700; }
+
+/* Values of the visitor along the columns. */
+.ownTrack { padding: 8px 0; border-top: 1px solid var(--line); }
+.ownTrack svg { display: block; width: 100%; height: 54px; background: var(--raised); border-radius: 8px; }
+.ownTrack path { fill: var(--cv-a); }
+
+/* Biology against sound. */
+.likeGrid { border-collapse: separate; border-spacing: 3px; font-size: 13px; }
+.likeGrid th { font-weight: 600; text-align: left; vertical-align: bottom; }
+.likeGrid td { padding: 0; }
+.likeGrid button { width: 100%; padding: 5px 4px; font-size: 13px; font-variant-numeric: tabular-nums; }
+.likeGrid .sure { font-weight: 700; }
+.likeGrid .sel { outline: 2px solid var(--accent); }
+:is(.likeDots, .likeFacing) { display: block; width: 100%; max-width: 560px; height: auto; }
+:is(.likeDots, .likeFacing) text { fill: var(--muted); font-size: 13px; }
+.likeDots .grid path { stroke: var(--line); fill: none; }
+.likeDots circle { fill: var(--cv-a); opacity: .6; }
+.likeFacing path { fill: none; stroke: var(--text); stroke-width: 1.2; }
+.likeFacing .same { stroke: var(--cv-g); opacity: .55; }
+
+/* The same for the tables. */
+.tableTools { position: sticky; left: 0; display: flex; justify-content: flex-end; margin: 4px 0; }
+.tableBig { padding: 5px; }
+#bigTable { width: min(1180px, 95vw); max-height: 94vh; }
+#bigTableView { overflow: auto; max-height: calc(94vh - 220px); margin: 8px 0 12px; border: 1px solid var(--line); border-radius: 8px; }
+#bigTableView table { width: 100%; font-size: 15px; }
+#bigTableView thead th { position: sticky; top: 0; background: var(--surface); }
+/* The two headings of the facing trees reach into the corners. */
+.plotWrap:has(> .likeFacing) { padding-top: 34px; }
+/* A field that takes the whole width, for a line of chords or sections. */
+label.line { display: grid; gap: 6px; margin: 10px 0; }
+label.line input { width: 100%; box-sizing: border-box; }
+.row.compact + .row.compact { margin-top: 10px; }
+#map .row { margin-top: 0; }
+
+/* Surprise me glows. White on every color of it can be read, and it moves for a moment only: when the page opens and under the pointer. */
+#surprise { --glow: 108 72 209; position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-color: transparent; color: #ffffff; font-weight: 700; background: linear-gradient(100deg, #00766c, #4a5bc9 38%, #7a3fc4 66%, #b8246f) padding-box, linear-gradient(100deg, #35d6c0, #8f9dff 38%, #c08bff 66%, #ff7ab8) border-box; box-shadow: 0 0 0 1px rgb(var(--glow) / .15), 0 2px 14px rgb(var(--glow) / .5); }
+#surprise svg { width: 17px; height: 17px; flex: none; fill: currentColor; stroke: none; }
+#surprise::after { content: ''; position: absolute; inset: -40% auto -40% -60%; width: 40%; background: linear-gradient(90deg, transparent, rgb(255 255 255 / .5), transparent); transform: rotate(18deg); pointer-events: none; }
+#surprise:hover { border-color: transparent; box-shadow: 0 0 0 1px rgb(var(--glow) / .3), 0 0 24px rgb(var(--glow) / .8), 0 0 46px rgb(184 36 111 / .4); }
+#surprise:active { transform: scale(.96); }
+@media (prefers-reduced-motion: no-preference) {
+    #surprise { animation: glow 1.5s ease-in-out 3; transition: box-shadow .25s, transform .1s; }
+    #surprise:hover::after, #surprise:focus-visible::after { animation: shine .9s ease-out; }
+    #surprise:hover svg { animation: twinkle .9s ease-in-out; }
+}
+@keyframes glow { 50% { box-shadow: 0 0 0 1px rgb(var(--glow) / .35), 0 0 26px rgb(var(--glow) / .85), 0 0 48px rgb(184 36 111 / .4); } }
+@keyframes shine { to { left: 130%; } }
+@keyframes twinkle { 50% { transform: rotate(40deg) scale(1.25); } }
+@media (forced-colors: active) { #surprise { background: ButtonFace; color: ButtonText; border-color: ButtonText; } #surprise::after { display: none; } }
+
+/* The four workspaces: search and export at the top of the panel, listening modes above the play bar. */
+#toolSearch { padding: 8px 14px; border-bottom: 1px solid var(--line); }
+#toolFind { width: 100%; }
+#toolSaid { margin: 4px 0 0; }
+#toolSaid:empty { display: none; }
+#toolList { display: grid; gap: 4px; margin-top: 8px; max-height: 50vh; overflow: auto; }
+#toolList[hidden] { display: none; }
+#toolList button { display: flex; justify-content: space-between; gap: 10px; text-align: left; }
+#toolList span { color: var(--muted); font-size: 14px; }
+#exportHead { padding: 8px 14px; border-bottom: 1px solid var(--line); }
+#exportHead p { margin: 6px 0 0; }
+#exportTop[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+#listenRow { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 6px 16px; border-bottom: 1px solid var(--line); }
+#listenRow select { width: auto; max-width: 300px; }
+#listenRow button { padding: 5px 10px; }
+#listenRow #used { flex: 1 1 260px; min-width: 0; border: 0; }
+#listenRow #used[open] { flex-basis: 100%; order: 9; }
+#listenRow #used summary { padding: 4px 0; }
+#listenKind[data-kind=music] { background: color-mix(in srgb, var(--cv-g) 22%, var(--surface)); color: var(--text); }
+#listenBox { padding: 4px 16px 8px; max-height: 34vh; overflow: auto; border-bottom: 1px solid var(--line); }
+#listenBox[hidden] { display: none; }
+#listenBox p { margin: 6px 0; }
+#tempo { width: 74px; }
+.advanced { margin-top: 12px; }
+.advanced .fields { margin-top: 10px; }
+#groupTabs button { padding-inline: 6px; font-size: 15px; }
+/* The header holds four workspaces and nine tools, so it gives up its extras one by one as the window narrows. */
+.tools { flex: none; }
+.tools .icon { padding-inline: 8px; }
+#explorerLink { margin-left: 0; white-space: nowrap; }
+.tools > button { white-space: nowrap; }
+#groupTabs button { flex: 1 1 auto; }
+@media (max-width: 1560px) { .brand h1 { font-size: 23px; } #tabs .ico { display: none; } }
+@media (max-width: 1400px) { .brand h1 { display: none; } #tabs .ico { display: inline; } }
+@media (max-width: 1320px) {
+    .topbar { column-gap: 10px; padding-inline: 10px; }
+    .topbar .views button { padding-inline: 9px; }
+    #tabs .ico { display: none; }
+    .three { margin-right: 0; }
+    .brand .logo { width: 72px; }
+    .tools { gap: 4px; }
+    .tools > :is(button, a) { padding-inline: 8px !important; font-size: 14px; }
+}
+@media (min-width: 861px) and (max-width: 1180px) { #explorerLink { display: inline-block; } #menu .narrow { display: none; } .three { order: 9; width: 100%; margin: 0; } .topbar { flex-wrap: wrap; } .tools { margin-left: auto !important; } .three button { flex: 1; } }
+@media (max-width: 860px) {
+    #tabs .ico { display: inline; }
+    #toolSearch { padding: 6px 12px; }
+    #listenRow { padding: 5px 10px; gap: 5px 8px; }
+    #listenLabel { flex: 1 1 calc(100% - 160px); min-width: 0; font-size: 0; }
+    #listenRow select { width: 100%; max-width: none; font-size: 15px; }
+    #listenKind { order: 3; }
+    #listenRow #used { order: 4; flex-basis: 0; }
+    #usedNow { display: none; }
+    .dock .tempo, .dock .vol { font-size: 0; }
+    .dock #tempo { font-size: 15px; width: 64px; padding-block: 5px; }
+}
+/* Music to sequence: tracks, letters, and the tune before and after. */
+#tuneList { display: grid; gap: 6px; }
+#tuneList .check { align-items: flex-start; }
+#tuneOut { max-height: 180px; white-space: pre-wrap; overflow-wrap: anywhere; }
+#tuneRolls { display: grid; gap: 10px; }
+#tuneRolls figure { margin: 0; }
+#tuneRolls figcaption { font-weight: 700; margin-bottom: 4px; }
+#tuneRolls svg { display: block; width: 100%; height: 90px; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; }
+#tuneRolls rect { fill: var(--cv-a); }
+#tuneRolls .t1 { fill: var(--cv-g); }
+#tuneRolls .t2 { fill: var(--cv-c); }
+#tuneRolls .t3 { fill: var(--cv-t); }
+#tuneRolls .t4 { fill: var(--muted); }
+.twoWays { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+.twoWays button { font-weight: 700; padding: 12px 8px; }
+/* The session menu under its button in the header, and the same three at the top of Export. */
+.tools { position: relative; }
+.dropped { display: grid; gap: 6px; position: absolute; top: calc(100% + 8px); right: 0; width: min(280px, 92vw); padding: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); z-index: 60; }
+.dropped[hidden] { display: none; }
+.dropped > :is(button, .file) { text-align: left; width: 100%; }
+.dropped .hint { margin: 2px 0; font-size: 14px; }
+#exportHead h4 { margin: 12px 0 6px; }
+/* Each section of the panel can be enlarged into a window of its own. */
+.grow { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; font-size: 14px; }
+.grow svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.part > h3 > [aria-expanded=false] ~ .grow { border-color: transparent; background: none; color: var(--muted); }
+.part > h3 > [aria-expanded=false] ~ .grow:hover { background: var(--raised); color: var(--text); }
+.part > h3 > [aria-expanded=false] ~ .grow span { display: none; }
+@container panel (max-width: 330px) { .grow span { display: none; } }
+.isAway .grow { display: none; }
+.away { padding: 10px 16px 14px !important; color: var(--muted); }
+.away button { margin-left: 6px; }
+.part:has(> h3 > [aria-expanded=false]) > .away { display: none; }
+#bigPart { position: fixed; z-index: 25; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 24px 70px rgb(0 0 0 / .34); overflow: hidden; }
+#bigPart[hidden] { display: none; }
+#bigPartHead { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--raised); cursor: move; touch-action: none; }
+#bigPartTitle { margin: 0; font-size: 21px; }
+#bigPartHead label { font-size: 15px; cursor: default; }
+#bigPartBody { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; container: panel / inline-size; padding: 6px 4px 14px; --lab: 11rem; }
+#bigPartBody > .part { margin: 0; border: 0; background: none; box-shadow: none; }
+#bigPartBody p { max-width: 95ch; }
+#bigPartCorner { position: absolute; right: 0; bottom: 0; width: 24px; height: 24px; cursor: nwse-resize; touch-action: none; background: linear-gradient(135deg, transparent 50%, var(--muted) 50%, var(--muted) 57%, transparent 57%, transparent 68%, var(--muted) 68%, var(--muted) 75%, transparent 75%); }
+@media (max-width: 860px) { #bigPartHead label { order: 3; flex: 1 1 100%; } }
+/* The Piano roll in the middle: the notes fill the view, with the letters under them. */
+[data-show=roll] #rollStage { flex: 1 1 0; min-height: 320px; display: flex; flex-direction: column; }
+#rollStage > #rollBox { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+#rollStage #rollPlace { flex: 1 1 0; min-height: 240px; overflow: hidden; }
+#rollStage #editSaid { margin: 0; }
+/* The Results view. */
+#resultStage > .row { flex: none; }
+#resultList { flex: 1; min-height: 0; overflow: auto; display: grid; align-content: start; gap: 10px; }
+.result { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; padding: 12px 16px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+.result h3 { margin: 0; font-size: 17px; }
+.result p { margin: 4px 0; max-width: 95ch; }
+.result input { margin-top: 5px; width: 17px; height: 17px; }
+.result .small { color: var(--muted); font-size: 14px; }
+/* The mixer of a large window uses its whole width. */
+#bigPartBody .strip { flex: 1 0 140px; max-width: 260px; }
+/* Every view in the middle can be enlarged. */
+#enlarge { font-size: 15px; padding: 8px 12px; }
+#enlarge[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); }
+body[data-view=stats] #groupTabs { flex-wrap: wrap; }
+body[data-view=stats] #groupTabs button { flex-basis: 40%; }
+@media (max-width: 860px) { #enlarge span { display: none; } #enlarge[aria-pressed=true] span { display: inline; } #stageButtons { flex-wrap: nowrap; } }
+@media (max-width: 860px) { #screenTop > .push > #stageButtons { flex: 1 1 0; min-width: 0; flex-wrap: nowrap; } #stageButtons button { flex: 1 1 0; min-width: 0; padding-inline: 1px; white-space: normal; } }
+/* The box above the play bar is as wide as the page: its controls stand together instead of spreading over it. */
+#listenBox .fields { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 26px; }
+#listenBox .fields > label { flex: none; }
+#paneSays { margin: 1px 0 0; color: var(--muted); font-size: 14px; }
+/* On a phone the views have a row of their own, and names of two words take two lines, so that nothing touches. */
+@media (max-width: 560px) { #screenTop > .push { flex-wrap: wrap; } #screenTop > .push > #stageButtons { flex: 1 0 100%; } }
+@media (max-width: 860px) { #screenTop #stageButtons button { flex: 1 1 auto; min-width: min-content; padding-inline: 4px; white-space: normal; line-height: 1.1; } }

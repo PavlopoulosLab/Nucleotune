@@ -12,6 +12,7 @@ function openPair(h, mode, title) {
 Object.keys(ensCache).forEach(k => {
     let b = document.createElement('button');
     b.textContent = k;
+    b.append(Object.assign(document.createElement('small'), { textContent: ' ' + figuresOf([ensCache[k].source.align_seq, ensCache[k].target.align_seq], /[DR]NA/.exec(k)?.[0].replace('RNA', 'DNA') ?? 'Protein').join(', ').replace('No', 'no') }));
     b.dataset.tip = 'pair';
     b.onclick = () => openPair(ensCache[k], k.includes('DNA') ? 1 : k.includes('RNA') ? 2 : 0, k);
     $('pairshelf').append(b)
@@ -40,6 +41,7 @@ $('symbol').onkeydown = e => {
 $('homolog').onclick = async function() {
     const id = val('symbol').trim().toUpperCase(),
         m = $('molecule').selectedIndex;
+    if (keptBack(id)) return;
     if (!/^[A-Z0-9._-]{1,32}$/.test(id)) return tell('Enter a human gene symbol.');
     const url = 'https://rest.ensembl.org/homology/symbol/human/' + id + '?' + ORTHOLOG_SPECIES.map(s => 'target_species=' + s[1]).join(';') + ';type=orthologues;sequence=' + (m ? 'cdna' : 'protein') + ';aligned=1;content-type=application/json';
     this.disabled = true;

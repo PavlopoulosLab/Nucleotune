@@ -1,9 +1,8 @@
 'use strict';
 // Playing along: keys, a MIDI keyboard, and a part of your own that becomes notes of the piece.
 $('takeSound').innerHTML = opts(['Same as the first row']) + instrumentOptions(instruments.slice(0, -1));
-let recording = false;
-const held = new Map();
-let liveChain = null,
+let recording = false,
+    liveChain = null,
     // Whether the settings have changed since it was made.
     liveOld = false,
     liveTimer;
@@ -44,6 +43,24 @@ function fitKey(p) {
     return p
 }
 
+// Which notes the piano gives: all of them, or only those of the chosen key and palette. The other keys are then dimmed,
+// and play the nearest note that belongs. The box that holds the choice is not shown; sessions keep it.
+function showPlayable() {
+    const fit = $('takeFit').checked;
+    $('playAll').setAttribute('aria-pressed', String(!fit));
+    $('playInKey').setAttribute('aria-pressed', String(fit));
+    for (const key of $('keys').children) key.classList.toggle('outside', fit && fitKey(+key.dataset.note) !== +key.dataset.note)
+}
+for (const [id, fit] of [['playAll', false], ['playInKey', true]]) $(id).onclick = () => {
+    $('takeFit').checked = fit;
+    showPlayable()
+};
+const refreshBeforePianoFit = refresh;
+refresh = function() {
+    refreshBeforePianoFit();
+    showPlayable()
+};
+
 // Where the listener is in the piece, in columns. What is heard lags a little behind what is sent, so it may still be
 // the end of the pass before.
 function columnNow() {
@@ -59,11 +76,11 @@ async function holdKey(p, v = .8, fromMidi = false) {
     const note = $('takeFit').checked ? fitKey(p) : p,
         entry = { note, v, from: playing && ctx ? columnNow() : null, since: ctx?.currentTime, keep: recording && playing };
     held.set(p, entry);
+    showHeld();
     await audio([{ sound: liveSound() }]);
     // The key may be up again before the browser lets sound start.
     entry.gain = sound(liveOut(), { sound: liveSound(), p: note, l: 6, v, pan: 0 }, ctx.currentTime);
     if (!fromMidi) toInstrument(entry);
-    light(note, 0, 250);
     // It may also be down again already, as another entry.
     if (held.get(p) !== entry) quiet(entry)
 }
@@ -90,6 +107,7 @@ function letKey(p) {
     const entry = held.get(p);
     if (!entry) return;
     held.delete(p);
+    showHeld();
     quiet(entry);
     renewLive();
     // A key that was down before the recording began belongs to what played then.
@@ -119,7 +137,7 @@ function keepNote(p, v, from, length) {
     // Notes of the piece go from C0 to B8.
     while (p < 12) p += 12;
     while (p > 119) p -= 12;
-    fresh.push({ at: A + from, length: Math.max(.1, Math.min(64, length)), p, v: Math.round(v * 100) / 100, sound: liveSound() });
+    fresh.push({ at: A + from, length: Math.max(.1, Math.min(64, length)), p, v: Math.round(v * 100) / 100, sound: liveSound(), ...recordingOn ? { track: recordingOn } : {} });
     $('takeStatus').textContent = 'Recording. ' + fresh.length + (fresh.length === 1 ? ' note' : ' notes') + ' so far.'
 }
 function showTake() {
@@ -141,6 +159,7 @@ $('takeRecord').onclick = () => {
     if (!plan.length) return tell('There is nothing to play along with yet.');
     if (playing) silence();
     recording = true;
+    recordingOn = trackForNew();
     fresh = [];
     pos = A;
     showTake();
@@ -202,7 +221,7 @@ load = function(src, title) {
 /* typed keys: held as long as the key is down */
 // Whether letters pressed on `t` belong to it. A box or a slider has no use for them. A list jumps to an entry with
 // them, but not next to the piano, where they are its keys.
-const takesLetters = t => t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' && !t.closest?.('#piano') || t.tagName === 'INPUT' && !['range', 'checkbox', 'radio', 'button', 'file'].includes(t.type);
+const takesLetters = t => t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' && !t.closest?.('#piano, #p41') || t.tagName === 'INPUT' && !['range', 'checkbox', 'radio', 'button', 'file'].includes(t.type);
 const OCTAVES = 2, // how far the letters move from middle C, down and up, and the piano with them
     typedDown = new Map(); // the note each letter started, because the octave may change before it is up
 let typedOctave = 0;
@@ -215,7 +234,8 @@ function moveOctave(by) {
     // The piano moves with the letters, and shows which key each letter plays.
     placeKeys(48 + 12 * typedOctave);
     const letterOf = new Map(Object.entries(TYPED).map(([code, p]) => [String(p + 12 * typedOctave), code.slice(3)]));
-    for (const key of $('keys').children) key.typed.textContent = letterOf.get(key.dataset.note) ?? ''
+    for (const key of $('keys').children) key.typed.textContent = letterOf.get(key.dataset.note) ?? '';
+    showPlayable()
 }
 $('octaveDown').onclick = () => moveOctave(-1);
 $('octaveUp').onclick = () => moveOctave(1);
@@ -255,13 +275,17 @@ function lift({ pointerId }) {
 }
 $('keys').addEventListener('pointerdown', e => {
     const n = e.target.dataset?.note;
-    if (!n) return;
+    if (!n || e.button) return;
     // The page may have missed the end of the last press, as when a menu opened over it.
     lift(e);
     pressed.set(e.pointerId, +n);
     holdKey(+n)
 });
 for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, lift);
+// A menu or another window may take the release. The mouse then comes back with no button down.
+window.addEventListener('pointermove', e => {
+    if (e.pointerType === 'mouse' && buttonUp(e)) lift(e)
+});
 
 /* a MIDI keyboard */
 // Which keyboard holds which key, because one that is pulled out never says that its keys are up.

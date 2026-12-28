@@ -28,7 +28,8 @@ function openSampleLink() {
         $('mode').value = mode;
         $('mode').onchange()
     }
-    if ((i = fromAddress('method', bioModes)) !== null) chooseBio(i)
+    if ((i = fromAddress('method', bioModes)) !== null) chooseBio(i);
+    if (ADDRESS.get('tune') === '1') exampleTune()
 }
 
 // Returns false when there was a link and it could not be read.

@@ -1,9 +1,10 @@
 'use strict';
 // Publication figures of the selected range: preview, then save as a drawing or an image.
-$('p27').innerHTML = card('', '<p>Figures cover the selected range and are 180 mm wide on white, ready for print. SVG and PDF are drawings that stay sharp at any size. PNG, JPG and TIFF are images at the resolution you choose.</p><div class="fields"><label>Figure<select id="figKind"><option value="alignment">Alignment</option><option value="profile">Column profile</option><option value="spectrum">Periodicity</option><option value="notes">Notes over time</option></select></label><label>Format<select id="figFormat">' + opts(['SVG', 'PDF', 'PNG', 'JPG', 'TIFF']) + '</select></label><label>Resolution<select id="figDpi"><option value="300">300 dpi</option><option value="600">600 dpi</option><option value="1200">1200 dpi</option></select></label></div><div class="row"><button class="primary" id="figSave">Save figure</button><span class="hint" id="figInfo" role="status"></span></div><div id="figBox"><img id="figPreview" alt=""></div>');
+$('p27').innerHTML = card('', '<p>Figures cover the selected range and are 180 mm wide on white, ready for print. SVG and PDF are drawings that stay sharp at any size. PNG, JPG and TIFF are images at the resolution you choose.</p><div class="fields"><label>Figure<select id="figKind"><option value="alignment">Alignment</option><option value="logo">Sequence logo</option><option value="profile">Column profile</option><option value="spectrum">Periodicity</option><option value="notes">Notes over time</option></select></label><label>Format<select id="figFormat">' + opts(['SVG', 'PDF', 'PNG', 'JPG', 'TIFF']) + '</select></label><label>Resolution<select id="figDpi"><option value="300">300 dpi</option><option value="600">600 dpi</option><option value="1200">1200 dpi</option></select></label></div><div class="row"><button class="primary" id="figSave">Save figure</button><span class="hint" id="figInfo" role="status"></span></div><div id="figBox"><img id="figPreview" alt=""></div>');
 
 const FIGURE_NAMES = {
         alignment: 'alignment',
+        logo: 'sequence-logo',
         profile: 'column-profile',
         spectrum: 'periodicity',
         notes: 'notes'
@@ -29,8 +30,9 @@ function figure(name) {
         const order = viewOrder(),
             shade = look('shade'),
             chosen = look('palette') + (shade === 'Everywhere' ? '' : ', ' + shade.toLowerCase());
-        return SS.alignmentFigure({ rows: order.map(i => rows[i]), reference: order.indexOf(num('ref')), cols: columns(), ...range, ...chosen === 'Letters' ? {} : { palette: chosen, color: (x, i) => colorOf(x, i, true) } })
+        return SS.alignmentFigure({ rows: order.map(i => rows[i]), reference: order.indexOf(num('ref')), cols: columns(), ...range, ...ownChosen('Color') ? { palette: 'values of ' + ownChosen('Color').name, color: (x, i, line) => colorOf(x, i, true, order[line]) } : chosen === 'Letters' ? {} : { palette: chosen, color: (x, i) => colorOf(x, i, true) } })
     }
+    if (name === 'logo') return logoPicture();
     if (name === 'profile') return SS.profileFigure({ cols: columns(), ...range });
     if (name === 'spectrum') return SS.spectrumFigure({ residues: fourier(), spec: seqSpec });
     return SS.notesFigure({

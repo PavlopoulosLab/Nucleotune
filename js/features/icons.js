@@ -4,11 +4,7 @@ const ICONS = {
     data: 'M4 5c0-1.7 12-1.7 12 0v10c0 1.7-12 1.7-12 0zM4 5c0 1.7 12 1.7 12 0M4 10c0 1.7 12 1.7 12 0',
     music: 'M8 15V4l8-2v11M8 15a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM16 13a2 2 0 1 1-4 0 2 2 0 0 1 4 0z',
     science: 'M6 2c0 6 8 6 8 12v4M14 2c0 6-8 6-8 12v4M7 6h6M7 14h6',
-    stats: 'M3 17h14M5 17V10M9 17V4M13 17v-6M17 17V7',
-    Open: 'M2 5h6l2 2h8v9H2z',
-    Export: 'M10 3v9M6 7l4-4 4 4M4 12v5h12v-5',
-    Sound: 'M3 8h3l4-4v12l-4-4H3zM13 7a4 4 0 0 1 0 6M15.5 5a7 7 0 0 1 0 10',
-    Notes: 'M8 15V4l8-2v11M8 15a2 2 0 1 1-4 0 2 2 0 0 1 4 0zM16 13a2 2 0 1 1-4 0 2 2 0 0 1 4 0z'
+    stats: 'M3 17h14M5 17V10M9 17V4M13 17v-6M17 17V7'
 },
     SECTION_ICONS = {
         0: 'M3 4h14v12H3zM7 4v7M10 4v7M13 4v7', 1: 'M5 3v14M10 3v14M15 3v14M3 7h4M8 12h4M13 6h4',
@@ -28,12 +24,18 @@ const ICONS = {
         29: 'M5 18V3h10l-2 4 2 4H5', 30: 'M10 3l7 13H3z', 31: 'M4 15h.01M7 9h.01M11 13h.01M14 6h.01M16.5 11h.01',
         32: 'M14 3a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM5 8a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM14 13a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM7 9l5-3M7 11l5 3',
         // Measurements: a ruler.
-        33: 'M3 14L14 3l3 3L6 17zM6.5 10.5l1.5 1.5M9 8l1.5 1.5M11.5 5.5l1.5 1.5'
+        33: 'M3 14L14 3l3 3L6 17zM6.5 10.5l1.5 1.5M9 8l1.5 1.5M11.5 5.5l1.5 1.5',
+        // The piano, a logo, a wave and two maps.
+        41: 'M2 4h16v12H2zM6 4v12M10 4v12M14 4v12', 42: 'M3 17V6l3-3 3 3v11M3 11h6M12 17v-7h3a2 2 0 0 1 0 4h-3M2 17.5h16', 43: 'M2 10c2-9 4-9 6 0s4 9 6 0 3-6 4-6', 44: 'M3 4h6v12H3zM11 4h6v12h-6zM3 8h6M11 12h6',
+        // Song form, versions, recordings, own values, alignment, two likenesses and the settings of tests.
+        34: 'M2 6h4v8H2zM7 4h6v12H7zM14 6h4v8h-4z', 35: 'M4 7h9v10H4zM7 7V3h9v10h-3', 36: 'M10 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM10 7.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z',
+        37: 'M3 17V3M3 17h14M5 13l3-5 3 3 5-7', 38: 'M3 4h10M7 8h10M3 12h7M13 12h4M3 16h12', 39: 'M7.5 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM12.5 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10z',
+        40: 'M3 5h8M15 5h2M3 10h2M9 10h8M3 15h8M15 15h2M13 3.5v3M7 8.5v3M13 13.5v3'
     };
 const icon = d => '<svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="' + d + '"></path></svg>';
 const withIcon = (b, d) => d && (b.innerHTML = icon(d) + '<span>' + b.textContent + '</span>');
 for (const b of document.querySelectorAll('[data-view-button]')) withIcon(b, ICONS[b.dataset.viewButton]);
-groupTabs.forEach(b => withIcon(b, ICONS[b.textContent] ?? ICONS.Open));
+
 tabButtons.forEach((b, i) => withIcon(b, SECTION_ICONS[i]));
 // What the middle shows: each choice above it has an icon too.
 const STAGE_ICONS = {
@@ -43,15 +45,18 @@ const STAGE_ICONS = {
     showPianoView: 'M2 4h16v12H2zM6 4v12M10 4v12M14 4v12M5 4v6M8 4v6M13 4v6',
     showRows: 'M3 5h3M8 5h4M14 5h3M3 10h5M10 10h2M14 10h3M3 15h2M7 15h5M14 15h3',
     showStructure: 'M6 2c8 3-4 6 4 8s-4 5 4 8M14 2c-8 3 4 6-4 8s4 5-4 8',
+    showLogo: 'M3 17V6l3-3 3 3v11M3 11h6M12 17v-7h3a2 2 0 0 1 0 4h-3M12 17h3M2 17.5h16',
     showMaps: SECTION_ICONS[22],
-    showPlots: SECTION_ICONS[31]
+    showPlots: SECTION_ICONS[31],
+    showRoll: 'M2 3v14h16M4 6h5v2H4zM8 10h6v2H8zM13 5h4v2h-4z',
+    showResults: 'M4 2h12v16H4zM7 6h6M7 10h6M7 14h3M12.5 14l1 1 2-2.5'
 };
 for (const [id, d] of Object.entries(STAGE_ICONS)) if ($(id)) withIcon($(id), d);
 
 // With the panel closed: the way back, then the sections of the tab in front, as icons.
 const railList = $('railList');
 function fillRail() {
-    railList.replaceChildren(...VIEW_GROUPS[view].flatMap((k, n) => [
+    railList.replaceChildren(...(exporting ? [EXPORT] : VIEW_GROUPS[view]).flatMap((k, n) => [
         ...(n ? [Object.assign(document.createElement('hr'), { className: 'railLine' })] : []),
         ...MENU[k][2].filter(i => SECTION_ICONS[i] && !partOf(i).classList.contains('none')).map(i => {
             const b = document.createElement('button');

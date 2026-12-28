@@ -65,12 +65,6 @@ for (const id of ['trimBox', 'trimStart', 'trimEnd']) {
         trimmed = [A, B];
         showTrim()
     });
-    e.addEventListener('pointermove', p => {
-        if (pulling?.what !== id) return;
-        trimmed = pulled(pulling, edgeAt(p.clientX));
-        showTrim();
-        followPull()
-    });
     const letGo = keep => () => {
         if (pulling?.what !== id) return;
         const part = trimmed;
@@ -82,6 +76,13 @@ for (const id of ['trimBox', 'trimStart', 'trimEnd']) {
         if (!keep || part[0] === A && part[1] === B) draw();
         showTrim()
     };
+    e.addEventListener('pointermove', p => {
+        if (pulling?.what !== id) return;
+        if (buttonUp(p)) return letGo(true)();
+        trimmed = pulled(pulling, edgeAt(p.clientX));
+        showTrim();
+        followPull()
+    });
     e.addEventListener('pointerup', letGo(true));
     for (const type of ['pointercancel', 'lostpointercapture']) e.addEventListener(type, letGo(false))
 }

@@ -38,6 +38,14 @@ test('Open in the Studio hands over the alignment, the column and the findings',
     assert.match(page.$('toStudio').getAttribute('href'), /^studio\.html/)
 });
 
+test('Back to Studio stands beside the title and hands over the same', () => {
+    const page = withAlignment();
+    page.$('backToStudio').click();
+    assert.equal(JSON.parse(page.sessionStorage.getItem(SENT)).text, three);
+    assert.equal(page.$('backToStudio').getAttribute('href'), 'studio.html?from=explore');
+    assert.match(page.$('backToStudio').textContent, /Back to Studio/)
+});
+
 test('nothing is handed over before an alignment is opened by the visitor', () => {
     const page = openExplorer();
     page.$('toStudio').click();

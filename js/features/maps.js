@@ -57,7 +57,7 @@ function makeMap() {
             grouped = groupsReady();
         if (rows.length < 3) out.note = 'This map needs three rows or more.';
         else Object.assign(out, SS.rowPoints(D), { grouped, D });
-        if (out.points) out.note = 'Each point is a row. The nearer two points, the more letters they share. A plane cannot keep every distance: this one holds about ' + Math.round(100 * out.share) + '% of them.' + (grouped ? ' Filled points are the first group chosen under Tests, in the Statistician tab.' : '') + ' Click a point to hear that row.'
+        if (out.points) out.note = 'Each point is a row. The nearer two points, the more letters they share. A plane cannot keep every distance: this one holds about ' + Math.round(100 * out.share) + '% of them.' + (grouped ? ' Filled points are the first group chosen under Tests, in the Analysis tab.' : '') + ' Click a point to hear that row.'
     } else if (what === 'Dot plot') {
         if (seqLength(a) * seqLength(b) > MOST_PAIRS) out.note = 'These sequences are too long for a dot plot, ' + seqLength(a) + ' by ' + seqLength(b) + ' letters. Up to 2000 by 2000 fit.';
         else {
@@ -313,7 +313,7 @@ $('mapCanvas').onclick = e => {
     if (!mapMade.order) return seek(mapMade.across[cell[1]]);
     const [a, b] = cell.map(k => mapMade.order[k]);
     if (a === b) return tell('Choose a square off the diagonal, for two different rows.');
-    // The two rows are heard one in each ear. Two or three rows, in the Statistician tab, keeps them.
+    // The two rows are heard one in each ear. Two or three rows, in the Analysis tab, keeps them.
     $('cmpA').value = a;
     $('cmpB').value = b;
     showComparison();
@@ -344,13 +344,15 @@ function drawWrapped() {
     $('gridBox').hidden = on;
     $('aligncard').classList.toggle('whole', on);
     if (!on) return wrapped = null;
-    const z = Math.max(12, Math.min(22, num('zoom'))),
+    const z = Math.max(10, num('zoom')),
+        { font, name: nameFont } = letterSizes(z),
         width = $('wrap').clientWidth || 800,
         names = viewOrder(),
-        room = Math.min(150, width * .25),
+        room = Math.min(Math.round(150 * Math.max(1, nameFont / 13)), width * .25),
         fits = Math.max(1, Math.floor((width - room - 44) / z)),
         per = fits >= 20 ? fits - fits % 10 : fits,
-        step = 19,
+        step = Math.max(font + 3, Math.round(z * 19 / ZOOM_USUAL)),
+        letterY = Math.round((step - 1) / 2 + font * .35),
         tall = names.length * step + 34,
         most = Math.max(1, Math.min(Math.floor(WRAP_MOST / per / names.length), Math.floor(12000 / tall))),
         count = Math.ceil(L / per),
@@ -358,7 +360,7 @@ function drawWrapped() {
         // All of it if it fits, else the lines around the place that plays, which stay until it leaves them.
         firstLine = count <= most ? 0 : wrapped && wrapped.per === per && here >= wrapped.blocks[0] / per && here < wrapped.blocks[0] / per + most ? wrapped.blocks[0] / per : clamp(here - Math.floor(most / 3), 0, count - most),
         blocks = Array.from({ length: Math.min(count, most) }, (_, k) => (firstLine + k) * per),
-        key = [width, z, firstLine, P.bg, look('palette'), look('shade'), look('letters'), A, B, val('ref'), names, rows.map(isHeard)].join('|');
+        key = [width, z, firstLine, P.bg, look('palette'), look('shade'), ownColorKey(), look('letters'), A, B, val('ref'), names, rows.map(isHeard)].join('|');
     if (wrapped?.key !== key || wrapped.cols !== cols) {
         const [g] = surface('wrap', blocks.length * tall);
         blocks.forEach((from, line) => {
@@ -370,20 +372,24 @@ function drawWrapped() {
                     const a = rows[j].seq[i],
                         y = y0 + 20 + n * step,
                         same = look('letters') === 'Only differences' && j !== num('ref') && a === cols[i].ref && !gap(a),
-                        full = same ? null : gap(a) ? null : colorOf(a, i),
+                        full = same ? null : gap(a) ? null : colorOf(a, i, false, j),
                         dim = i < A || i > B || !isHeard(rows[j]),
                         color = dim && full ? SS.mix(full, FADED, P.bg) : full;
                     if (color) rect(g, color, x, y, z, step - 1);
                     g.textAlign = 'center';
-                    text(g, same ? '·' : a, x + z / 2, y + 14, dim ? legible(color ?? P.bg, color ?? P.bg, READ) : color ? SS.inkOn(color) : P.label);
+                    g.font = font + 'px Arial, Helvetica, sans-serif';
+                    text(g, same ? '·' : a, x + z / 2, y + letterY, dim ? legible(color ?? P.bg, color ?? P.bg, READ) : color ? SS.inkOn(color) : P.label);
                     g.textAlign = 'start'
-                })
+                });
+                g.font = '13px Arial, Helvetica, sans-serif'
             }
+            g.font = nameFont + 'px Arial, Helvetica, sans-serif';
             names.forEach((j, n) => {
                 const last = Math.min(L, from + per);
-                text(g, rows[j].name.slice(0, Math.floor(room / 7) - 2), 0, y0 + 34 + n * step, j === num('ref') ? legible(teal, P.bg, READ) : P.label);
-                text(g, rows[j].seq.slice(0, last).replace(/[-.*]/g, '').length, room + per * z + 6, y0 + 34 + n * step)
-            })
+                text(g, shorten(g, rows[j].name, room - 8), 0, y0 + 20 + letterY + n * step, j === num('ref') ? legible(teal, P.bg, READ) : P.label);
+                text(g, rows[j].seq.slice(0, last).replace(/[-.*]/g, '').length, room + per * z + 6, y0 + 20 + letterY + n * step)
+            });
+            g.font = '13px Arial, Helvetica, sans-serif'
         });
         wrapped = { key, cols, per, z, left: room, tall, blocks }
     }

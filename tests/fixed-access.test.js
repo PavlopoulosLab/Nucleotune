@@ -220,8 +220,7 @@ test('the focus stays near a button that hides, switches itself off or is writte
     // In the menu, which closes.
     $('menuOpen').click();
     assert.equal(nameOf(enter($('menuTry'))), 'menuOpen');
-    // A window opened from the menu gives the focus back to the menu.
-    $('menuOpen').click();
+    // A window gives the focus back to the button that opened it.
     on($('helpLaunch'));
     $('helpLaunch').click();
     settle();
@@ -229,7 +228,7 @@ test('the focus stays near a button that hides, switches itself off or is writte
     $('manual').close();
     fire('close', { type: 'close', target: $('manual') });
     settle();
-    assert.equal(nameOf(now()), 'menuOpen');
+    assert.equal(nameOf(now()), 'helpLaunch');
     // A button of a row that is written anew at every press.
     run('tab(2); refresh(); 1');
     const beat = $('pattern').children[1];
@@ -458,7 +457,6 @@ test('Space stays with the buttons of an open window', () => {
 test('a window that a mouse opened leaves Space to Play when a key closes it', () => {
     const { $, run, key, mouse, on, now, settle, fire } = withFocus();
     run(LETTERS);
-    mouse($('menuOpen'));
     mouse($('helpLaunch'));
     on($('manualClose'));
     key('Escape');
@@ -467,7 +465,7 @@ test('a window that a mouse opened leaves Space to Play when a key closes it', (
     settle();
     assert.equal(nameOf(now()), 'nothing');
     key('Tab');
-    assert.equal(nameOf(now()), 'menuOpen')
+    assert.equal(nameOf(now()), 'helpLaunch')
 });
 
 test('a second Enter or Space never presses a button beside the one that is gone', () => {

@@ -31,5 +31,14 @@
                 }
         }
         return { map, score }
+    };
+
+    // The points that no other beats: none is at least as high in both `score` and `fit` and higher in one.
+    // From the highest fit to the highest score. Points without a fit are left out, and equal ones are listed once.
+    SS.paretoFront = points => {
+        const out = [];
+        for (const p of points.filter(p => p.fit !== null).sort((a, b) => b.fit - a.fit || b.score - a.score))
+            if (!out.length || p.score > out.at(-1).score) out.push(p);
+        return out
     }
 })();

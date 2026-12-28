@@ -1,6 +1,7 @@
 // How sure the structure is: B-factors from an experiment, pLDDT from a prediction.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import '../js/core/alignment.js';
 import '../js/core/properties.js';
 import '../js/core/structure.js';
 import { openStudio } from './helpers/studio.js';

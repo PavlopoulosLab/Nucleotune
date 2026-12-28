@@ -196,3 +196,73 @@ test('the mapping choice travels in share links', () => {
         other = openStudio({ url: '#s=' + link });
     assert.deepEqual(other.run("[val('mapBy'), val('bright'), map]"), studio.run("[val('mapBy'), val('bright'), map]"))
 });
+
+test('the other scoring schemes hold the published values', () => {
+    const { run } = openStudio(),
+        like = (scheme, pair) => run(`SS.alikeness('${scheme}', '${pair[0]}', '${pair[1]}')`),
+        names = run('Object.keys(SS.FIT_SCHEMES)');
+    assert.equal(names[0], 'BLOSUM62');
+    assert.ok(names.length >= 10);
+    for (const name of names)
+        for (const a of AMINO) for (const b of AMINO) if (a !== b) {
+            const x = like(name, a + b);
+            assert.ok(Number.isFinite(x), name + a + b);
+            assert.equal(x, like(name, b + a))
+        }
+    assert.deepEqual([like('BLOSUM45', 'WY'), like('BLOSUM80', 'IV'), like('PAM250', 'FY'), like('PAM250', 'WC'), like('PAM30', 'WG')], [3, 4, 7, -8, -15]);
+    // Distances count the other way. Grantham set the mean of all pairs to 100.
+    assert.deepEqual([like('Grantham distance', 'IL'), like('Grantham distance', 'CW')], [-5, -215]);
+    let sum = 0;
+    for (let i = 0; i < 20; i++) for (let j = 0; j < i; j++) sum -= like('Grantham distance', AMINO[i] + AMINO[j]);
+    near(sum / 190, 100, .6);
+    near(like('Miyata distance', 'IL'), -.14, 1e-9);
+    near(like('Water affinity', 'IR'), -9, 1e-9);
+    near(like('Residue size', 'GW'), -(227.8 - 60.1), 1e-9);
+    // M (ATG) to I (ATT) is one base, M to Y (TAT) three.
+    assert.deepEqual([like('Genetic code', 'MI'), like('Genetic code', 'MY'), like('Genetic code', 'WM')], [-1, -3, -2])
+});
+
+test('the fit score follows the scheme, the distance and the kind of correlation', () => {
+    const { run } = openStudio();
+    run('(pick(0), 1)');
+    const fit = options => run(`SS.proteinFit(notesFor(SS.NOTE_ORDERS.Protein['Water affinity']), { shuffles: 99, ...${JSON.stringify(options)} })`);
+    near(fit({}).fit, .531, .001);
+    assert.deepEqual(fit({ scheme: 'BLOSUM62' }), fit({}));
+    // Notes in the order of water affinity fit water affinity best of all.
+    const all = run("Object.keys(SS.FIT_SCHEMES)").map(scheme => [scheme, fit({ scheme }).fit]).sort((a, b) => b[1] - a[1]);
+    assert.equal(all[0][0], 'Water affinity');
+    assert.ok(all[0][1] > .8);
+    // An octave up changes the pitch, but not the name of the note.
+    const lift = options => run(`(m => SS.proteinFit({ ...m, A: m.A + 12, K: m.K + 24 }, { shuffles: 0, ...${JSON.stringify(options)} }).fit)(notesFor(SS.NOTE_ORDERS.Protein['Water affinity']))`);
+    assert.equal(lift({ sound: 'name' }), fit({ sound: 'name' }).fit);
+    assert.notEqual(lift({}), fit({}).fit);
+    assert.equal(fit({ sound: 'fifths' }).fit, run("SS.proteinFit(notesFor(SS.NOTE_ORDERS.Protein['Water affinity']), { shuffles: 0, circle: true }).fit"));
+    assert.notEqual(fit({ linear: true }).fit, fit({}).fit);
+    // Letters that sit exactly on a scheme score 1.
+    near(run("SS.proteinFit(Object.fromEntries(Array.from('IVLFCMAGTSWYPHEKR', x => [x, 60 + SS.hydropathy(x)])), { shuffles: 0, scheme: 'Water affinity', linear: true }).fit"), 1, 1e-9)
+});
+
+test('for bases the score can go by mutation, by pairing or by amino and keto', () => {
+    const { run } = openStudio(),
+        right = scheme => run(`SS.nucleotideFit({ A: 60, G: 61, C: 70, T: 71 }, ${JSON.stringify(scheme)}).right`);
+    assert.deepEqual(run('Object.keys(SS.BASE_SCHEMES)'), ['Transitions and transversions', 'Base pairs', 'Amino and keto']);
+    assert.equal(right('Transitions and transversions'), 8);
+    assert.equal(right(undefined), 8);
+    assert.equal(right('Base pairs'), 2)
+});
+
+test('the choice of scheme is in the note map section, stays with the session and guides the search for notes', () => {
+    const { run, $ } = openStudio();
+    run("(pick(0), setView('music'), tab(5), 1)");
+    assert.match($('fit').innerHTML, /BLOSUM62/);
+    run("($('fitBy').value = 'Grantham distance', refresh(), 1)");
+    assert.match($('fit').textContent, /Grantham/);
+    assert.equal(run('noteFit().fit'), run("SS.proteinFit(map, { scheme: 'Grantham distance', size: sizeHeard() }).fit"));
+    assert.equal(run('pitchFit(map)'), run("SS.proteinFit(map, { scheme: 'Grantham distance', shuffles: 0 }).fit"));
+    assert.equal(JSON.parse(run('sessionText()')).settings.fitBy, 'Grantham distance');
+    assert.equal($('fitBases').parentElement.hidden, true);
+    run("($('type').value = 'DNA', load('>a\\nACGTACGT'), 1)");
+    assert.deepEqual([$('fitBy').parentElement.hidden, $('fitBases').parentElement.hidden], [true, false]);
+    run("($('fitBases').value = 'Base pairs', refresh(), 1)");
+    assert.match($('fit').textContent, /of 8/)
+});

@@ -8,7 +8,7 @@
         LARGEST = { A: 129, R: 274, N: 195, D: 193, C: 167, Q: 225, E: 223, G: 104, H: 224, I: 197, L: 201, K: 236, M: 224, F: 240, P: 159, S: 155, T: 172, W: 285, Y: 263, V: 174, U: 167, O: 236 },
         RADIUS = { C: 1.7, N: 1.55, O: 1.52, S: 1.8, P: 1.8, SE: 1.9 },
         PROBE = 1.4,
-        isGap = x => '-.*'.includes(x),
+        isGap = SS.isGap,
         round = x => Math.round(x * 1000) / 1000;
 
     /* reading */

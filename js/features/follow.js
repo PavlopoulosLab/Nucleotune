@@ -1,6 +1,6 @@
 'use strict';
 // How far what you hear follows the note map. Arranged moves notes into the chords, so most of them land elsewhere.
-const MAP_MODES = ['Arranged', 'Direct', 'Differences', 'Consensus', 'Imported SNVs'],
+const MAP_MODES = ['Arranged', 'Direct', 'Differences', 'Consensus', 'Sequence logo', 'Imported SNVs'],
     share100 = x => Math.round(x * 100) + '%';
 // null where the letters do not come from the map at all.
 function mappingShare() {
@@ -9,12 +9,14 @@ function mappingShare() {
         all = val('mode') === 'Consensus',
         heardNow = heardRows(),
         variants = val('mode') === 'Imported SNVs',
-        // These two modes play one line for all rows, with the first row that is heard.
-        line = all || variants,
+        logo = val('mode') === 'Sequence logo',
+        // These modes play one line for all rows, with the first row that is heard.
+        line = all || variants || logo,
         // The alternate bases of a column, spelled as the sequences are.
         changes = c => c.v.map(x => kind === 'RNA' ? x.a.replace('T', 'U') : x.a.replace('U', 'T')),
         mine = line ? e => e.src === val('mode') : e => /^Row \d+$/.test(e.src),
-        lettersAt = e => variants ? changes(cols[e.i]) : [all ? cols[e.i].top : rows[+e.src.slice(4) - 1].seq[e.i]],
+        inLogo = i => logoColumnNotes(i).map(x => x.letter),
+        lettersAt = e => logo ? inLogo(e.i) : variants ? changes(cols[e.i]) : [all ? cols[e.i].top : rows[+e.src.slice(4) - 1].seq[e.i]],
         shiftOf = e => oct + 12 * (line ? rows[heardNow[0]]?.octave ?? 0 : rows[+e.src.slice(4) - 1].octave);
     let heard = 0,
         exact = 0,
@@ -31,7 +33,7 @@ function mappingShare() {
     // Every letter that could have sounded, whether it did or not.
     let of = 0;
     for (let i = A; i <= B; i++)
-        if (line) of += (all ? [cols[i].top] : changes(cols[i])).filter(x => map[x] >= 0).length;
+        if (line) of += (logo ? inLogo(i) : all ? [cols[i].top] : changes(cols[i])).filter(x => map[x] >= 0).length;
         else
             for (const j of heardNow)
                 if (rows[j].sound !== 'Drums' && map[rows[j].seq[i]] >= 0) of++;

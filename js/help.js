@@ -23,7 +23,13 @@
             [18812177, 'Protein repeats by recurrent correlation'],
             [12136088, 'MAFFT: FFT for multiple alignment'],
             [41981150, 'FAMSA2: large protein alignments'],
+            [15034147, 'Edgar (2004). MUSCLE: multiple sequence alignment'],
+            [25398609, 'Suzek and colleagues (2015). UniRef clusters'],
+            [6018555, 'Mantel (1967). Comparing two tables of distances'],
             [1438297, 'Henikoff and Henikoff (1992). BLOSUM matrices'],
+            [4843792, 'Grantham (1974). Distances between amino acids'],
+            [439147, 'Miyata, Miyazawa and Yasunaga (1979). Two types of amino acid substitutions'],
+            [7108955, 'Kyte and Doolittle (1982). Hydropathy of a protein'],
             [4566650, 'Zamyatnin (1972). Protein volume in solution'],
             [9465037, 'SantaLucia (1998). DNA nearest-neighbor energies']
         ]) {

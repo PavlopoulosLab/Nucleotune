@@ -37,9 +37,9 @@ test('the old number of key and harmony opens it', () => {
     for (const id of ['key', 'scale', 'oct', 'prog', 'form', 'sustain', 'density', 'seed']) assert.ok(inside(run, 'p0', id), id)
 });
 
-test('the tempo has one control, beside the listening mode, for both views', () => {
+test('the tempo has one control, in the play bar, for all workspaces', () => {
     const { run, $ } = openStudio({ url: '?lib=0&view=science' });
-    assert.ok(inside(run, 'listenSetup', 'tempo') && inside(run, 'listenSetup', 'pace'));
+    assert.ok(inside(run, 'bar', 'tempo') && inside(run, 'listenSetup', 'pace'));
     assert.equal(ids(run).includes('bpm'), false);
     assert.equal(run("(() => { for (let e = $('tempo'); e; e = e.parentElement) if (e.classList.contains('music-only')) return true; return false })()"), false);
     assert.equal($('tempo').type, 'number')
@@ -108,6 +108,6 @@ test('the folded map is gone, and work saved while it was there still opens', ()
     Object.assign(old.settings, { mapColor: 'Gaps', folds: '3', tempo: '97' });
     run('openSession(' + JSON.stringify(JSON.stringify(old)) + '); 1');
     assert.equal($('tempo').value, '97');
-    page.localStorage.setItem('ss-folded', 'mapBox moreBox alongBox');
-    assert.equal(openStudio({ localStorage: page.localStorage }).$('alongBox').open, true)
+    page.localStorage.setItem('ss-folded', 'mapBox moreBox freqBox');
+    assert.equal(openStudio({ localStorage: page.localStorage }).$('freqBox').open, true)
 });

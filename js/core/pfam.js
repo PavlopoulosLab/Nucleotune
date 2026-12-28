@@ -6,12 +6,29 @@
     SS.pfamUrl = id => 'https://www.ebi.ac.uk/interpro/api/entry/pfam/' + id + '/?annotation=alignment:seed';
     SS.pfamPage = id => 'https://www.ebi.ac.uk/interpro/entry/pfam/' + id + '/';
 
-    // The text of an answer, unpacked when it starts as gzip does.
-    SS.unpackText = async bytes => {
+    // The text of an answer, unpacked when it starts as gzip does. A small packed file can hold a very large text,
+    // so unpacking stops at `most` bytes.
+    SS.unpackText = async (bytes, most = Infinity) => {
         bytes = new Uint8Array(bytes);
-        if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return new TextDecoder().decode(bytes);
-        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-        return new Response(stream).text()
+        const tooLarge = () => Error('The alignment is too large to import here.');
+        if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) {
+            if (bytes.length > most) throw tooLarge();
+            return new TextDecoder().decode(bytes)
+        }
+        const reader = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip')).getReader(),
+            decoder = new TextDecoder();
+        let text = '',
+            size = 0;
+        for (;;) {
+            const { done, value } = await reader.read();
+            if (done) return text + decoder.decode();
+            size += value.length;
+            if (size > most) {
+                reader.cancel().catch(() => {});
+                throw tooLarge()
+            }
+            text += decoder.decode(value, { stream: true })
+        }
     };
 
     // The family's code and name, and each member: its name, UniProt accession, first and last residue, and aligned letters.

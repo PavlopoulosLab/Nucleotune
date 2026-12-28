@@ -425,7 +425,7 @@ function sendToStudio(event) {
         say('This browser did not allow the alignment to be passed on. It may be too large. Open its file in the Studio instead.')
     }
 }
-$('toStudio').onclick = sendToStudio;
+$('toStudio').onclick = $('backToStudio').onclick = sendToStudio;
 
 $('saveReport').onclick = async () => {
     SS.download(fileName('.txt'), await report());

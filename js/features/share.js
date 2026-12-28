@@ -1,10 +1,13 @@
 'use strict';
 // Share links carry settings and the id of a bundled example, never sequences, names or variants.
-const SHARED = ['mode', 'tempo', 'key', 'scale', 'oct', 'prog', 'form', 'sustain', 'density', 'seed', 'beat', 'meter', 'step', 'swing', 'human', 'phrase', 'breath', 'drop', 'random', 'mask', 'custom', 'stops', 'back0', 'sound0', 'back1', 'sound1', 'back2', 'sound2', 'accent', 'bypass', 'lo', 'hi', 'rare', 'common', 'site', 'lcMode', 'win', 'threshold', 'ref', 'origin', 'zoom', 'loop', 'polarity', 'gapRule', 'bioTone', 'groups', 'stretch', 'bioSpeed', 'mapBy', 'refTone', 'codonUse', 'bright', 'charge', 'rough', 'shapeLoud', 'shapeRough', 'shapeFar', 'shapeFit', 'markAt', 'domainLoud', 'effectRough', 'foldRhythm', 'consLoud', 'fxBass', 'fxTreble', 'fxDrive', 'fxChorus', 'fxEcho', 'fxEchoTime', 'fxRepeats', 'fxReverb', 'fxRoom', 'fadeIn', 'fadeOut', 'frame', 'frameStop', 'frameVoices', 'shapePitch', 'palette', 'shade', 'letters', 'rowOrder', 'logo', 'logoFix', 'summary', 'overviewAs', 'motifChords', ...Object.keys(BAND_REST)];
+const SHARED = ['mode', 'tempo', 'key', 'scale', 'oct', 'prog', 'form', 'sustain', 'density', 'seed', 'beat', 'meter', 'step', 'swing', 'human', 'phrase', 'breath', 'drop', 'random', 'mask', 'custom', 'stops', 'back0', 'sound0', 'back1', 'sound1', 'back2', 'sound2', 'accent', 'bypass', 'lo', 'hi', 'rare', 'common', 'site', 'lcMode', 'win', 'threshold', 'ref', 'origin', 'zoom', 'loop', 'polarity', 'gapRule', 'bioTone', 'groups', 'stretch', 'bioSpeed', 'mapBy', 'refTone', 'codonUse', 'bright', 'charge', 'rough', 'shapeLoud', 'shapeRough', 'shapeFar', 'shapeFit', 'markAt', 'domainLoud', 'effectRough', 'foldRhythm', 'consLoud', 'fxBass', 'fxTreble', 'fxDrive', 'fxChorus', 'fxEcho', 'fxEchoTime', 'fxRepeats', 'fxReverb', 'fxRoom', 'fadeIn', 'fadeOut', 'frame', 'frameStop', 'frameVoices', 'shapePitch', 'palette', 'shade', 'letters', 'rowOrder', 'logo', 'logoFix', 'logoPlay', 'logoClear', 'logoFew', 'logoHeight', 'summary', 'overviewAs', 'motifChords', 'gapNote', 'gapLong', 'gapSound', 'gapEnds', 'unsureNote', 'unsureLong', 'unsureSound', 'gapLoud', 'unsureLoud', ...Object.keys(BAND_REST), ...Object.keys(SONG_REST)];
 const PATTERNS = {
     stops: /^[0-9, -]{0,1000}$/,
     custom: /^[x!.]{0,64}$/i,
-    groups: /^[A-Za-z0-9 ;-]{1,800}$/
+    groups: /^[A-Za-z0-9 ;-]{1,800}$/,
+    arpOwn: /^[1-9 -]{0,64}$/,
+    songText: /^[A-Za-z0-9,; ]{0,400}$/,
+    ...Object.fromEntries(['ownChords', ...SS.SONG_PARTS.map((_, i) => 'songChords' + i)].map(id => [id, /^[A-Za-z0-9#+:/|, ]{0,400}$/]))
 };
 for (const id of ['stops', 'custom']) $(id).setAttribute('maxlength', id === 'stops' ? 1000 : 64);
 // Which bundled example is loaded, or null for the visitor's own data.
@@ -53,6 +56,7 @@ function collectState() {
         style: val('style'),
         c: Object.fromEntries(SHARED.filter(id => $(id)).map(id => [id, $(id).type === 'checkbox' ? $(id).checked : TRAVEL[id]?.(val(id)) ?? val(id)])),
         map,
+        ...Object.keys(lengths).length ? { long: lengths, of: kind } : {},
         mix: rows.map(rowMix),
         r: [A, B]
     }
@@ -94,7 +98,7 @@ function applyMix(mix) {
 const read = id => $(id).type === 'checkbox' ? $(id).checked : val(id);
 // What the page starts with, before any style or visitor has changed it.
 // The box for motifs is made in a later file.
-const FRESH = { motifChords: false, ...Object.fromEntries(SHARED.filter(id => $(id)).map(id => [id, read(id)])) };
+const FRESH = { motifChords: false, ...SONG_REST, ...Object.fromEntries(SHARED.filter(id => $(id)).map(id => [id, read(id)])) };
 const styleSettings = i => Object.fromEntries(Object.entries({ ...FRESH, ...presetValues(i) }).filter(([id]) => SHARED.includes(id)));
 
 // Short links say only what differs from the style they name, so their QR codes stay easy to scan.
@@ -143,6 +147,8 @@ function applyState(state) {
     const notes = SS.safeMap(state.map);
     // Only the letters that are here. A map with letters that only proteins have is not for DNA, whose A is no alanine.
     if (notes && (kind === 'Protein' || !/[EFILPQ]/.test(Object.keys(notes).join('')))) for (const x of Object.keys(map)) if (Object.hasOwn(notes, x)) map[x] = notes[x];
+    // The A of a protein is no adenine, so lengths stay within their alphabet, and with the letters that are here.
+    lengths = (state.of === 'Protein') === (kind === 'Protein') ? Object.fromEntries(Object.entries(SS.safeLengths(state.long)).filter(([x]) => Object.hasOwn(map, x))) : {};
     renderMap();
     variants();
     if (loaded) {
@@ -160,7 +166,7 @@ function applyState(state) {
     setView(view);
     // A panel of the other view would switch the view.
     const at = SECTION_NOW[state.tab] ?? state.tab;
-    if (VIEW_TABS[view].includes(at)) tab(at);
+    if (VIEW_TABS[view].includes(at) || EXPORTS.includes(at)) tab(at);
     if (refused.length) tell('Part of this link could not be read and was left out: ' + refused.join(', ') + '.');
     return true
 }

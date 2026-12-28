@@ -12,9 +12,10 @@ const HAS = `const has = (view, id) => {
     }
     return true
 };
-// Everything that shapes the sound and that only the other view shows. The note map is one for both, and so is what makes it.
-// The tempo, the reference tone and the mixer are set in Musician and are one for the whole Studio.
-const missing = view => [...PARAMETERS.map(p => p.id), 'style'].filter(id => !has(view, id) && !['key', 'scale', 'mapBy', 'tempo', 'refTone'].includes(id) && !/^band(Echo|Reverb)/.test(id));
+// Everything that shapes the sound and that only the other view shows. The note map is one for both, and so is what makes it,
+// also the notes of gaps and of uncertain letters.
+// The tempo, the reference tone and the mixer are set in Music and are one for the whole Studio.
+const missing = view => [...PARAMETERS.map(p => p.id), 'style'].filter(id => !has(view, id) && !['key', 'scale', 'mapBy', 'tempo', 'refTone'].includes(id) && !/^(band(Echo|Reverb)|gap(Note|Long|Sound|Loud|Ends)$|unsure)/.test(id));
 const turn = ids => { for (const id of ids) {
     const e = $(id);
     if (e.type === 'checkbox') e.checked = !e.checked;
@@ -206,12 +207,11 @@ test('an older link does the same', () => {
     assert.deepEqual(page.run("[val('consLoud'), val('site'), val('markAt'), num('swing')]"), ['Nothing', 'All', 'Both', 0])
 });
 
-test('Open Export in Help shows the exports of the view you are in', () => {
-    // Every export is in Data.
+test('Open Export in Help shows the exports over the workspace you are in', () => {
     for (const [view, at] of [['science', 26], ['music', 26]]) {
         const { run } = studio();
         run(`(setView('${view}'), $('helpLaunch').onclick(), $('manualNav').onclick({ target: [...$('manualNav').querySelectorAll('button')].find(b => SS_DOCS[+b.dataset.id].title === 'Exports and reproducibility') }), $('manualGo').onclick())`);
-        assert.deepEqual(run('[view, page]'), ['data', at])
+        assert.deepEqual(run('[view, exporting, page]'), [view, true, at])
     }
 });
 
@@ -347,7 +347,7 @@ test('work saved, undone or refreshed in Data keeps the tab and the sound of the
     assert.deepEqual(seen(first), right, 'Undo')
 });
 
-test('a link from Musician keeps what is set in Which notes sound and in the Note map', () => {
+test('a link from Music keeps what is set in Which notes sound and in the Note map', () => {
     const page = studio('?lib=0');
     choose(page, 'Direct');
     page.run("$('site').value = 'Variable'; $('consLoud').value = 'Conservation'; $('bright').value = 'Residue size'; $('charge').value = 'Louder'; $('rare').value = 1; refresh(); 1");
@@ -453,7 +453,7 @@ test('what a mapping put aside goes along with Undo, a refresh, a session and a 
     const other = start();
     other.run("setView('science'); ACTIONS.compareRows(); 1");
     assert.deepEqual(back(other), right, 'comparison');
-    // DNA that is loaded in another tab ends the mapping as soon as Musician is back in front.
+    // DNA that is loaded in another tab ends the mapping as soon as Music is back in front.
     const dna = start();
     dna.run("setView('science'); $('type').value = 'DNA'; load('>a\\nACGTACGT\\n>b\\nACGAACGT', 'DNA'); setView('music'); 1");
     assert.deepEqual(kept(dna), ['music', 'Direct', 30, 11, 1, 16]);

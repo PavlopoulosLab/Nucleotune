@@ -3,9 +3,9 @@
 // Every search gives a list of { name, text, places: [{ row, columns }], count, expected, p }.
 (() => {
     const SS = globalThis.SS ||= {},
-        isGap = x => '-.*'.includes(x),
-        // Letters that stand for one residue, as in alignment.js. The others were not read, so no search counts them.
-        known = (x, kind) => kind === 'Protein' ? !'BJXZ'.includes(x) : 'ACGTU'.includes(x),
+        isGap = SS.isGap,
+        // Letters that stand for one residue. The others were not read, so no search counts them.
+        known = SS.isKnown,
         // Letters of a row without gaps, and the column of each.
         lettersOf = (seq, from, to) => {
             const letters = [],

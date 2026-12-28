@@ -3,10 +3,8 @@
 // covarying columns, a site-independent energy and a landscape of conserved letters. Nothing here touches the page.
 (() => {
     const SS = globalThis.SS ||= {};
-    const blank = x => '-.*'.includes(x),
-        UNKNOWN = { Protein: 'XBZJ', DNA: 'NRYSWKMBDHV', RNA: 'NRYSWKMBDHV' },
-        // A letter that says something: not a gap, and not a code for "one of several".
-        known = (x, kind) => !blank(x) && !(UNKNOWN[kind] ?? '').includes(x);
+    const blank = SS.isGap,
+        known = SS.isKnown;
 
     /* distributions */
 
@@ -95,6 +93,8 @@
         }, { values: [], vectors: [] })
     };
     // Coordinates on the axes of the largest eigenvalues of a doubly centered matrix B: each row gets `dims` numbers.
+    // `explained` is the share of each axis in the sum of the positive eigenvalues. Distances that no space can hold
+    // give negative ones too, and those have no axis.
     function axesOf(B, dims) {
         const { values, vectors } = SS.eigenSymmetric(B),
             kept = values.map(v => Math.max(0, v)),
@@ -129,6 +129,35 @@
     };
 
     /* two and three rows */
+
+    // From this many changes on, the chi-square is as good as the exact test.
+    const MANY_CHANGES = 25;
+    // The chance of counts that are no likelier than these, if each change fell on any of the rows alike.
+    function exactEven(counts) {
+        const n = counts.reduce((a, b) => a + b, 0),
+            chance = list => Math.exp(lnGamma(n + 1) - list.reduce((s, k) => s + lnGamma(k + 1), 0) - n * Math.log(counts.length)),
+            seen = chance(counts) * (1 + 1e-9);
+        let p = 0;
+        const deal = (left, made) => {
+            if (made.length === counts.length - 1) {
+                const c = chance([...made, left]);
+                if (c <= seen) p += c;
+                return
+            }
+            for (let k = 0; k <= left; k++) deal(left - k, [...made, k])
+        };
+        deal(n, []);
+        return Math.min(1, p)
+    }
+    // Whether changes are spread evenly over the rows: the chi-square, and p from it or, with few changes, the exact one.
+    function evenly(counts) {
+        const n = counts.reduce((a, b) => a + b, 0),
+            mean = n / counts.length;
+        if (!n) return null;
+        const chi2 = counts.reduce((s, k) => s + (k - mean) ** 2 / mean, 0),
+            exact = n < MANY_CHANGES;
+        return { chi2, exact, p: exact ? exactEven(counts) : SS.chiSquareP(chi2, counts.length - 1) }
+    }
 
     // Distances between every two rows in windows along the alignment: the share of differing letters
     // among columns where both have one. null where they share fewer than half a window.
@@ -168,25 +197,21 @@
             else if (a[i] === b[i]) cOnly++;
             else allDiffer++
         }
-        const m = aOnly + bOnly,
-            rate = m ? { chi2: (aOnly - bOnly) ** 2 / m, p: SS.chiSquareP((aOnly - bOnly) ** 2 / m, 1) } : null,
-            single = aOnly + bOnly + cOnly,
-            mean = single / 3,
-            odd = single ? { chi2: [aOnly, bOnly, cOnly].reduce((s, k) => s + (k - mean) ** 2 / mean, 0) } : null;
-        if (odd) odd.p = SS.chiSquareP(odd.chi2, 2);
-        return { sites, same, aOnly, bOnly, cOnly, allDiffer, rate, odd }
+        return { sites, same, aOnly, bOnly, cOnly, allDiffer, rate: evenly([aOnly, bOnly]), odd: evenly([aOnly, bOnly, cOnly]) }
     };
 
     // Where each window lies between three rows: the three distances, and a point of a triangle whose corners mean
-    // "this row stands out". A row's weight is its distance from the other two, as a share of all distances, so the middle
-    // means all three are equally far apart.
+    // "this row stands out". A row's weight is the length of its own branch in the tree of the three: its distances to the
+    // other two, less the distance between those. In the middle all three are equally far apart, and a corner means that
+    // the other two are the same. A branch shorter than nothing counts as 0.
     SS.threeWindows = (seqs, width = 20, kind = 'Protein') => {
         const w = SS.windowDistances(seqs.slice(0, 3), width, undefined, kind);
         return w.starts.map((start, k) => {
             const [ab, ac, bc] = w.d[k];
             if ([ab, ac, bc].some(x => x === null)) return { start, ab, ac, bc, share: null };
-            const sum = ab + ac + bc;
-            return { start, ab, ac, bc, share: sum ? [(ab + ac) / 2 / sum, (ab + bc) / 2 / sum, (ac + bc) / 2 / sum] : [1 / 3, 1 / 3, 1 / 3] }
+            const own = [ab + ac - bc, ab + bc - ac, ac + bc - ab].map(x => Math.max(0, x)),
+                sum = own[0] + own[1] + own[2];
+            return { start, ab, ac, bc, share: own.map(x => sum ? x / sum : 1 / 3) }
         })
     };
 
@@ -257,20 +282,6 @@
         return { columns: used.length, vary, pairs: result(), again, result }
     };
 
-    // How often each letter stands in a column of the other rows.
-    function profile(seqs, skip, kind) {
-        const L = seqs[0]?.length ?? 0;
-        return Array.from({ length: L }, (_, c) => {
-            const count = new Map;
-            let n = 0;
-            seqs.forEach((s, r) => {
-                if (r === skip || !known(s[c], kind)) return;
-                count.set(s[c], (count.get(s[c]) ?? 0) + 1);
-                n++
-            });
-            return { count, n }
-        })
-    }
     const SIZE = { Protein: 20, DNA: 4, RNA: 4 };
     // A site-independent statistical energy for each row: minus the summed log frequency of its letters among the other rows.
     // It is a profile model, the Potts model without couplings, so it cannot see letters that only work in pairs.
@@ -278,13 +289,23 @@
     // Low energy means letters that the family uses; `z` says how far a row lies from the others.
     SS.siteEnergy = (seqs, kind = 'Protein') => {
         const q = SIZE[kind] ?? 20,
-            raw = seqs.map((s, r) => {
-                const prof = profile(seqs, r, kind);
+            // How often each letter stands in a column, in all rows. Each row takes its own letter off again.
+            columns = Array.from({ length: seqs[0]?.length ?? 0 }, (_, c) => {
+                const count = {};
+                let n = 0;
+                for (const s of seqs)
+                    if (known(s[c], kind)) {
+                        count[s[c]] = (count[s[c]] ?? 0) + 1;
+                        n++
+                    }
+                return { count, n }
+            }),
+            raw = seqs.map(s => {
                 let energy = 0,
                     sites = 0;
                 for (let c = 0; c < s.length; c++) {
-                    if (!known(s[c], kind) || !prof[c].n) continue;
-                    energy -= Math.log(((prof[c].count.get(s[c]) ?? 0) + 1 / q) / (prof[c].n + 1));
+                    if (!known(s[c], kind) || columns[c].n < 2) continue;
+                    energy -= Math.log((columns[c].count[s[c]] - 1 + 1 / q) / columns[c].n);
                     sites++
                 }
                 return { energy, sites, perSite: sites ? energy / sites : null }

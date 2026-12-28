@@ -1,5 +1,5 @@
 'use strict';
-// The Piano view of the Musician tab: the same piano as in the drawer above the play bar, larger, with the alignment
+// The Piano view of the Music tab: the same two pianos as in the drawer above the play bar, larger, with the alignment
 // under it. Every note played is written under the keys, and notes pressed together as one chord.
 const PLAYED_MOST = 40, // chords and notes kept in the line
     CHORD_WINDOW = 90; // milliseconds within which presses make one chord
@@ -80,11 +80,16 @@ $('playedClear').onclick = () => {
     showPlayed()
 };
 
-// On a touch screen a finger may slide from key to key, and each finger keeps a key of its own.
+// On a touch screen a finger may slide from key to key, and each finger keeps a key of its own. What counts is the key
+// under it and not its note, which changes when the octave is moved.
+const keyUnder = new Map();
+$('keys').addEventListener('pointerdown', e => keyUnder.set(e.pointerId, e.target));
 $('keys').addEventListener('pointermove', e => {
     if (!pressed.has(e.pointerId) || e.pointerType === 'mouse' && !e.buttons) return;
-    const under = document.elementFromPoint?.(e.clientX, e.clientY)?.dataset?.note;
-    if (!under || +under === pressed.get(e.pointerId)) return;
+    const key = document.elementFromPoint?.(e.clientX, e.clientY),
+        under = key?.dataset?.note;
+    if (!under || key === keyUnder.get(e.pointerId)) return;
+    keyUnder.set(e.pointerId, key);
     letKey(pressed.get(e.pointerId));
     pressed.set(e.pointerId, +under);
     holdKey(+under)

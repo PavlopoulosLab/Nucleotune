@@ -35,10 +35,11 @@
   <h2>Tutorial: your first five minutes</h2>
   <ol>
     <li>Open <a href="studio.html?lib=0">the alpha globin example</a> and press Play. The cursor moves across the alignment, one column at a time.</li>
-    <li>In the <b>Musician</b> tab, pick another style under Sound, or mute rows in the Mixer. Choose <b>Piano</b>, over the score, and play along. Every key shows its note, the notes you play are written under it, and on a tablet several fingers play a chord.</li>
-    <li>In the <b>Bioscientist</b> tab, see conservation, variants and structures. In the <b>Statistician</b> tab, open Two or three rows to see and hear where two rows differ.</li>
+    <li>In the <b>Music</b> tab, pick another style under Compose, or mute rows in the Mixer. Choose <b>Piano</b>, over the score, and play along. Every key shows its note, the notes you play are written under it, and on a tablet several fingers play a chord.</li>
+    <li>In the <b>Biology</b> tab, see conservation, variants and structures. In the <b>Analysis</b> tab, open Two or three rows to see and hear where two rows differ.</li>
     <li>In the <b>Data</b> tab, press Upload data and paste your own aligned FASTA, or choose a file. From databases fetches public records and asks which of them to import.</li>
-    <li>Export, in the Data tab, saves a WAV, a video, MIDI, sheet music, tables, figures and a spectrogram. Save session keeps everything in one file.</li>
+    <li>Surprise me, at the top, makes another arrangement of the same sequences. Compare puts two settings side by side, and Explain says how the data became what you hear.</li>
+    <li>Export, in the Data tab, saves a WAV, a video, MIDI, sheet music, tables, figures and a spectrogram. Save session keeps everything in one file. Small plots and tables have a button with two arrows that opens them large and saves them.</li>
   </ol>
 </section>
 <section id="samples">
@@ -60,6 +61,8 @@
       <tr><td>Arranged mode</td><td>The default, for enjoyment. Pitches move toward chords, rows take turns and a band is added. The accompaniment is generated, not measured.</td></tr>
       <tr><td>Direct, Consensus, Differences, Entropy and research mappings</td><td>For inspection. The pitch follows a stated rule. Turn off random rests and filters before drawing conclusions.</td></tr>
       <tr><td>Rough tone</td><td>The letter could stand for more than one residue, such as X or N. The rougher, the more it could be.</td></tr>
+      <tr><td>p in Tests</td><td>How often shuffled versions do as well as your data. Small values are hard to get by chance. Test settings has the number of versions and the correction for many tests.</td></tr>
+      <tr><td>Biology against sound</td><td>A correlation near 1 says that rows close in their letters are close in their melodies too. It does not say that a listener hears it.</td></tr>
       <tr><td>Listening experiment</td><td>A pilot exercise with six trials. It is not evidence that listening is as accurate as looking.</td></tr>
     </tbody>
   </table>
@@ -76,7 +79,8 @@
     <li><a href="samples/variant-walk.csv" download>variant-walk.csv</a>: variants as a table</li>
     <li><a href="samples/variant-walk.vcf" download>variant-walk.vcf</a>: the same variants as VCF</li>
   </ul>
-  <p>Limits: 64 sequences, 20,000 columns and 500,000 cells; files up to 5 MB; WAV export up to 180 seconds.</p>
+  <p>Sequences that are not aligned yet go to Align sequences in the Data tab. Your own numbers for the positions go to Your own values in the Biology tab, as CSV or TSV with the position in the first column.</p>
+  <p>Limits: 64 sequences, 20,000 columns and 500,000 cells with gaps counted, which cannot all be reached at once; files up to 5 MB; WAV export up to 180 seconds.</p>
 </section>
 <section id="accessibility">
   <h2>Vision and hearing</h2>
@@ -104,8 +108,9 @@
 <section id="privacy">
   <h2>Privacy</h2>
   <p>This site has no server code, accounts, cookies, analytics or third-party scripts. Sequences, variants and session files are read and processed in your browser.</p>
-  <p>If you fetch a record or look up orthologs, your browser sends the identifier or gene symbol you typed to the chosen service (UniProt, ENA, NCBI, Ensembl or InterPro), which has its own privacy policy. After you import a Pfam family, the UniProt accessions of the members you ticked go to UniProt, to look for structures. If you get a protein structure by code, the code goes to the Protein Data Bank (rcsb.org) or the AlphaFold Protein Structure Database (alphafold.ebi.ac.uk). If you press <b>Get annotations</b>, the UniProt accessions go to UniProt (rest.uniprot.org), and for human proteins also to alphafold.ebi.ac.uk. Structure files that you choose or drop stay in your browser. If you press <b>BLAST at NCBI</b> and then <b>Send to NCBI</b>, the letters of the one sequence you chose go to NCBI, without its name. If you open the motif network in <b>Arena3D</b>, the names of the rows that hold a motif, the links to their records, the letters of the motifs and their chords go to arena3d.org, where the link to the network works for one hour. These two are the only features that send any part of a sequence anywhere. <b>NORMA</b> (normaviz.org) opens in a new tab and is handed the same network inside your browser. Videos, sound files and what you play on a MIDI keyboard are made and kept in your browser. The host that serves these pages may keep ordinary web server logs.</p>
-  <p>So that a refresh does not lose your work, the loaded sequences, variants, settings and trial results are held in your browser for the open tab and forgotten when you close it. If you tick <b>Keep my work in this browser</b> in the Data tab, under Export, in Sessions and sharing, a copy stays in your browser's local storage until you untick it. An example, a link or a tour that you only look at does not replace this copy. Your first change in an example does, and Undo brings the earlier work back. Leave it off on a shared computer. Your color theme and a few choices about what the page shows, such as a dark or light sheet, are also kept in local storage. Share links contain settings only.</p>
+  <p>Aligning sequences, your own values and all tests are worked out in your browser, and nothing of them is sent. Find relatives sends the accession you typed to UniProt.</p>
+  <p>If you fetch a record or look up orthologs, your browser sends the identifier or gene symbol you typed to the chosen service (UniProt, ENA, NCBI, Ensembl or InterPro), which has its own privacy policy. After you import a Pfam family, the UniProt accessions of the members you ticked go to UniProt, to look for structures. If you get a protein structure by code, the code goes to the Protein Data Bank (rcsb.org) or the AlphaFold Protein Structure Database (alphafold.ebi.ac.uk). If you press <b>Get annotations</b>, the UniProt accessions go to UniProt (rest.uniprot.org), and for human proteins also to alphafold.ebi.ac.uk. If you choose an example that comes with structures, their PDB codes go to rcsb.org when the Biology tab is open. Structure and GFF files that you choose or drop stay in your browser. If you press <b>BLAST at NCBI</b> and then <b>Send to NCBI</b>, the letters of the one sequence you chose go to NCBI, without its name. If you open the motif network in <b>Arena3D</b>, the names of the rows that hold a motif, the links to their records, the letters of the motifs and their chords go to arena3d.org, where the link to the network works for one hour. These two are the only features that send any part of a sequence anywhere. <b>NORMA</b> (normaviz.org) opens in a new tab and is handed the same network inside your browser. Videos, sound files and what you play on a MIDI keyboard are made and kept in your browser. The host that serves these pages may keep ordinary web server logs.</p>
+  <p>So that a refresh does not lose your work, the loaded sequences, variants, settings and trial results are held in your browser for the open tab and forgotten when you close it. If you tick <b>Keep my work in this browser</b> in the Data tab, under Projects, in Sessions and sharing, a copy stays in your browser's local storage until you untick it. An example, a link or a tour that you only look at does not replace this copy. Your first change in an example does, and Undo brings the earlier work back. Leave it off on a shared computer. Your color theme and a few choices about what the page shows, such as a dark or light sheet, are also kept in local storage. Share links contain settings only.</p>
 </section>
 <section id="browsers">
   <h2>Browsers and limits</h2>

@@ -28,7 +28,7 @@ test('every topic leads to a place that is there, in the section it names', () =
 });
 
 test('Help, tours and explanations use the names that are on the screen', () => {
-    const old = /Band mixer|Research lab|Effects (&amp;|&) filters|Key (&amp;|&) harmony|Rhythm (&amp;|&) stops|(Listen|Sound|Protein|Music|Analyze) tab|Sequence card|Alignment tools|Moving notes/;
+    const old = /Band mixer|Research lab|Effects (&amp;|&) filters|Key (&amp;|&) harmony|Rhythm (&amp;|&) stops|(Listen|Sound|Protein|Analyze) tab|Sequence card|Alignment tools|Moving notes/;
     for (const file of ['js/data/manual.js', 'js/data/tips.js', 'js/features/tour.js', 'studio.html', 'help.html', 'README.md', 'index.html', 'explore.html', 'js/features/views.js', 'js/studio/music.js', 'js/studio/effects.js'])
         assert.equal(readFileSync(new URL('../' + file, import.meta.url), 'utf8').match(old)?.[0], undefined, file)
 });

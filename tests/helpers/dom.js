@@ -28,7 +28,7 @@ class Node {
         this.open = 'open' in attrs;
         this.hidden = 'hidden' in attrs;
         this.checked = 'checked' in attrs;
-        this.disabled = false;
+        this.disabled = 'disabled' in attrs;
         this.dataset = new Proxy(this, {
             get: (node, key) => node.attrs['data-' + String(key).replace(/[A-Z]/g, c => '-' + c.toLowerCase())],
             set: (node, key, value) => (node.attrs['data-' + key.replace(/[A-Z]/g, c => '-' + c.toLowerCase())] = String(value), true)
@@ -113,12 +113,21 @@ class Node {
         const at = { beforebegin: () => home.childNodes.indexOf(this), afterend: () => home.childNodes.indexOf(this) + 1, afterbegin: () => 0, beforeend: () => home.childNodes.length }[where]();
         home.childNodes.splice(at, 0, ...nodes)
     }
+    get previousElementSibling() { const all = this.parentElement?.children ?? []; return all[all.indexOf(this) - 1] ?? null }
+    cloneNode() { const n = new Node(this.tagName.toLowerCase()); Object.assign(n.attrs, this.attrs); n.innerHTML = this.innerHTML; return n }
+    before(n) {
+        const home = this.parentElement;
+        n.remove();
+        n.parentElement = home;
+        home.childNodes.splice(home.childNodes.indexOf(this), 0, n)
+    }
     after(n) {
         const home = this.parentElement;
         n.remove();
         n.parentElement = home;
         home.childNodes.splice(home.childNodes.indexOf(this) + 1, 0, n)
     }
+    replaceWith(n) { this.before(n); this.remove() }
     setAttribute(k, v) { this.attrs[k] = String(v) }
     getAttribute(k) { return this.attrs[k] ?? null }
     removeAttribute(k) { delete this.attrs[k] }

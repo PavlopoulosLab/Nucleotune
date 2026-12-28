@@ -2,7 +2,7 @@
 // Undo and redo for everything that shapes the sound or the analysis.
 const UNDO_LIMIT = 100,
     // Where the visitor is looking or listening, rather than what they made.
-    NOT_UNDONE = ['volume', 'loop', 'click', 'countIn', 'takeSound', 'takeFit', 'takeGrid', 'zoom', 'jump', 'palette', 'shade', 'letters', 'rowOrder', 'logo', 'logoFix', 'summary', 'overviewAs', 'shapeColor', 'shapeCamera', 'db', 'accession', 'symbol', 'target', 'molecule', 'listPair', 'figKind', 'figFormat', 'figDpi', 'layoutAs', 'foldOn', 'shapeStyle', 'trialSeed', 'bioRef', 'editPart', 'editFit'];
+    NOT_UNDONE = ['volume', 'loop', 'click', 'countIn', 'takeSound', 'takeFit', 'takeGrid', 'zoom', 'jump', 'palette', 'shade', 'letters', 'rowOrder', 'logo', 'logoFix', 'logoHeight', 'summary', 'overviewAs', 'shapeColor', 'shapeCamera', 'db', 'accession', 'symbol', 'target', 'molecule', 'listPair', 'figKind', 'figFormat', 'figDpi', 'layoutAs', 'foldOn', 'shapeStyle', 'trialSeed', 'bioRef', 'editPart', 'editFit'];
 let past = [],
     future = [],
     present = null,
@@ -14,7 +14,8 @@ const madeIn = settings => Object.fromEntries(Object.entries(settings).filter(([
 // Sequences are kept apart: they can be large, and steps that do not change them share one copy.
 // The menu of alphabets goes along, but on its own it is no step: it is about the next sequences.
 function snapshot() {
-    const { raw, variantText, shapes, known, ...rest } = projectState();
+    // Results stay what they are, whatever is undone.
+    const { raw, variantText, shapes, known, results: found, ...rest } = projectState();
     rest.settings = madeIn(rest.settings);
     return { raw, variantText, shapes, known, source, menu: val('type'), text: JSON.stringify(rest) }
 }
@@ -39,7 +40,9 @@ function changed(a, b) {
     if (ids.includes('mode')) return 'Listening mode';
     if (ids.some(id => id.startsWith('band'))) return 'Mixer';
     if (ids.length) return PARAMETERS.find(p => p.id === ids[0])?.label ?? 'Settings';
-    return differs('A') || differs('B') ? 'Range' : differs('rows') ? 'Mixer' : differs('map') ? 'Note map' : differs('take') ? 'Your part' : differs('edits') ? 'Edited notes' : differs('marks') ? 'Bookmarks' : 'Settings'
+    const kept = Object.keys(KEPT).find(differs);
+    if (kept) return KEPT[kept].label;
+    return differs('A') || differs('B') ? 'Range' : differs('rows') ? 'Mixer' : differs('map') || differs('lengths') ? 'Note map' : differs('tracks') ? 'Annotations' : differs('take') ? 'Your part' : differs('edits') ? 'Edited notes' : differs('marks') ? 'Bookmarks' : 'Settings'
 }
 
 function showUndo() {

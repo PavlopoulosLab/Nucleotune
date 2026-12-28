@@ -10,6 +10,8 @@ let rows = [],
     total = 0,
     counts = {},
     map = {},
+    // How long a letter lasts, in times the usual length. Only letters that differ are listed. Replaced, never changed.
+    lengths = {},
     hits = [],
     raw = '',
     label = '',
@@ -42,22 +44,26 @@ const demos = [
     ['Sparse duet', 'RNA', 'UGCAACGU', 12, 2, 4],
     ['Every letter', 'Protein', 'ACDEFGHIKLMNPQRSTVWY', 8, 5, 10]
 ];
-$('example').innerHTML = opts(demos.map(d => d[0] + ' · ' + d[1]));
-
-function demo(i) {
-    let [name, k, m, n, r, st] = demos[i], base = m.repeat(n).split(''), abc = k === 'Protein' ? 'ACDEFGHIKLMNPQRSTVWY' : k === 'DNA' ? 'ACGT' : 'ACGU';
+// The sequences of a test pattern, always the same.
+function demoRows(i) {
+    let [, k, m, n, r] = demos[i], base = m.repeat(n).split(''), abc = k === 'Protein' ? 'ACDEFGHIKLMNPQRSTVWY' : k === 'DNA' ? 'ACGT' : 'ACGU';
     if (i === 3)
         for (let j = base.length - 1; j; j--) {
             let a = Math.floor(rnd(j * 997) * (j + 1));
             [base[a], base[j]] = [base[j], base[a]]
         }
-    let src = Array.from({
+    return Array.from({
         length: r
-    }, (_, j) => '>' + (j ? 'Member ' + (j + 1) : 'Reference') + '\n' + base.map((c, h) => {
+    }, (_, j) => base.map((c, h) => {
         if (!j || i === 10 && h % 32 < 16) return c;
         let u = rnd(19 + j * 797 + h * 63 + i * 75);
         return u < (i === 6 ? .26 : .045) ? '-' : u < .33 ? abc[Math.floor(rnd(j * 771 + h) * abc.length)] : c
-    }).join('')).join('\n');
+    }).join(''))
+}
+
+function demo(i) {
+    const [name, k, , , , st] = demos[i],
+        src = demoRows(i).map((s, j) => '>' + (j ? 'Member ' + (j + 1) : 'Reference') + '\n' + s).join('\n');
     $('type').value = k;
     load(src, name + ' · synthetic');
     preset(st);
@@ -77,6 +83,7 @@ function load(src, title) {
     marks = [];
     $('regionResults').innerHTML = '';
     if (bioID() >= 0) $('mode').value = 'Direct';
+    for (const x of Object.values(KEPT)) x.clear();
     rows = read.rows;
     L = read.length;
     kind = read.kind;
@@ -105,6 +112,7 @@ function load(src, title) {
     }
     variants();
     assign();
+    lengths = {};
     remap();
     refresh()
 }
@@ -206,13 +214,33 @@ function notesFor(order, others = []) {
     return out
 }
 
+// The lengths a letter can have, in times the usual one.
+const LONG = Object.entries(TIMES).sort((a, b) => a[1] - b[1]),
+    LOWEST = 24,
+    HIGHEST = 119;
 function renderMap() {
-    $('map').innerHTML = Object.keys(map).map(x => '<div class="row compact" style="--letter:' + SS.letterColor(x) + ';--high:' + (map[x] < 0 ? 0 : Math.round(clamp((map[x] - 36) / 72, .04, 1) * 100)) + '%"><button ' + act('hear', x) + '>' + x + '</button><select aria-label="Note for ' + x + '" data-note="' + x + '">' + [-1, ...Array.from({
-        length: 96
-    }, (_, i) => i + 24)].map(n => '<option value="' + n + '" ' + (n === map[x] ? 'selected' : '') + '>' + (n < 0 ? 'Rest' : pitch(n)) + '</option>').join('') + '</select></div>').join('')
+    const pitches = [-1, ...Array.from({ length: HIGHEST - LOWEST + 1 }, (_, i) => i + LOWEST)];
+    $('map').innerHTML = Object.keys(map).map(x => '<div class="row compact" style="--letter:' + SS.letterColor(x) + ';--high:' + (map[x] < 0 ? 0 : Math.round(clamp((map[x] - 36) / 72, .04, 1) * 100)) + '%"><button ' + act('hear', x) + '>' + x + '</button><select aria-label="Note for ' + x + '" data-note="' + x + '">' +
+        pitches.map(n => '<option value="' + n + '" ' + (n === map[x] ? 'selected' : '') + '>' + (n < 0 ? 'Rest' : pitch(n)) + '</option>').join('') + '</select><span class="octaves"><button ' + act('octave', x, 'down') + ' aria-label="' + x + ' one octave lower">−8</button><button ' + act('octave', x, 'up') + ' aria-label="' + x + ' one octave higher">+8</button></span><select aria-label="Length of ' + x + '" data-long="' + x + '">' +
+        LONG.map(([name, n]) => '<option value="' + n + '" ' + (n === (lengths[x] ?? 1) ? 'selected' : '') + '>' + name + '</option>').join('') + '</select></div>').join('')
+}
+function setLength(x, n) {
+    const { [x]: _, ...rest } = lengths;
+    lengths = n === 1 ? rest : { ...rest, [x]: n };
+    refresh()
+}
+// A rest has no octave, and a note at either end stays where it is.
+function shiftLetter(x, way) {
+    const to = map[x] + (way === 'up' ? 12 : -12);
+    if (map[x] < 0 || to < LOWEST || to > HIGHEST) return;
+    map[x] = to;
+    renderMap();
+    // The buttons are new, and the keyboard was on one of them.
+    $('map').querySelector('[data-do="octave ' + x + ' ' + way + '"]')?.focus();
+    refresh()
 }
 
-const progressions = ['1564', '1645', '2511', '1451', '1625', '1415', '111144115415', '1111', '1541', '1471'];
+const progressions = ['1564', '1645', '2511', '1451', '1625', '1415', '111144115415', '1111', '1541', '1471', '1'];
 
 // The settings a style stands for.
 function presetValues(i) {

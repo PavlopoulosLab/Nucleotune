@@ -415,7 +415,7 @@ test('a note moved out of the range is not counted', () => {
     assert.equal(+/([\d,]+) events?$/.exec($('length').textContent)[1], run('events().length'))
 });
 
-test('the Data tab, where files are saved, keeps the edits and the recorded part, and the Bioscientist plays neither', () => {
+test('the Data tab, where files are saved, keeps the edits and the recorded part, and the Biology plays neither', () => {
     const { run } = open(), e = first(run);
     run("$('editFit').checked = false; editNote('up'); take = [{ at: 3, length: 1, p: 60, v: .8, sound: 'Piano' }]; refresh(); 1");
     const made = run('events()');

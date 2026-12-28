@@ -35,7 +35,7 @@ function rhythmNotes(rhythm, { bar, s, perBar, quarters, chord, next }) {
         single = { 1: root, 2: third, 3: fifth, 4: root + 12 }[struck];
     if (single) out.push({ part: 0, p: single, steps: long, v: 1.2 });
     else if (struck === 'p') for (const p of [root - 12, fifth - 12, root]) out.push({ part: 0, p, steps: long, v: 1 });
-    else if (TOUCH[struck]) for (const p of [root, third, fifth]) out.push({ part: 0, p, steps: long, v: TOUCH[struck] });
+    else if (TOUCH[struck]) for (const p of chord.map(p => p + up)) out.push({ part: 0, p, steps: long, v: TOUCH[struck] });
     const [low, lasts] = read(rhythm.bass);
     // An octave below the chords or lower. A bass that jumps an octave starts deeper, so that it never lands among them.
     const deep = (p, top) => {

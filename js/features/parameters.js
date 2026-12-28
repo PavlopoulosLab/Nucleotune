@@ -6,7 +6,7 @@ const now = () => {
         bio = bioID(),
         arranged = mode === 'Arranged',
         codons = mode === 'Codons',
-        letters = ['Arranged', 'Direct', 'Differences', 'Consensus', 'Imported SNVs'].includes(mode);
+        letters = ['Arranged', 'Direct', 'Differences', 'Consensus', 'Sequence logo', 'Imported SNVs'].includes(mode);
     return {
         mode, bio, arranged, codons, letters,
         plain: bio < 0,
@@ -20,6 +20,8 @@ const now = () => {
         drums: arranged || codons || rows.some(r => r.sound === 'Drums')
     }
 };
+const gapsHeard = m => ROW_MODES.includes(m.mode) && val('gapNote') !== 'Silent',
+    unsureHeard = m => (m.letters || m.mode === 'Entropy') && m.mode !== 'Imported SNVs' && Object.keys(counts).some(x => SS.uncertain(x, kind));
 const always = () => true,
     unit = u => v => v + ' ' + u,
     percent = v => v + '%';
@@ -45,9 +47,18 @@ const PARAMETERS = [
     ['Notes', 'codonUse', 'Codon usage', null, m => m.codons],
     ['Notes', 'scale', 'Pitch palette', null, m => m.letters || m.codons],
     ['Notes', 'mapBy', 'Order notes by', null, m => m.letters],
+    ['Notes', 'gapNote', 'A gap plays', null, m => ROW_MODES.includes(m.mode)],
+    ['Notes', 'gapLong', 'Length of a gap', null, m => gapsHeard(m)],
+    ['Notes', 'gapSound', 'Instrument of gaps', null, m => gapsHeard(m)],
+    ['Notes', 'gapLoud', 'Loudness of gaps', percent, m => gapsHeard(m)],
+    ['Notes', 'gapEnds', 'Gaps at the ends of a row', null, m => gapsHeard(m)],
     ['Notes', 'bright', 'Brightness follows', null, m => m.residues],
     ['Notes', 'charge', 'Charged residues', null, m => m.residues],
-    ['Notes', 'rough', 'Uncertain letters', null, m => (m.letters && m.mode !== 'Imported SNVs' || m.bio >= 0 && m.bio !== 3) && Object.keys(counts).some(x => SS.uncertain(x, kind))],
+    ['Notes', 'unsureNote', 'Uncertain letters play', null, m => unsureHeard(m)],
+    ['Notes', 'unsureLong', 'Length of uncertain letters', null, m => unsureHeard(m)],
+    ['Notes', 'unsureSound', 'Instrument of uncertain letters', null, m => unsureHeard(m)],
+    ['Notes', 'unsureLoud', 'Loudness of uncertain letters', percent, m => unsureHeard(m)],
+    ['Notes', 'rough', 'Tone of uncertain letters', null, m => (m.letters && m.mode !== 'Imported SNVs' || m.bio >= 0 && m.bio !== 3) && Object.keys(counts).some(x => SS.uncertain(x, kind))],
     ['Notes', 'shapeLoud', 'Loudness follows', null, m => m.shaped],
     ['Notes', 'shapeRough', 'Roughness follows', null, m => m.shaped],
     ['Notes', 'shapeFar', 'Full effect at', unit('Å'), m => m.shaped && [val('shapeLoud'), val('shapeRough')].includes(SHAPE_KINDS[2])],
@@ -60,6 +71,9 @@ const PARAMETERS = [
     ['Notes', 'frameVoices', 'Instruments of the frames', null, m => m.codons],
     ['Notes', 'shapePitch', 'Pitch of structures', null, m => m.shaped],
     ['Notes', 'foldRhythm', 'Rhythm of the fold', null, m => m.known],
+    ['Notes', 'logoPlay', 'Letters of the logo', null, m => m.mode === 'Sequence logo'],
+    ['Notes', 'logoClear', 'Rough where the rows differ', () => $('logoClear').checked ? 'On' : 'Off', m => m.mode === 'Sequence logo'],
+    ['Notes', 'logoFew', 'Logo corrected for few rows', () => $('logoFew').checked ? 'On' : 'Off', m => m.mode === 'Sequence logo'],
     ['Notes', 'consLoud', 'Loudness of columns', null, m => ROW_MODES.includes(m.mode) && rows.length > 1],
     ['Notes', 'oct', 'Overall pitch', unit('octaves'), m => m.plain],
     ['Notes', 'polarity', 'Pitch direction', null, m => !m.plain],
@@ -70,7 +84,14 @@ const PARAMETERS = [
     ['Band', 'beat', 'Rhythm', null, m => m.arranged],
     ['Band', 'prog', 'Chord journey', null, m => m.arranged],
     ['Band', 'motifChords', 'Motifs choose the chords', () => $('motifChords').checked ? 'On' : 'Off', m => m.arranged],
+    ['Band', 'ownChords', 'Your own chords', null, m => m.arranged && val('prog') === OWN_CHORDS],
+    ['Band', 'arp', 'Arpeggio', null, m => m.arranged],
+    ...[['arpRate', 'One step of the arpeggio', null], ['arpOct', 'Octaves of the arpeggio', null], ['arpLong', 'Length of a step', percent], ['arpUnder', 'Struck chords too', () => $('arpUnder').checked ? 'On' : 'Off']].map(([id, label, write]) => ['Band', id, label, write, m => m.arranged && val('arp') !== 'Off']),
+    ['Band', 'arpOwn', 'Steps of the arpeggio', null, m => m.arranged && val('arp') === 'Your own steps'],
     ['Band', 'form', 'Band entrance', null, m => m.arranged],
+    ['Band', 'songOn', 'Song form', () => $('songOn').checked ? 'On' : 'Off', m => m.arranged],
+    ['Band', 'songText', 'Sections', null, m => m.arranged && $('songOn').checked],
+    ...SS.SONG_PARTS.flatMap((k, i) => [['songWho' + i, 'players', null], ['songLoud' + i, 'loudness', null], ['songChords' + i, 'chords', null]].map(([id, what, write]) => ['Band', id, k + ', ' + what, write, m => m.arranged && $('songOn').checked && (what !== 'chords' || val(id) !== '')])),
     ['Band', 'density', 'Row activity', percent, m => m.arranged],
     ['Band', 'back0', 'Chord level', null, m => m.arranged],
     ['Band', 'sound0', 'Chord sound', null, m => m.arranged],
@@ -162,11 +183,12 @@ function usedParameters() {
         };
     for (const p of PARAMETERS)
         if (p.uses(m)) (used[p.group] ??= {})[p.label] = valueOf(p);
-    if (m.letters) (used.Notes ??= {})['Note map'] = Object.entries(map).map(([x, n]) => x + ' ' + (n < 0 ? 'rest' : pitch(n))).join(', ');
+    if (m.mode === 'Entropy' && Object.keys(lengths).length) (used.Notes ??= {})['Length of letters'] = Object.entries(lengths).map(([x, n]) => x + ' ×' + n).join(', ');
+    if (m.letters) (used.Notes ??= {})['Note map'] = Object.entries(map).map(([x, n]) => x + ' ' + (n < 0 ? 'rest' : pitch(n)) + (lengths[x] ? ' ×' + lengths[x] : '')).join(', ');
     // Mappings I to IV play one line and leave the mixer out. Column modes use the first row that sounds.
     if (m.plain || m.bio === 4) {
         let heard = rows.filter(r => isHeard(r));
-        if (['Consensus', 'Entropy', 'Imported SNVs'].includes(m.mode)) heard = heard.slice(0, 1);
+        if (LINES.includes(m.mode)) heard = heard.slice(0, 1);
         used.Instruments = Object.fromEntries(rows.map((r, i) => [i + 1 + ' ' + r.name, heard.includes(r) ? m.plain ? rowText(r) : 'Sounding' : 'Silent']))
     }
     return used
@@ -176,7 +198,7 @@ const list = entries => '<dl>' + Object.entries(entries).map(([k, v]) => '<div><
 
 function renderUsed() {
     const idle = unusedParameters();
-    $('usedNow').textContent = label + ', ' + val('mode');
+    $('usedNow').textContent = label + ', columns ' + (A + 1) + ' to ' + (B + 1) + ', reference ' + rows[num('ref')].name;
     $('usedBody').innerHTML = Object.entries(usedParameters()).map(([group, entries]) => '<h3>' + group + '</h3>' + list(entries)).join('') +
         '<h3>Set, but not used in this mode</h3>' + list(Object.fromEntries(idle.map(p => [p.label, valueOf(p)])))
 }
@@ -196,7 +218,7 @@ audition = async function(x) {
     if (map[x] < 0) return;
     $('used').hidden = false;
     $('usedNow').textContent = 'Single note';
-    $('usedBody').innerHTML = list({ Letter: x, Pitch: pitch(map[x]) + ', ' + hz(map[x]).toFixed(1) + ' Hz', Instrument: 'Piano', Length: '0.45 s', 'Brightness follows': val('bright') })
+    $('usedBody').innerHTML = list({ Letter: x, Pitch: pitch(map[x]) + ', ' + hz(map[x]).toFixed(1) + ' Hz', Instrument: 'Piano', Length: +heardLength(x).toFixed(2) + ' s', 'Brightness follows': val('bright') })
 };
 deskChanged = () => {
     if (!$('used').hidden) renderUsed()

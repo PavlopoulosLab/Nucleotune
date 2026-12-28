@@ -2,8 +2,8 @@
 // A handle under the main box of each view in the middle: drag it, or use the arrow keys on it, to make the box
 // taller or shorter. What lies below moves down and the middle scrolls. Double-click fits the box again.
 // Each view keeps its own height in this browser.
-const GRIPS = { score: 'notes', sheet: 'sheetScroll', waves: 'waves', piano: 'pianoStage', rows: 'aligncard', structure: 'structure', maps: 'maps', plots: 'plots' },
-    GRIP_NAMES = { score: 'score', sheet: 'sheet music', waves: 'waves', piano: 'piano', rows: 'alignment', structure: 'structure', maps: 'maps', plots: 'plots' },
+const GRIPS = { score: 'notes', sheet: 'sheetScroll', waves: 'waves', piano: 'pianoStage', rows: 'aligncard', structure: 'structure', logo: 'logoStage', maps: 'maps', plots: 'plots', roll: 'rollStage', results: 'resultStage' },
+    GRIP_NAMES = { score: 'score', sheet: 'sheet music', waves: 'waves', piano: 'piano', rows: 'alignment', structure: 'structure', logo: 'logo', maps: 'maps', plots: 'plots', roll: 'piano roll', results: 'results' },
     gripKey = show => 'ss-height-' + show,
     // Pictures drawn to the size of their box follow it.
     regrip = () => {
@@ -46,17 +46,11 @@ for (const [show, id] of Object.entries(GRIPS)) {
     if (kept > 0) gripHeight(show, kept);
     // Most views are hidden at the start, so they are measured when the handle is reached.
     grip.onfocus = () => gripRange(show);
-    grip.onpointerdown = e => {
-        e.preventDefault();
-        const top = $(id).getBoundingClientRect().top;
-        grip.setPointerCapture?.(e.pointerId);
-        grip.classList.add('dragging');
-        grip.onpointermove = m => (gripHeight(show, m.clientY - top), regrip());
-        grip.onpointerup = grip.onpointercancel = () => {
-            grip.onpointermove = grip.onpointerup = grip.onpointercancel = null;
-            grip.classList.remove('dragging')
-        }
-    };
+    onPull(grip, e => {
+        // From where the mouse took it, so that it does not jump.
+        const above = e.clientY - $(id).getBoundingClientRect().height;
+        return { move: m => (gripHeight(show, m.clientY - above), regrip()) }
+    });
     grip.ondblclick = () => (gripHeight(show, null), regrip());
     grip.onkeydown = e => {
         const step = e.shiftKey ? 80 : 20,

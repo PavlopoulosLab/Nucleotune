@@ -13,7 +13,7 @@ function highlight(){
  for(let n of nodes){let a=n.nodeValue.split(re);if(a.length>1)n.replaceWith(...a.map((s,i)=>{if(!(i%2))return document.createTextNode(s);let m=document.createElement('mark');m.textContent=s;return m}))}
 }
 // Some topics belong to a section of each view, such as the two for exports. The one that this view has goes first.
-function placeOf(i){let t=docs[i].tab;return t<0||VIEW_TABS[view].includes(t)?t:heads.find(([at,topic])=>topic===i&&VIEW_TABS[view].includes(at))?.[0]??t}
+function placeOf(i){let t=docs[i].tab;return t<0||VIEW_TABS[view].includes(t)||EXPORTS.includes(t)?t:heads.find(([at,topic])=>topic===i&&VIEW_TABS[view].includes(at))?.[0]??t}
 function select(i,show=true){
  current=i;
  if(show)dialog.classList.remove('showList');
@@ -61,7 +61,7 @@ $('manualGo').onclick=()=>{
  if(['notes','piano'].includes(d.target)&&view!=='music')setView('music');
  if(d.target==='notes')showStage('score');
  if(d.target==='piano')showPiano(true);
- // The palettes and the maps are in Bioscientist, and Statistician has no letters.
+ // The palettes and the maps are in Biology, and Analysis has no letters.
  if(d.destination==='alignment'){
   if(d.target==='lookBox'||view==='stats')setView('science');
   if(view==='science')showStage(d.selector==='#showMaps'?'maps':'rows')
@@ -74,13 +74,12 @@ dialog.onkeydown=e=>e.stopPropagation();
 window.addEventListener('keydown',e=>{if(e.key==='?'&&!e.ctrlKey&&!e.metaKey&&!dialog.open&&!$('studyBox').open&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();open()}});
 $('helpLaunch').onclick=()=>open();
 // The ? of a section stands beside its heading. A section with several cards has one at each card that has a topic of its own.
-const heads=[[0,7],[1,8],[2,9],[4,11],[33,12],[5,6],[6,31],[8,13],[10,28],[11,36],[12,32],[13,34],[14,38],[15,2],[16,33],[17,25],[18,33],[19,4],[20,27],[21,37],[22,13],[23,10],[24,14],[26,16],[27,21],[28,16],[29,24],[30,40],[31,40],[32,16]],
- cards=[['#importer h4',3],['#p3 section:nth-child(1) h4',29],['#p3 section:nth-child(2) h4',10],['#p4 section:nth-child(2) h4',11],['#p5 section:nth-child(2) h4',22],['#p25 section:nth-child(1) h4',15]];
+const heads=[[0,7],[1,8],[2,9],[4,11],[33,12],[43,12],[41,30],[5,6],[6,31],[8,13],[10,28],[11,36],[12,32],[13,34],[14,38],[15,2],[16,33],[17,25],[18,33],[19,4],[20,27],[21,37],[22,13],[23,10],[24,14],[26,16],[27,21],[28,16],[29,24],[30,40],[31,40],[32,16]],
+ cards=[['#importer h4',3],['#p3 section:nth-child(1) h4',29],['#p3 section:nth-child(2) h4',10],['#p5 section:nth-child(2) h4',22],['#p25 section:nth-child(1) h4',15]];
 function helpButton(i){let btn=document.createElement('button');btn.className='helpTopic';btn.textContent='?';btn.title='Help: '+docs[i].title;btn.setAttribute('aria-label','Help for '+docs[i].title);btn.onclick=()=>open(i);return btn}
 SS.helpButton=helpButton;
 for(let [i,topic] of heads)tabButtons[i].after(helpButton(topic));
 for(let [selector,topic] of cards)document.querySelector(selector).prepend(helpButton(topic));
 $('lookOpen').after(helpButton(19));
-$('enlarge').after(helpButton(25));
 $('takeClear').after(helpButton(30));
 })();

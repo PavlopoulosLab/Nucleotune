@@ -1,7 +1,8 @@
 'use strict';
 // The Structures panel: loads protein structures, matches them to the rows and maps them to sound.
 const MAX_CODES = 12,
-    MAX_STRUCTURE = 3e7;
+    // For the text as it is read, whether from a file or by code. The largest entries of the PDB have about 40 MB.
+    MAX_STRUCTURE = 6e7;
 $('shapeForm').innerHTML = '<p>Each chain goes to the row with the same sequence. If no row has it, the structure can be opened on its own.</p><div class="row compact"><label class="file">Open PDB or mmCIF files<input class="vh" type="file" id="shapeFiles" multiple accept=".pdb,.ent,.cif,.mmcif"></label><label>or get by code <input id="shapeIds" type="text" autocomplete="off" spellcheck="false" maxlength="200" aria-describedby="shapeIdsHint"></label><button id="shapeGet">Get structures</button><button id="shapeExample">Globin example</button></div><p class="hint" id="shapeIdsHint">Codes such as 1A3N come from the Protein Data Bank, and UniProt accessions such as P69905 bring AlphaFold models. Only the codes are sent, to rcsb.org or alphafold.ebi.ac.uk. Files are read in your browser. You can also drop them on the page.</p><p id="shapeMsg" role="status"></p><div class="row compact" id="shapeAlone" hidden><label>Chain <select id="shapeChain"></select></label><button id="shapeLoad" hidden>Open this structure on its own</button></div>';
 $('p10').innerHTML = '<div id="shapeNeeds">' + card('', '<p>There is no structure yet.</p><button id="shapeGo">Add a structure</button>') + '</div>' +
     '<div id="shapeHas" hidden>' +
@@ -123,7 +124,7 @@ $('shapeLoad').onclick = () => {
 
 async function openStructures(list) {
     const files = [];
-    if (list.some(f => f.size > MAX_STRUCTURE)) return tell('Choose structure files under 30 MB.');
+    if (list.some(f => f.size > MAX_STRUCTURE)) return tell('Choose structure files under 60 MB.');
     for (const f of list) files.push({ name: f.name, text: await f.text() });
     showStructure();
     addStructures(files);
@@ -150,8 +151,12 @@ const rowAccessions = () => [...new Set(rows.flatMap(r => SS.sourceLinks(r.name)
 async function request(url, type) {
     const r = await fetch(url, { signal: AbortSignal.timeout(30000), credentials: 'omit', referrerPolicy: 'no-referrer' });
     if (!r.ok) throw Error(r.status === 404 ? 'not found' : 'HTTP ' + r.status);
-    if (+r.headers.get('content-length') > MAX_STRUCTURE) throw Error('larger than 30 MB');
-    return r[type]()
+    // The size that is announced is that of the packed answer, so the text itself is measured.
+    const tooLarge = () => Error('larger than 60 MB');
+    if (+r.headers.get('content-length') > MAX_STRUCTURE) throw tooLarge();
+    const got = await r[type]();
+    if (type === 'text' && got.length > MAX_STRUCTURE) throw tooLarge();
+    return got
 }
 // Isoforms can come with the record that was asked for.
 async function modelRecord(code) {
@@ -186,7 +191,7 @@ async function getModel(code) {
         const file = await modelFile(code, record);
         if (rows !== loaded) return notUsed();
         if (!addStructures([file])) throw Error('it does not fit this sequence');
-        $('remote').textContent = 'Loaded ' + code + ' with its AlphaFold model. The Bioscientist tab shows it under Structure.';
+        $('remote').textContent = 'Loaded ' + code + ' with its AlphaFold model. The Biology tab shows it under Structure.';
         tell('Loaded ' + code + ' with its model · Press Play')
     } catch (e) {
         if (loaded && rows !== loaded) return notUsed();

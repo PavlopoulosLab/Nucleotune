@@ -386,7 +386,7 @@ test('after a tour the picture, the piano and the closed sections are as they we
     assert.deepEqual(look(), before)
 });
 
-test('the sickle cell tour goes on in Bioscientist, whatever tab was pressed', () => {
+test('the sickle cell tour goes on in Biology, whatever tab was pressed', () => {
     const page = openStudio();
     page.run("startTour(0); setView('music'); 1");
     page.$('tourNext').click();

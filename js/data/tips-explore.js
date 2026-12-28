@@ -48,5 +48,6 @@ SS.TIPS = {
     saveReport: 'Saves your findings as a text that can be read on its own.',
     saveTable: 'Saves your findings as a table for a spreadsheet.',
     copyReport: 'Copies the report, so that you can paste it somewhere.',
+    backToStudio: 'Goes back to the Studio with this alignment, at this column and with your findings.',
     toStudio: 'Opens this alignment in the Studio, at this column and with your findings, to choose how it sounds.'
 };

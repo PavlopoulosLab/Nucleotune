@@ -83,10 +83,20 @@ test('every studio link on the front page opens what it names', () => {
     }
 });
 
+test('the front page says both ways, and its four entries each open their workspace with an example', () => {
+    const page = read('index.html'),
+        ways = [.../class="wrap ways"[^]*?<\/nav>/.exec(page)[0].matchAll(/href="studio\.html([^"]+)"><b>([^<]+)/g)].map(m => [m[2], openStudio({ url: m[1].replaceAll('&amp;', '&') }).run("[view, rows.length > 1, val('mode'), page, tuneMusic?.tracks.length ?? 0, $('paneSays').textContent]")]);
+    assert.match(page, /From sequences to music\. From music to sequences\./);
+    assert.deepEqual(ways.map(([name, [view, many, , , tracks, says]]) => [name, view, many, tracks, says]), [
+        ['Make music', 'music', true, 0, 'Compose and perform'], ['Explore biology', 'science', true, 0, 'Explore and interpret'],
+        ['Convert music', 'music', true, 2, 'Compose and perform'], ['Analyze patterns', 'stats', true, 0, 'Measure and compare']]);
+    assert.deepEqual([ways[2][1][3], ways[3][1][3]], [21, 4])
+});
+
 test('the links to a property mapping select it, also with the old address', () => {
     const plays = url => openStudio({ url }).run("[view, val('mode')]"),
         address = page => read(page).match(/href="studio\.html(\?[^"]*method=4[^"]*)"/)[1].replaceAll('&amp;', '&');
-    for (const url of [address('index.html'), address('help.html'), '?lib=0&view=science&method=4&tab=8']) assert.deepEqual(plays(url), ['music', 'V · Simultaneous rows'], url)
+    for (const url of [address('index.html'), address('help.html'), '?lib=0&view=science&method=4&tab=8']) assert.deepEqual(plays(url), ['science', 'V · Simultaneous rows'], url)
 });
 
 test('two quick clicks on the front page start one player, one drawing loop, and Stop ends both', async () => {

@@ -52,9 +52,9 @@ function drawFrame(g, w, h) {
                 place = diatonic(((e.p - 55) % 34 + 34) % 34 > e.p - 55 ? e.p + 12 * Math.ceil((55 - e.p) / 12) : e.p > 88 ? e.p - 12 * Math.ceil((e.p - 88) / 12) : e.p) - diatonic(64),
                 y = bottom - place * gapY / 2 + wave(x),
                 row = /^Row (\d+)/.exec(e.src)?.[1],
-                color = row ? colors[(row - 1) % 4] : e.src === 'You' ? pink : amber,
+                color = row ? colors[(row - 1) % 4] : isTake(e.src) ? pink : amber,
                 on = playing && e.at <= now && now < e.at + e.l;
-            g.globalAlpha = row || e.src === 'You' ? 1 : .5;
+            g.globalAlpha = row || isTake(e.src) ? 1 : .5;
             rect(g, color, x, y - unit, Math.max(0, e.l * speed - 4), 2.4 * unit);
             g.fillStyle = color;
             g.beginPath();
@@ -78,9 +78,9 @@ function drawFrame(g, w, h) {
             const a = rows[j].seq[i],
                 here = i === Math.floor(spot);
             g.globalAlpha = (isHeard(rows[j]) ? 1 : .35) * (here ? 1 : .62);
-            const color = gap(a) ? P.gap : colorOf(a, i) ?? P.gap;
+            const color = gap(a) ? P.gap : colorOf(a, i, false, j) ?? P.gap;
             rect(g, color, x + 1, y, cellW - 2, step - 6 * unit);
-            line(x + cellW * .3, y + step * .62, 24, a, gap(a) ? P.gaptext : look('palette') === 'Letters' ? P.celltext : SS.inkOn(color), here);
+            line(x + cellW * .3, y + step * .62, 24, a, gap(a) ? P.gaptext : look('palette') === 'Letters' && !ownChosen('Color') ? P.celltext : SS.inkOn(color), here);
             g.globalAlpha = 1
         }
     });

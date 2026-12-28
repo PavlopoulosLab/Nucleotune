@@ -45,17 +45,20 @@
                     if (q < best - 1e-12) [best, a, b] = [q, i, j]
                 }
             const u = D.length,
-                toA = Math.min(D[a][b], Math.max(0, D[a][b] / 2 + (sum.get(a) - sum.get(b)) / (2 * (live.length - 2)))),
+                // A branch cannot be shorter than nothing. What it lacks is taken from its sister.
+                apart = Math.max(0, D[a][b]),
+                toA = Math.min(apart, Math.max(0, D[a][b] / 2 + (sum.get(a) - sum.get(b)) / (2 * (live.length - 2)))),
                 row = [];
-            for (const k of live) row[k] = Math.max(0, (D[a][k] + D[b][k] - D[a][b]) / 2);
+            // Distances to the new node may be negative, and the search goes on with them as they are.
+            for (const k of live) row[k] = (D[a][k] + D[b][k] - D[a][b]) / 2;
             row[u] = 0;
             for (const k of live) D[k][u] = row[k];
             D.push(row);
             join(a, u, toA);
-            join(b, u, D[a][b] - toA);
+            join(b, u, apart - toA);
             live = [...live.filter(k => k !== a && k !== b), u]
         }
-        join(live[0], live[1], D[live[0]][live[1]]);
+        join(live[0], live[1], Math.max(0, D[live[0]][live[1]]));
 
         const farthest = from => {
             const seen = new Map([[from, [0, null]]]),
@@ -95,6 +98,120 @@
         };
     // `share` gives the support of a branching, or null. Programs read it as the name of the branching, in percent.
     SS.newick = (tree, names, share = () => null) => write(tree, names, share) + ';\n';
+
+    // The tree of the rows that have a letter, as a list in which each node comes after its parent. Nodes with one
+    // branch left are joined with the next, so every length on the way counts. `letters` holds null for a gap.
+    const pruned = (tree, letters) => {
+        const nodes = [],
+            has = n => n.children ? n.children.some(has) : letters[n.row] != null,
+            walk = (n, up, before) => {
+                const length = before + (up < 0 ? 0 : n.length ?? 0);
+                if (!n.children) return nodes.push({ up, length, row: n.row });
+                const kids = n.children.filter(has);
+                if (kids.length === 1) return walk(kids[0], up, length);
+                const at = nodes.push({ up, length, row: -1 }) - 1;
+                for (const c of kids) walk(c, at, 0)
+            };
+        if (has(tree)) walk(tree, -1, 0);
+        return nodes
+    };
+    // The fewest changes that give the leaves their letters (Fitch, 1971). `code` is a number for each row.
+    const fewest = (nodes, code) => {
+        const sets = nodes.map(() => 0);
+        let changes = 0;
+        for (let i = nodes.length - 1; i > 0; i--) {
+            const { up, row } = nodes[i],
+                own = row < 0 ? sets[i] : 1 << code[row];
+            if (!sets[up]) sets[up] = own;
+            else if (sets[up] & own) sets[up] &= own;
+            else {
+                sets[up] |= own;
+                changes++
+            }
+        }
+        return changes
+    };
+    const coded = letters => {
+        const names = [...new Set(letters.filter(x => x != null))];
+        return { kinds: names.length, code: letters.map(x => names.indexOf(x)) }
+    };
+    SS.treeChanges = (tree, letters) => fewest(pruned(tree, letters), coded(letters).code);
+
+    // Do two groups of rows differ in a column by more than their descent explains? The letters are let to change
+    // again on the tree, as many times as in the real column but on branches drawn by their length, blind to the
+    // groups. p is the share of such columns whose letters tell the groups apart as well, as measured by the
+    // information that letter and group share. The draw ends once `ENOUGH` of them do (Besag and Clifford, 1991).
+    // A change may give any of the `alphabet` letters. With only those seen in the column, real columns, which have more
+    // rare letters, would come out as different too often.
+    const ENOUGH = 50;
+    SS.treeSplit = (tree, letters, inFirst, random, most, alphabet = 20) => {
+        const nodes = pruned(tree, letters),
+            { kinds, code } = coded(letters),
+            all = Math.max(kinds, alphabet),
+            changes = fewest(nodes, code),
+            // How far each branch reaches when all are laid end to end.
+            ends = [];
+        let total = 0;
+        for (const n of nodes) ends.push(total += n.up < 0 ? 0 : n.length);
+        const xlogx = x => x ? x * Math.log(x) : 0,
+            leaves = nodes.filter(n => n.row >= 0).map(n => n.row),
+            told = code => {
+                const count = new Array(2 * all).fill(0);
+                for (const j of leaves) count[2 * code[j] + (inFirst[j] ? 0 : 1)]++;
+                let sum = 0;
+                for (let x = 0; x < 2 * all; x += 2) sum += xlogx(count[x]) + xlogx(count[x + 1]) - xlogx(count[x] + count[x + 1]);
+                return sum
+            },
+            real = told(code) - 1e-9;
+        if (!changes || !total) return { p: 1, changes, versions: 0 };
+        const branch = () => {
+                const at = random() * total;
+                let low = 0,
+                    high = ends.length - 1;
+                while (low < high) {
+                    const mid = low + high >> 1;
+                    if (ends[mid] > at) high = mid;
+                    else low = mid + 1
+                }
+                return low
+            },
+            other = () => 1 + Math.floor(random() * (all - 1)),
+            draw = () => {
+                // Changes can hide one another, so more are added until as many show as in the real column.
+                // Those that would leave fewer to be seen are not kept.
+                let steps = nodes.map(() => 0),
+                    made = leaves.map(() => 0),
+                    shown = 0,
+                    more = changes;
+                const state = [];
+                for (let round = 0; shown < changes && round < 1000; round++) {
+                    const next = [...steps],
+                        letters = [];
+                    for (let k = 0; k < more; k++) {
+                        const b = branch();
+                        next[b] = (next[b] + other()) % all
+                    }
+                    nodes.forEach(({ up, row }, i) => {
+                        state[i] = up < 0 ? 0 : (state[up] + next[i]) % all;
+                        if (row >= 0) letters[row] = state[i]
+                    });
+                    const seen = fewest(nodes, letters);
+                    if (seen < shown) {
+                        more = 1;
+                        continue
+                    }
+                    [steps, made, shown, more] = [next, letters, seen, changes - seen]
+                }
+                return made
+            };
+        let reached = 0,
+            versions = 0;
+        while (versions < most) {
+            versions++;
+            if (told(draw()) >= real && ++reached === ENOUGH) return { p: reached / versions, changes, versions }
+        }
+        return { p: (reached + 1) / (versions + 1), changes, versions }
+    };
 
     // The tree itself as music, read outwards from the root: every branch is one note. A note begins where its
     // branch begins and lasts as long as the branch, so sister lineages sound together, and `depth` counts the

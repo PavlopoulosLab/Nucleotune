@@ -46,14 +46,14 @@ test('every menu of instruments is grouped and offers each instrument once', () 
     run('(showGroups(), 1)');
     const found = menus(run),
         ids = found.map(m => m.id);
-    for (const id of ['0 sound', 'sound0', 'sound1', 'takeSound', 'groupSound']) assert.ok(ids.includes(id), id + ' in ' + ids);
+    for (const id of ['0 sound', 'sound0', 'sound1', 'takeSound', 'groupSound', 'gapSound', 'unsureSound']) assert.ok(ids.includes(id), id + ' in ' + ids);
     for (const { id, groups, loose } of found) {
         const names = groups.map(g => g[0]),
             all = groups.flatMap(g => g[1]),
             drums = / sound$/.test(id);
         assert.deepEqual(names, GROUPS.slice(0, drums ? 8 : 7), id);
         assert.deepEqual([...all].sort(), run('instruments').filter(x => drums || x !== 'Drums').concat(id === 'groupSound' ? ['Sine', 'Saw', 'Acid'] : []).sort(), id);
-        assert.deepEqual(loose, id === 'takeSound' ? ['Same as the first row'] : [], id)
+        assert.deepEqual(loose, id === 'takeSound' ? ['Same as the first row'] : ['gapSound', 'unsureSound'].includes(id) ? ['The instrument of the row'] : [], id)
     }
     assert.equal(run("$('sound1').value"), run('styles[$("style").selectedIndex][6].split("|")[3]'), 'the chosen one is shown')
 });
@@ -338,7 +338,7 @@ test('sheet music of the zeibekiko fills every bar of nine eighths, beams it 2 +
     assert.ok(run('scoreText()').includes('<beats>9</beats><beat-type>8</beat-type>'))
 });
 
-test('the instruments and kits are in the Musician tab, and the Bioscientist tab has no sound sections', () => {
+test('the instruments and kits are in the Music tab, and the Biology tab has no sound sections', () => {
     const { run } = open('?lib=0&view=science');
     assert.ok(run("VIEW_TABS.music.includes(1) && !VIEW_TABS.science.includes(1) && !VIEW_TABS.science.includes(11)"));
     assert.ok(run("$('sound2').options.some(o => o.value === 'Latin percussion')"))

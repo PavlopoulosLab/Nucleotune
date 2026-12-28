@@ -30,6 +30,9 @@
             end = seq.at(-1);
         for (let i = 0; i + 1 < seq.length; i++)(steps[seq[i]] ??= []).push(seq[i + 1]);
         const others = Object.keys(steps).filter(x => x !== end),
+            // The last step from a letter never goes to the same letter, since that would lead nowhere. Drawing only
+            // among the others changes no chance, and it does not go on forever in long runs of one letter.
+            onward = Object.fromEntries(others.map(x => [x, steps[x].filter(y => y !== x)])),
             last = {},
             // From every letter, the last steps must lead to the end, or the walk stops too early.
             arrives = x => {
@@ -38,7 +41,7 @@
                 return true
             };
         do
-            for (const x of others) last[x] = steps[x][Math.floor(random() * steps[x].length)];
+            for (const x of others) last[x] = onward[x][Math.floor(random() * onward[x].length)];
         while (!others.every(arrives));
         for (const x of Object.keys(steps)) {
             if (x !== end) steps[x].splice(steps[x].indexOf(last[x]), 1);

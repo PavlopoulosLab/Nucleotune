@@ -13,6 +13,8 @@ const $ = id => document.getElementById(id),
     pct = x => (x * 100).toFixed(1) + '%',
     hz = n => 440 * 2 ** ((n - 69) / 12),
     names = 'C C# D D# E F F# G G# A A# B'.split(' '),
+    // Lengths of a note, in times the usual one.
+    TIMES = { '×1': 1, '×¼': .25, '×½': .5, '×¾': .75, '×1½': 1.5, '×2': 2, '×3': 3, '×4': 4 },
     pitch = n => names[n % 12] + (Math.floor(n / 12) - 1),
     num = id => +val(id),
     // While `readings` is a map, each control is read once. A plan of many notes asks for the same few again and again.
@@ -53,6 +55,7 @@ const ACTIONS = {
     band: i => band(i),
     beat: i => toggleBeat(i),
     hear: x => audition(x),
+    octave: (x, way) => shiftLetter(x, way),
     method: i => chooseBio(i),
     listen: (a, b) => listenAt(a, b),
     unmark: i => {
@@ -79,14 +82,14 @@ document.addEventListener('click', e => {
     if (Object.hasOwn(ACTIONS, name)) ACTIONS[name](...rest.map(x => /^\d+$/.test(x) ? +x : x))
 });
 document.addEventListener('change', e => {
-    const { edit: place, note } = e.target.dataset ?? {};
+    const { edit: place, note, long } = e.target.dataset ?? {};
     if (place) {
         const [i, k] = place.split(' ');
         edit(+i, k, e.target)
     } else if (note) {
         map[note] = +e.target.value;
         refresh()
-    }
+    } else if (long) setLength(long, +e.target.value)
 });
 
 function tell(s) {
@@ -94,28 +97,43 @@ function tell(s) {
     clearTimeout(toast);
     toast = setTimeout(() => $('notice').textContent = '', 4700)
 }
+// What a feature keeps with the work, by the name it has in a session: { label, get, set, clear }. `label` is what Undo
+// calls it, `set` takes whatever a file holds and leaves out what is damaged, `clear` runs when other sequences come.
+const KEPT = {};
 // The sections of the panel. Links and saved work name them by these numbers, so a number keeps its meaning for good:
 // what was one panel once and has sections of its own now still opens at its old number.
 const pages = ['Key and harmony', 'Mixer', 'Rhythm and rests', 'Effects', 'Tests', 'Note map', 'Sound and video', 'Guide', 'Sound from properties', 'Compare two sequences',
     'Protein structures', 'Style and tempo', 'Protein annotations', 'Repeats and melody', 'Note editor', 'Import', 'Rows and reference', 'Range and search', 'Conserved stretches',
-    'Variants', 'Find the best notes', 'From a tune to a sequence', 'Letter groups', 'Which notes sound', 'Find regions', 'Listening studies', 'Sheet music and MIDI', 'Figures', 'Tables and sequences', 'Findings from the Explorer', 'Two or three rows', 'Many rows', 'Sessions and sharing', 'Measurements'];
+    'Variants', 'Find the best notes', 'Music to sequence', 'Letter groups', 'Which notes sound', 'Find regions', 'Listening studies', 'Sheet music and MIDI', 'Figures', 'Tables and sequences', 'Findings from the Explorer', 'Two or three rows', 'Many rows', 'Sessions and sharing', 'Measurements', 'Song form', 'Versions', 'Your recordings', 'Your own values', 'Align sequences', 'Biology against sound', 'Test settings', 'Piano and MIDI', 'Sequence logo', 'Periodicity', 'Note maps compared'];
 // Sections that became part of another: Compare two sequences is the listening part of Two or three rows.
 const SECTION_NOW = { 9: 30 };
-// The tabs of the Studio, each with groups of sections. A section is in one tab only, so that nothing is found in two places.
+// The four workspaces, each with groups of sections. A section is in one tab only, so that nothing is found in two places.
 // A group: its name, the name of its color, and its sections.
 const MENU = [
-        ['Open', 'open', [15, 29, 16, 17]],
-        ['Export', 'save', [6, 26, 27, 28, 32]],
-        ['Sound', 'shape', [11, 0, 2, 1, 3]],
-        ['Notes', 'notes', [20, 5, 14, 22, 23, 8, 21]],
-        ['Biology', 'analyze', [18, 12, 10, 24, 13, 19]],
-        ['Tests and comparisons', 'analyze', [4, 33, 30, 31, 25]]
+        ['Import', 'open', [15, 38, 29]],
+        ['Dataset', 'notes', [16, 17]],
+        ['Projects', 'save', [32]],
+        ['Compose', 'shape', [11, 0, 5, 20, 14, 21, 22, 23]],
+        ['Arrange', 'notes', [34, 2, 35]],
+        ['Perform', 'open', [41, 36]],
+        ['Mix', 'save', [1, 3]],
+        ['Sequences', 'analyze', [18, 12, 19, 24]],
+        ['Profiles', 'shape', [42, 8, 37]],
+        ['Structures', 'open', [10]],
+        ['Statistics', 'analyze', [4, 40, 33]],
+        ['Signal processing', 'shape', [43, 13]],
+        ['Comparisons', 'open', [30, 31, 39]],
+        ['Experiments', 'notes', [25, 44]],
+        ['Export', 'save', [6, 26, 27, 28]]
     ],
-    // Data loads and saves, the musician shapes every sound, the scientist reads the biology, the statistician tests.
-    VIEW_GROUPS = { data: [0, 1], music: [2, 3], science: [4], stats: [5] },
-    VIEW_NAMES = { data: 'Data', music: 'Musician', science: 'Bioscientist', stats: 'Statistician' },
+    // The last group belongs to no workspace: it opens over any of them, and saves what is heard there.
+    EXPORT = MENU.length - 1,
+    VIEW_GROUPS = { data: [0, 1, 2], music: [3, 4, 5, 6], science: [7, 8, 9], stats: [10, 11, 12, 13] },
+    VIEW_NAMES = { data: 'Data', music: 'Music', science: 'Biology', stats: 'Analysis' },
+    VIEW_SAYS = { data: 'Import and organize', music: 'Compose and perform', science: 'Explore and interpret', stats: 'Measure and compare' },
     // The views that show what is known about the molecules.
     bioView = () => view === 'science' || view === 'stats';
+let exporting = false;
 // Every section is a heading that opens it, and its body, which has the number for an id.
 const tabButtons = [];
 // A tab with two groups shows them as two tabs side by side, so that one group is never pushed out of sight by the other.
@@ -167,7 +185,7 @@ let page = 0;
 
 // The panel holds the sections of the tab in front. A tab with more than one group names them.
 function showParts() {
-    const groups = VIEW_GROUPS[view],
+    const groups = exporting ? [EXPORT] : VIEW_GROUPS[view],
         shown = groups.includes(shownGroup[view]) ? shownGroup[view] : groups[0];
     tabButtons.forEach((_, j) => partOf(j).hidden = !MENU[shown][2].includes(j));
     groupTabs.forEach((b, k) => {
@@ -188,6 +206,7 @@ function tab(i, scroll = false) {
     page = i;
     const k = menuOf(i), owner = Object.keys(VIEW_GROUPS).find(v => VIEW_GROUPS[v].includes(k));
     if (owner) shownGroup[owner] = k;
+    exporting = k === EXPORT;
     showParts();
     tabButtons.forEach((b, j) => {
         $('p' + j).hidden = j !== i;
@@ -195,7 +214,7 @@ function tab(i, scroll = false) {
     });
     if (i === 8) lab();
     if (i === 3) spectrum();
-    if (i === 4 || i === 33) analysis();
+    if (i === 4 || i === 33 || i === 43) analysis();
     if (scroll) reachPanel()
 }
 const scales = {
@@ -279,12 +298,12 @@ const fields = (...a) => '<div class="fields">' + a.join('') + '</div>',
     // A section of one card needs no second heading.
     card = (title, body) => '<section class="card">' + (title && '<h4>' + title + '</h4>') + body + '</section>',
     button = (id, t) => '<button id="' + id + '">' + t + '</button>';
-$('p0').innerHTML = card('', fields(field('key', 'Home note', names), field('scale', 'Pitch palette', Object.keys(scales)), field('oct', 'Overall pitch · octaves', [-2, 2], 0), field('prog', 'Chord journey', ['Familiar pop', 'Reflective', 'Jazz turnaround', 'Simple return', 'Bossa cycle', 'Two chords', 'Twelve-bar blues', 'Drone', 'Resolve', 'Hijaz return']), field('form', 'Band entrance', ['Build & resolve', 'Full ensemble', 'Trade phrases', 'Rows only']), field('sustain', 'Note length · %', [10, 180], 82, 'Short is crisp, long blends.'), field('density', 'Row activity · %', [0, 100], 82), field('seed', 'Variation number', [1, 999], 18, 'Same settings reproduce the same notes.')) + '<p id="musicHelp"></p>');
+$('p0').innerHTML = card('', fields(field('key', 'Home note', names), field('scale', 'Pitch palette', Object.keys(scales)), field('oct', 'Overall pitch · octaves', [-2, 2], 0), field('prog', 'Chord journey', ['Familiar pop', 'Reflective', 'Jazz turnaround', 'Simple return', 'Bossa cycle', 'Two chords', 'Twelve-bar blues', 'Drone', 'Resolve', 'Hijaz return', 'Your own chords']), field('form', 'Band entrance', ['Build & resolve', 'Full ensemble', 'Trade phrases', 'Rows only']), field('sustain', 'Note length · %', [10, 180], 82, 'Short is crisp, long blends.'), field('density', 'Row activity · %', [0, 100], 82), field('seed', 'Variation number', [1, 999], 18, 'Same settings reproduce the same notes.')) + '<p id="musicHelp"></p>');
 $('p2').innerHTML = card('Pulse and phrasing', fields(field('beat', 'Rhythm', Array.from(new Set(styles.map(x => x[1])))), field('meter', 'Beats per bar', ['4/4', '3/4', '6/8', '5/4', '7/8', '2/4', '9/8', '12/8']), field('step', 'One column lasts', ['Half note', 'Quarter note', 'Eighth note', 'Sixteenth note', 'Eighth triplet']), field('swing', 'Swing · %', [0, 65], 0, 'Delays alternate columns.'), field('human', 'Timing variation · ms', [0, 32], 5), field('phrase', 'Phrase · bars', [1, 16], 4), field('breath', 'Rest at phrase end · columns', [0, 8], 1), field('drop', 'Silent bar every', [0, 16], 0, 'Zero disables breaks.'), field('random', 'Chance of rest · %', [0, 90], 0), field('mask', 'Play on', ['Every column', 'Every other', 'Offbeats', 'First of three', '3 + 3 + 2', 'Custom pattern'])), '<p></p>') + card('Write your own stops', '<p>For a custom pattern use x to play, ! to accent and . to rest. The pattern repeats from the range start. Manual stops silence all new notes at absolute alignment columns. Echoes can ring out.</p><div class="fields"><label>Custom pattern<input id="custom" value="!x.x!xx."></label><label>Manual stops<input id="stops" placeholder="4, 8, 15-18"></label></div><div id="pattern" class="row"></div><p id="patternHint"></p>');
 $('p3').innerHTML = card('Listen through a frequency window', '<p>Drag the two lines to remove low rumble or soften bright notes. The shaded areas are attenuated gradually. The waveform and spectrum show the filtered mix during playback.</p><div class="row">' + ['Full range', 'Bass', 'Midrange', 'Treble', 'Voice range'].map((s, i) => '<button ' + act('band', i) + '>' + s + '</button>').join('') + '<label><input id="bypass" type="checkbox" checked> Bypass audio filter</label></div><canvas id="spectrum" height="185" role="img" aria-label="How loud each frequency is now, with the two limits of the filter. Lower Hz and Upper Hz below set them."></canvas><div class="row compact"><label>Lower Hz<input id="lo" type="number" min="20" max="19999" value="65"></label><label>Upper Hz<input id="hi" type="number" min="21" max="20000" value="9000"></label><span id="peak" class="mono"></span></div><h5>Waveform</h5><canvas id="wave" height="86" role="img" aria-label="Waveform of the sound that is playing"></canvas><h5>Spectrogram</h5><p>Time runs to the right. Higher frequencies are at the top. Brighter colors mean stronger sound.</p><canvas style="background:#09121e" id="gram" width="1000" height="160" role="img" aria-label="Spectrogram of the last seconds of sound"></canvas>');
 $('p23').innerHTML = card('', fields(field('rare', 'Minimum abundance · %', [0, 100, .1], 0), field('common', 'Maximum abundance · %', [0, 100, .1], 100), field('lcMode', 'Low complexity', ['Highlight', 'Mute regions', 'Only regions', 'Soften regions']), field('site', 'Column selection', ['All', 'Variable', 'Conserved', 'With gaps', 'SNV']), field('consLoud', 'Loudness follows', ['Nothing', 'Conservation'], 0, 'The more rows agree, the louder. Helps you hear conserved stretches.')) + '<p>Abundance is calculated over all non-gap letters in the full alignment. These filters leave the original data intact. Use Direct mode to hear filtered residues without a band.</p>');
 $('p4').innerHTML = card('Sequence periodicity', '<p>Selected range of the ungapped reference. This spectrum is independent of audio, pitch mapping and tempo.</p><canvas id="fft" height="180" role="img" aria-label="Strength of each period in the sequence. The strongest ones are listed below."></canvas><div id="peaks"></div><p>Summed power of centered binary letter indicators, divided by sequence length squared. Zero padded to the next power of two. DC omitted. The largest peaks may be harmonics or composition effects. Could this be chance?, under Tests, tests the strongest one.</p>') + card('Low complexity along the reference', fields(field('win', 'Window · residues', [3, 101, 2], 15), field('threshold', 'Maximum entropy · bits', [0, 4.5, .05], 1.2)) + '<p>Orange marks centers of complete ungapped windows with Shannon entropy at or below your cutoff. This is a simple composition screen, not SEG or DUST. Column entropy instead measures diversity across rows.</p><div id="regions"></div>') + card('Letter abundance and mapped pitch', '<p>How often each letter occurs in the full alignment, and the note it has in the map.</p><details id="freqBox" class="fold"><summary>Show the table, one line for each letter</summary><div id="freq"></div></details>') + card('Pairwise identity', '<div id="near"></div><h5>Every row with every other</h5><p>Exact matches divided by columns containing a letter in both rows. Ambiguous symbols match literally. Full alignment.</p><div id="pairs" class="scroll"></div>') + card('Column measurements', '<p>Full alignment. Column entropy and consensus proportion exclude missing symbols. A fully conserved site has identical letters and no gaps. A variable site has at least two distinct letters.</p><details id="columnsBox" class="fold"><summary>Show the table, one line for each column</summary><div id="columns" class="scroll"></div></details>');
-$('p5').innerHTML = card('Letter to note mapping', '<p>Direct mode plays these notes, plus octave offsets. Click a letter to hear its note, or change it. Changing the home note, palette, letter order or style fills the map again.</p>' + fields(field('mapBy', 'Order notes by', Object.keys(SS.NOTE_ORDERS.Protein)), '<div id="proteinSound">' + field('bright', 'Brightness follows', ['Nothing', 'Residue size'], 0, 'Larger amino acids sound brighter. MIDI does not carry this.') + '</div>', '<div id="chargeSound">' + field('charge', 'Charged residues', ['Same as others', 'Louder'], 0, 'D, E, K and R.') + '</div>', '<div>' + field('rough', 'Uncertain letters', ['Rough tone', 'Ignore'], 0, 'X, B, Z and J in proteins. N, R, Y and the like in DNA and RNA.') + '<p class="hint" id="roughNote"></p></div>', field('refTone', 'Reference tone', Object.keys(REF_EVERY), 0, 'A steady low note on the home note of the key, every bar or more often, to judge the letters against. Listeners place pitches more accurately when a reference is given. The arranged band leaves it out.')) + button('remap', 'Reset notes') + '<div id="forecastMap" class="forecast" role="group" aria-label="Sound forecast for this map"></div><div class="fields" id="map"></div>') + card('How well does this mapping fit?', '<div id="fit"></div>');
+$('p5').innerHTML = card('Letter to note mapping', '<p>Direct mode plays these notes, plus octave offsets. Click a letter to hear its note, or change it. Changing the home note, palette, letter order or style fills the map again.</p>' + fields(field('mapBy', 'Order notes by', Object.keys(SS.NOTE_ORDERS.Protein)), '<div id="proteinSound">' + field('bright', 'Brightness follows', ['Nothing', 'Residue size'], 0, 'Larger amino acids sound brighter. MIDI does not carry this.') + '</div>', '<div id="chargeSound">' + field('charge', 'Charged residues', ['Same as others', 'Louder'], 0, 'D, E, K and R.') + '</div>', field('refTone', 'Reference tone', Object.keys(REF_EVERY), 0, 'A steady low note on the home note of the key, every bar or more often, to judge the letters against. Listeners place pitches more accurately when a reference is given. The arranged band leaves it out.')) + button('remap', 'Reset notes') + '<div id="forecastMap" class="forecast" role="group" aria-label="Sound forecast for this map"></div><p class="hint">For each letter: its note, one octave down or up, and its length in times the usual one. Note length, under Key and harmony, sets the usual one.</p><div class="fields" id="map"></div>') + card('Gaps', '<p>A gap is silent unless you give it a note. Heard in Direct, Differences and Arranged.</p>' + fields(field('gapNote', 'A gap plays', ['Silent', ...Array.from({ length: 96 }, (_, i) => pitch(i + 24))]), field('gapLong', 'Length of a gap', [...Object.keys(TIMES), 'The whole gap'], 0, 'The whole gap is one note that lasts until the next letter.'), field('gapSound', 'Instrument of gaps', ['The instrument of the row']), field('gapLoud', 'Loudness of gaps · %', [5, 100], 60), field('gapEnds', 'Before the first and after the last letter', ['Silent', 'Like other gaps'], 0, 'A row that starts late or ends early is often just incomplete.'))) + card('Uncertain letters', '<p>X, B, Z and J in proteins. N, R, Y and the like in DNA and RNA. Those in your data also have a note each in the list above. Here you can treat them all alike.</p>' + fields(field('unsureNote', 'They play', ['The note of each letter', 'Silent', ...Array.from({ length: 96 }, (_, i) => pitch(i + 24))]), field('unsureLong', 'Their length', ['As in the list above', ...Object.keys(TIMES)]), field('unsureSound', 'Their instrument', ['The instrument of the row']), field('unsureLoud', 'Their loudness · %', [5, 100], 100), '<div>' + field('rough', 'Their tone', ['Rough tone', 'Ignore'], 0) + '<p class="hint" id="roughNote"></p></div>')) + card('How well does this mapping fit?', '<div id="fit"></div>');
 $('desc').insertAdjacentHTML('beforebegin', '<div class="fields" id="codonSettings" hidden>' + field('frame', 'Codon reading frame', ['1', '2', '3', 'All three']) + field('codonUse', 'Codon usage', ['Ignore', ...Object.keys(CODON_USE)], 0, 'A codon that is rarely used for its amino acid is held longer, as translation waits for a rare transfer RNA. The note itself does not change.') + field('frameStop', 'After a stop codon', ['Keep playing', 'Silent until a start codon', 'Silent for 10 codons', 'Silent until the first start codon'], 0, 'With a silent choice, a snare marks every start codon and a cymbal every stop codon, in all frames. After Temple (2017).') + field('frameVoices', 'Instruments of the frames', ['The instrument of the row', 'Piano, guitar and organ'], 0, 'The second tells three frames apart, also on one loudspeaker.') + '</div>');
 $('p6').innerHTML = card('', '<p>One pass through the selected range, with the current filters and mix, up to 180 seconds. A video plays the music once while it is recorded.</p><div class="row">' + button('wav', 'Render stereo WAV') + button('stems', 'Separate tracks (WAV)') + button('video', 'Record a video') + '</div><p id="progress"></p>');
 $('p26').innerHTML = card('', '<p>The notes you hear, one staff or track for each sequence and band part. PDF prints as it is. MusicXML opens in notation programs. MIDI holds notes and timing with general instruments, without audio effects, and may sound different in other programs.</p><div class="row">' + button('pdfScore', 'Save sheet music (PDF)') + button('musicxml', 'Save sheet music (MusicXML)') + button('midi', 'Save MIDI') + '</div>');

@@ -76,7 +76,7 @@
             MOST = 2600;
         if (blocks * blockHeight + 30 > MOST) throw Error('This figure is too long. With these rows, choose a range of up to ' + Math.max(1, Math.floor((MOST - 30) / blockHeight)) * PER_LINE + ' columns.');
         const c = canvas('Alignment, columns ' + (from + 1) + ' to ' + (to + 1)),
-            isGap = x => '-.*'.includes(x),
+            isGap = SS.isGap,
             totals = rows.map(r => Array.from(r.seq.slice(0, from)).filter(x => !isGap(x)).length);
         let y = 0;
         for (let start = from; start <= to; start += PER_LINE) {
@@ -96,7 +96,7 @@
                 c.text(shorten(r.name, 9, NAMES - 8), 0, at + 9.5, { fill: INK, bold: j === reference });
                 const inks = new Map();
                 Array.from(piece).forEach((x, k) => {
-                    const fill = isGap(x) ? GAP : color(x, start + k),
+                    const fill = isGap(x) ? GAP : color(x, start + k, j),
                         ink = palette && fill && SS.inkOn(fill) === '#ffffff' ? '#ffffff' : INK;
                     if (fill) c.rect(left(start + k) + .3, at, cell - .6, rowHeight - 1.5, fill);
                     if (!inks.has(ink)) inks.set(ink, []);
@@ -311,10 +311,80 @@
         xml = s => s.replace(/[&<>"]/g, x => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[x]).replace(/[\0-\x08\x0b\x0c\x0e-\x1f]/g, '');
 
     // Neighboring boxes of one color share a path, which keeps files small.
+    // Where the ink of the bold capitals of Arial begins and ends: left, right, below and above the line, in thousandths.
+    const INKED = { A: [0, 719, 0, 716], B: [73, 673, 0, 716], C: [47, 671, -12, 729], D: [72, 673, 0, 716], E: [72, 618, 0, 716], F: [73, 565, 0, 716], G: [47, 718, -13, 729], H: [73, 646, 0, 716], I: [68, 213, 0, 716], J: [17, 476, -13, 716], K: [74, 721, 0, 716], L: [76, 581, 0, 710], M: [70, 763, 0, 716], N: [74, 643, 0, 716], O: [43, 738, -13, 729], P: [72, 622, 0, 716], Q: [43, 765, -73, 729], R: [73, 717, 0, 716], S: [36, 619, -13, 729], T: [21, 591, 0, 716], U: [71, 643, -13, 716], V: [-1, 666, 0, 716], W: [3, 943, 0, 716], X: [0, 666, 0, 716], Y: [-2, 668, 0, 716], Z: [10, 593, 0, 716] };
+    // How a letter of 100 units is stretched and moved so that its ink fills a box: { a, d, x, y }, with x and y on the
+    // line it stands on. A thin I keeps some of its width, as a bar would not be read as a letter.
+    SS.glyphPlace = ({ glyph, x, y, w, h }) => {
+        const [l, r, low, high] = INKED[glyph] ?? [40, 680, 0, 716],
+            wide = Math.max(r - l, 330),
+            a = w / wide * 10,
+            d = h / (high - low) * 10;
+        return { a, d, x: x + (w - (r - l) / 10 * a) / 2 - l / 10 * a, y: y + h + low / 10 * d }
+    };
+
+    // Lines of a sequence logo. `cols` are the columns, `at(i)` the left edge of one, H the room for the letters under
+    // `top`. `heights` says what a full column is: all the information there can be, the most there is here, or 1.
+    SS.LOGO_HEIGHTS = ['Information, in bits', 'Information, enlarged to fit', 'Share of letters'];
+    SS.logoScale = (cols, kind, rows, heights, few) => {
+        if (heights === SS.LOGO_HEIGHTS[2]) return 1;
+        const top = SS.logoTop(kind);
+        if (heights !== SS.LOGO_HEIGHTS[1]) return top;
+        const most = cols.reduce((m, c) => Math.max(m, c.n ? SS.logo(c, kind, rows, few).reduce((s, x) => s + x.bits, 0) : 0), 0);
+        return Math.min(top, Math.max(.1, most))
+    };
+    SS.logoLine = ({ cols, kind, rows, from, to, at, cell, top, H, scale, heights, few, color, ink = INK, muted = MUTED, rule = RULE, gap = GREY, size = 8, gaps = true }) => {
+        const c = canvas(''),
+            share = heights === SS.LOGO_HEIGHTS[2],
+            base = top + H,
+            left = at(from),
+            step = Math.max(1, Math.ceil(size * 3.2 / cell)),
+            every = [1, 2, 5, 10, 20, 50, 100].find(k => k >= step) ?? 100;
+        for (const t of ticks(0, scale, share ? 2 : 4)) {
+            const y = base - t / scale * H;
+            c.line([[left - 4, y], [left, y]], muted, .75);
+            c.text(share ? Math.round(t * 100) + '%' : t, left - 6, y + size * .36, { anchor: 'end', size, fill: muted })
+        }
+        c.line([[left, top], [left, base]], muted, .75);
+        c.line([[left, base], [at(to) + cell, base]], rule, .75);
+        for (let i = from; i <= to; i++) {
+            let y = base;
+            const x = cols[i],
+                letters = !x.n ? [] : share ? SS.logo({ ...x, h: 0 }, kind, rows).map(l => ({ letter: l.letter, bits: x.c[l.letter] / rows })) : SS.logo(x, kind, rows, few);
+            // The smallest at the bottom, so that the most common letter is on top.
+            for (const { letter, bits } of letters.reverse()) {
+                const h = bits / scale * H;
+                if (h < .3) continue;
+                y -= h;
+                const box = { x: at(i) + cell * .03, y, w: cell * .94, h, fill: color(letter, i) ?? ink, column: i };
+                c.items.push(cell < 5 || h < 1.5 ? box : { ...box, y: y + h * .01, h: h * .98, glyph: letter })
+            }
+            if (gaps && x.n < rows) c.rect(at(i) + cell * .1, base + 2.5, cell * .8 * (1 - x.n / rows), 2.5, gap, { part: 'gaps', column: i });
+            if ((i + 1) % every === 0 || i === from && every > 1 && every - (i + 1) % every > step / 2) c.text(i + 1, at(i) + cell / 2, base + size + 8, { anchor: 'middle', size, fill: muted })
+        }
+        return c.items
+    };
+    SS.logoFigure = ({ cols, kind, rows, from, to, heights = SS.LOGO_HEIGHTS[0], few = false, color = letterColour, colors = '', per = 40 }) => {
+        const LEFT = 34,
+            H = 74,
+            BLOCK = H + 30,
+            MOST = 2600,
+            c = canvas('Sequence logo, columns ' + (from + 1) + ' to ' + (to + 1)),
+            cell = Math.min(26, (WIDTH - LEFT) / Math.min(per, to - from + 1)),
+            scale = SS.logoScale(cols.slice(from, to + 1), kind, rows, heights, few),
+            lines = Math.ceil((to - from + 1) / per);
+        if (lines * BLOCK + 40 > MOST) throw Error('This figure is too long. Choose a range of up to ' + Math.floor((MOST - 40) / BLOCK) * per + ' columns.');
+        let y = 6;
+        for (let start = from; start <= to; start += per, y += BLOCK) c.items.push(...SS.logoLine({ cols, kind, rows, from: start, to: Math.min(to, start + per - 1), at: i => LEFT + (i - start) * cell, cell, top: y, H, scale, heights, few, color }));
+        const says = (heights === SS.LOGO_HEIGHTS[2] ? 'Height: share of the ' + rows + ' rows' : 'Height: information in bits, out of ' + SS.logoTop(kind).toFixed(2) + (few ? ', corrected for few rows' : '')) + (cols.slice(from, to + 1).some(x => x.n < rows) ? '. Gray bars: share of gaps' : '') + (colors ? '. Colors: ' + colors : '');
+        c.text(shorten(says, 8, WIDTH), 0, y + 6, { size: 8 });
+        return c.page(y + 14)
+    };
+
     function* grouped(items) {
         let boxes = null;
         for (const i of items) {
-            if (i.image) {
+            if (i.image || i.glyph) {
                 if (boxes) yield boxes;
                 boxes = null;
                 yield i
@@ -344,7 +414,10 @@
         const size = pixels ? `width="${pixels}" height="${Math.round(pixels * fig.height / fig.width)}"` : `width="${n(fig.width / 96 * 25.4)}mm" height="${n(fig.height / 96 * 25.4)}mm"`,
             out = [`<svg xmlns="http://www.w3.org/2000/svg" ${size} viewBox="0 0 ${n(fig.width)} ${n(fig.height)}" font-family="Arial, Helvetica, sans-serif"><title>${xml(fig.title)}</title><rect width="100%" height="100%" fill="#ffffff"/>`];
         for (const i of grouped(fig.items)) {
-            if (i.boxes) out.push(`<path fill="${i.fill}" d="${i.boxes.map(b => `M${n(b.x)} ${n(b.y)}h${n(b.w)}v${n(b.h)}h${n(-b.w)}z`).join('')}"/>`);
+            if (i.glyph) {
+                const { a, d, x, y } = SS.glyphPlace(i);
+                out.push(`<text font-size="100" font-weight="bold" fill="${i.fill}" transform="matrix(${+a.toFixed(4)} 0 0 ${+d.toFixed(4)} ${n(x)} ${n(y)})">${xml(i.glyph)}</text>`)
+            } else if (i.boxes) out.push(`<path fill="${i.fill}" d="${i.boxes.map(b => `M${n(b.x)} ${n(b.y)}h${n(b.w)}v${n(b.h)}h${n(-b.w)}z`).join('')}"/>`);
             else if (i.shapes) out.push(`<path fill="${i.fill}" d="${i.shapes.map(s => s.map((p, k) => (k ? 'L' : 'M') + n(p[0]) + ' ' + n(p[1])).join('') + 'z').join('')}"/>`);
             else if (i.points) out.push(`<polyline fill="none" stroke="${i.stroke}" stroke-width="${i.width}" stroke-linejoin="round" points="${i.points.map(p => n(p[0]) + ',' + n(p[1])).join(' ')}"/>`);
             else if (i.image) out.push(`<image x="${n(i.x)}" y="${n(i.y)}" width="${n(i.w)}" height="${n(i.h)}" preserveAspectRatio="none" href="${SS.pngUrl(i.image)}"/>`);
@@ -371,7 +444,10 @@
                 out.push(`BT /F${i.bold ? 2 : 1} ${i.size} Tf ${i.turn ? `0 -1 -1 0 ${n(x)} ${n(y + shift)}` : `1 0 0 -1 ${n(x - shift)} ${n(y)}`} Tm ${latin(text)} Tj ET`)
             };
         for (const i of grouped(fig.items)) {
-            if (i.boxes) out.push(colour(i.fill) + ' rg', ...i.boxes.map(b => `${n(b.x)} ${n(b.y)} ${n(b.w)} ${n(b.h)} re`), 'f');
+            if (i.glyph) {
+                const { a, d, x, y } = SS.glyphPlace(i);
+                out.push(`${colour(i.fill)} rg BT /F2 100 Tf ${+a.toFixed(4)} 0 0 ${+(-d).toFixed(4)} ${n(x)} ${n(y)} Tm ${latin(i.glyph)} Tj ET`)
+            } else if (i.boxes) out.push(colour(i.fill) + ' rg', ...i.boxes.map(b => `${n(b.x)} ${n(b.y)} ${n(b.w)} ${n(b.h)} re`), 'f');
             else if (i.shapes) out.push(colour(i.fill) + ' rg', ...i.shapes.map(s => s.map((p, k) => `${n(p[0])} ${n(p[1])} ${k ? 'l' : 'm'}`).join('\n') + '\nh'), 'f');
             else if (i.points) out.push(`${colour(i.stroke)} RG ${i.width} w 1 j`, i.points.map((p, k) => `${n(p[0])} ${n(p[1])} ${k ? 'l' : 'm'}`).join('\n'), 'S');
             else if (i.image) out.push(`q ${n(i.w)} 0 0 ${n(-i.h)} ${n(i.x)} ${n(i.y + i.h)} cm /I${images.push(i.image) - 1} Do Q`);

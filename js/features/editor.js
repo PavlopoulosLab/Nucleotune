@@ -11,10 +11,10 @@ const EDIT_STEPS = [
     [['add', 'Add a note'], ['remove', 'Remove'], ['reset', 'Back to the sequence']]
 ];
 $('p14').innerHTML = card('', '<p>Click a note to choose it. Drag it up or down to change its pitch, sideways to move it, or drag its right end to make it longer. Double-click an empty place to add a note. Your sequence never changes, and every edit can be taken back.</p>' +
-        '<div class="row compact"><label>Part <select id="editPart"></select></label><label><input type="checkbox" id="editFit" checked> Keep to the key</label><button id="editBack" aria-label="Earlier columns">◀</button><span id="editWhere"></span><button id="editOn" aria-label="Later columns">▶</button></div>' +
-        '<canvas id="editor" tabindex="0" height="320" role="application" aria-label="Piano roll. Left and right choose a note, up and down change its pitch, with Shift by an octave. Shift with left and right moves it. Plus and minus change its length, Delete removes it, Enter plays it." aria-describedby="editSaid"></canvas>' +
-        '<p id="editSaid" role="status"></p><div id="editTools">' + EDIT_STEPS.map(g => '<div class="row">' + g.map(([k, t]) => '<button data-step="' + k + '">' + t + '</button>').join('') + '</div>').join('') + '<div class="row">' + button('editReset', 'Restore all notes') + '</div></div>' +
-        '<p class="hint">Edits go into WAV, MIDI, sheet music and saved sessions. A share link does not carry them. They belong to the listening mode you made them in. A note moved to another column still belongs to its first one, so it is silent when the range leaves that column out. The Bioscientist tab plays the data as it is, without them.</p>') +
+        '<div id="rollHome"><div id="rollBox"><div class="row compact"><label>Part <select id="editPart"></select></label><label><input type="checkbox" id="editFit" checked> Keep to the key</label><button id="editBack" aria-label="Earlier columns">◀</button><span id="editWhere"></span><button id="editOn" aria-label="Later columns">▶</button></div>' +
+        '<div id="rollPlace"><canvas id="editor" tabindex="0" height="320" role="application" aria-label="Piano roll. Left and right choose a note, up and down change its pitch, with Shift by an octave. Shift with left and right moves it. Plus and minus change its length, Delete removes it, Enter plays it." aria-describedby="editSaid"></canvas></div>' +
+        '<p id="editSaid" role="status"></p></div></div><div id="editTools">' + EDIT_STEPS.map(g => '<div class="row">' + g.map(([k, t]) => '<button data-step="' + k + '">' + t + '</button>').join('') + '</div>').join('') + '<div class="row">' + button('editReset', 'Restore all notes') + '</div></div>' +
+        '<p class="hint">Edits go into WAV, MIDI, sheet music and saved sessions. A share link does not carry them. They belong to the listening mode you made them in. A note moved to another column still belongs to its first one, so it is silent when the range leaves that column out. The Biology tab plays the data as it is, without them.</p>') +
     card('All notes', '<p>The whole range at a glance. Pitch rises upward. Green marks sequence notes and violet marks accompaniment. Click to go there.</p><canvas id="roll" height="140" role="img" aria-label="All notes of the range from left to right, higher notes further up"></canvas>');
 
 let chosen = null,
@@ -24,13 +24,14 @@ let chosen = null,
     ghosts = [],
     dragged = null;
 
-const PART_NAMES = { Harmony: 'Chords', Bass: 'Bass', Kit: 'Drums', You: 'Your part' },
+const PART_NAMES = { Harmony: 'Chords', Bass: 'Bass', Kit: 'Drums' },
     canEdit = () => view === 'music' && ROW_MODES.includes(val('mode')),
     editPart = () => val('editPart'),
     onDrums = () => partVoice(editPart())?.sound === 'Drums';
 
 // How a part sounds now, or null when it is silent.
 function partVoice(src) {
+    if (tracksAlone()) return null;
     const row = /^Row (\d+)$/.exec(src)?.[1];
     if (row) {
         const r = rows[row - 1];
@@ -42,7 +43,7 @@ function partVoice(src) {
         silent = $('bandMute' + j).checked || !num('back' + j) || (alone ? !$('bandSolo' + j).checked : rows.some(r => r.solo));
     return silent ? null : { sound: j === 2 ? 'Drums' : val('sound' + j), v: num('back' + j) / 100 * [.4, .9, .8][j], pan: num('bandPan' + j) / 100, ch: 'band' + j }
 }
-const partList = () => [...rows.map((_, j) => 'Row ' + (j + 1)), 'Harmony', 'Bass', 'Kit'].filter(partVoice).concat(take.length && takeSounds() ? ['You'] : []);
+const partList = () => [...rows.map((_, j) => 'Row ' + (j + 1)), 'Harmony', 'Bass', 'Kit'].filter(partVoice).concat([...new Set(takeHeard().map(n => trackName(n.track)))].sort());
 
 // Runs at the end of every new plan and returns how many notes came or went.
 afterPlan = () => {
@@ -51,13 +52,14 @@ afterPlan = () => {
     // Data saves what the musician made.
     if (soundOf(view) !== 'music') return 0;
     // Your part comes in the order it is kept.
-    const mine = (takeSounds() ? take : []).map((n, index) => ({ index, i: Math.floor(n.at) })).filter(({ i }) => i >= A && i <= B),
+    const heard = new Set(takeHeard()),
+        mine = take.map((n, index) => ({ n, index, src: trackName(n.track), i: Math.floor(n.at) })).filter(({ n }) => heard.has(n)).filter(({ i }) => i >= A && i <= B),
         seen = {};
-    for (const { index, i } of mine) tags.set(plan[i - A].a.filter(e => e.src === 'You')[seen[i] = (seen[i] ?? -1) + 1], { kind: 'take', index });
+    for (const { index, i, src } of mine) tags.set(plan[i - A].a.filter(e => e.src === src)[seen[src + i] = (seen[src + i] ?? -1) + 1], { kind: 'take', index });
     const mode = val('mode'),
         { dt } = timing(),
         made = SS.editNotes(plan, A, dt, edits.changed.filter(c => c.mode === mode));
-    for (const [e, tag] of made.tags) if (e.src !== 'You') tags.set(e, tag);
+    for (const [e, tag] of made.tags) if (!isTake(e.src)) tags.set(e, tag);
     ghosts = made.ghosts;
     let added = 0;
     edits.added.forEach((n, index) => {
@@ -92,7 +94,7 @@ const chosenNote = () => chosen && editable().find(x => SS.sameNote(x.tag, chose
 function chooseNote(tag, go = true) {
     chosen = tag;
     spot = null;
-    const src = tag.kind === 'take' ? 'You' : tag.kind === 'added' ? edits.added[tag.index]?.src : tag.src;
+    const src = tag.kind === 'take' ? trackName(take[tag.index]?.track) : tag.kind === 'added' ? edits.added[tag.index]?.src : tag.src;
     if (partList().includes(src)) $('editPart').value = src;
     const e = chosenEvent();
     // The page of the editor is the one the player is on.
@@ -195,7 +197,7 @@ function addNote(i, p) {
     const src = editPart(),
         voice = canEdit() && partVoice(src);
     if (!voice) {
-        if (canEdit() && src === 'You') tell('Record more notes with Piano, in the play bar, or add them to another part.');
+        if (canEdit() && isTake(src)) tell('Record more notes with Piano, in the play bar, or add them to another part.');
         return false
     }
     if (edits.added.length >= 5000) return false;
@@ -230,7 +232,9 @@ function hearNote() {
 }
 
 /* drawing */
-const EDIT_HEIGHT = 320,
+// In the middle the notes fill the view, and in the panel they have a height of their own.
+const editHeight = () => document.body.dataset.show !== 'roll' || bigAt === EDITOR ? 320 : Math.max(240, $('rollPlace').clientHeight || 320),
+    editorShown = () => page === EDITOR || document.body.dataset.show === 'roll',
     EDIT_TOP = 24,
     EDIT_LEFT = 74;
 const editWidth = () => $('editor').clientWidth || 800,
@@ -252,7 +256,7 @@ function editFrame() {
             top = clamp(Math.ceil(middle + span / 2), span - 1, 127);
         lines = Array.from({ length: span }, (_, k) => top - k)
     }
-    return { from, count, lines, cell: (editWidth() - EDIT_LEFT) / count, line: (EDIT_HEIGHT - EDIT_TOP) / lines.length }
+    return { from, count, lines, cell: (editWidth() - EDIT_LEFT) / count, line: (editHeight() - EDIT_TOP) / lines.length }
 }
 function noteBox(e, f = editFrame()) {
     const { dt } = timing();
@@ -271,17 +275,18 @@ function placeAt(x, y, f = editFrame()) {
 }
 
 function drawEditor() {
-    if (page !== EDITOR || !plan.length) return;
+    if (!editorShown() || !plan.length) return;
     roll();
     if (view !== 'music') return;
     // While other sequences are loading, the part in the menu may be a row that is no longer there.
-    const f = editFrame(),
-        [g, w] = surface('editor', EDIT_HEIGHT),
+    const high = editHeight(),
+        f = editFrame(),
+        [g, w] = surface('editor', high),
         drum = onDrums(),
         { ticks } = timing(),
         src = editPart(),
         row = /^Row (\d+)$/.exec(src)?.[1];
-    rect(g, P.bg, 0, 0, w, EDIT_HEIGHT);
+    rect(g, P.bg, 0, 0, w, high);
     const inKey = new Set(scales[val('scale')].map(s => (s + names.indexOf(val('key'))) % 12));
     f.lines.forEach((p, k) => {
         const y = EDIT_TOP + k * f.line;
@@ -292,7 +297,7 @@ function drawEditor() {
     });
     for (let c = 0; c <= f.count; c++) {
         const i = f.from + c, x = EDIT_LEFT + c * f.cell;
-        rect(g, (i - A) % ticks === 0 ? P.text : P.grid, x, EDIT_TOP, 1, EDIT_HEIGHT);
+        rect(g, (i - A) % ticks === 0 ? P.text : P.grid, x, EDIT_TOP, 1, high);
         if (c < f.count && i <= B) text(g, row ? rows[row - 1]?.seq[i] ?? '' : (i - A) % ticks === 0 ? i + 1 : '', x + f.cell / 2 - 4, 16)
     }
     const box = (e, color, alpha, hollow) => {
@@ -326,10 +331,10 @@ function drawEditor() {
         g.lineWidth = 2;
         g.strokeRect(EDIT_LEFT + (spot.i - f.from) * f.cell + 1, EDIT_TOP + f.lines.indexOf(spot.p) * f.line + 1, f.cell - 2, f.line - 3)
     }
-    if (pos >= f.from && pos < f.from + f.count) rect(g, P.cursor, EDIT_LEFT + (pos - f.from) * f.cell, EDIT_TOP, 2, EDIT_HEIGHT)
+    if (pos >= f.from && pos < f.from + f.count) rect(g, P.cursor, EDIT_LEFT + (pos - f.from) * f.cell, EDIT_TOP, 2, high)
 }
 
-const partName = src => PART_NAMES[src] ?? src.replace('Row', 'Sequence') + ', ' + rows[src.slice(4) - 1].name;
+const partName = src => PART_NAMES[src] ?? (isTake(src) ? partTitle(src) : null) ?? src.replace('Row', 'Sequence') + ', ' + rows[src.slice(4) - 1].name;
 function describeNote(x) {
     const { e, ghost } = x,
         long = Math.round(e.l / timing().dt * 10) / 10;
@@ -419,6 +424,7 @@ $('editor').onpointerdown = e => {
 };
 $('editor').onpointermove = e => {
     if (!dragged) return;
+    if (buttonUp(e)) return dropNote(true);
     const [x, y] = pointAt(e),
         { frame: f, note } = dragged,
         by = (x - dragged.x) / f.cell,

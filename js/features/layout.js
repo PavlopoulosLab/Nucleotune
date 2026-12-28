@@ -37,8 +37,9 @@ tab = function(i, scroll) {
         $('helpLaunch').click()
     }
     showPlainTab(i, scroll);
-    lastPanel[view] = i;
+    if (!exporting) lastPanel[view] = i;
     $('paneTitle').textContent = VIEW_NAMES[view];
+    $('paneSays').textContent = VIEW_SAYS[view];
     $('unfoldName').textContent = 'Open ' + VIEW_NAMES[view];
     $('panel').dataset.group = MENU[menuOf(i)][1]
 };

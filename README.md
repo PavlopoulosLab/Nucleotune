@@ -11,9 +11,13 @@
 
 <p align="center"><i>Listen to the sounds of life hidden in sequences</i></p>
 
+<p align="center"><b>From sequences to music. From music to sequences.</b></p>
+
 <p align="center">A source of ideas for musicians. A working tool for biomedical scientists, including those with low vision or hearing loss.</p>
 
-Nucleotune is a web app that runs entirely in the browser. Each row of an alignment is a player and each column is a moment in time. Musicians get styles, a mixer, a note editor and a playable keyboard. Scientists get conservation, variants, periodicity and published property mappings beside the sound.
+Nucleotune is a web app that runs entirely in the browser. Each row of an alignment is a player and each column is a moment in time. Musicians get styles, a mixer, a note editor and a playable keyboard. Scientists get conservation, variants, periodicity, sequence logos and published property mappings beside the sound. It also works backwards: a melody becomes a sequence.
+
+Use it at **<https://nucleotune.org>**. There is nothing to install and no account.
 
 ## Run it on your computer
 
@@ -54,71 +58,96 @@ If something goes wrong:
 - **No sound:** press Play once, since browsers wait for a click before they allow sound. Then check the volume in the app and on the computer.
 - **Old version after an update:** reload with Ctrl+Shift+R, or Cmd+Shift+R on a Mac.
 
-The bundled examples work without an internet connection. Fetching records and BLAST need one.
+The bundled examples work without an internet connection. Fetching records, structures (also those that come with an example) and BLAST need one.
 
 ## Find your way in the Studio
 
-The Studio has four tabs at the top, and each tab holds its own tools:
+The Studio has four workspaces at the top. One set of sequences goes through all of them, and changing the workspace keeps your selection and the place where the music is:
 
-- **Data** brings sequences in and takes work out: examples, your files, public databases, exports, sessions and sharing
-- **Musician** shapes the sound: style, tempo, harmony, rhythm, the mixer, effects and the notes. It shows the moving **Score**, the **Sheet music**, the **Waves** and the **Piano**
-- **Bioscientist** reads the biology: variants, conservation, annotations, structures, regions and repeats. It shows the **Alignment**, the **Structure** and the **Maps**
-- **Statistician** tests and compares rows. It shows the **Plots**, with the alignment of the rows you compare and the part you hear under them. The line between plot and alignment is dragged to share the room
+- **Data** (import and organize): examples, your files, public databases, rows and range
+- **Music** (compose and perform): style, notes, harmony, rhythm, the mixer and effects. It shows the **Score**, the **Sheet music**, the **Piano roll**, the **Piano** and the **Waves**
+- **Biology** (explore and interpret): variants, conservation, annotations, logos, structures and property mappings. It shows the **Alignment**, the **Structure**, the **Logo** and the **Maps**
+- **Analysis** (measure and compare): tests, signal processing, comparisons and experiments. It shows the **Plots** and the **Results**, a list of every test you ran that you can hear again, tick and save
 
-- **On the left** is the panel of the chosen tab. Its sections are framed and start folded, so you see everything a tab offers. Where a tab has two groups, such as Open and Export, they sit side by side as two tabs of their own. The arrow at the top folds the panel to a strip of icons, one per section
-- **In the middle** is what you look at, and it stays there. A handle under each view, a line with three dots, makes it taller or shorter: drag it, or use the arrow keys, and double-click for the usual height. Each view keeps its own height
+Around them:
+
+- **On the left** is the panel of the workspace. Its sections are framed, grouped and folded at first. **Enlarge**, on every section, opens it in a large window that you can move and resize. The arrow at the top folds the panel to a strip of icons, one per section
+- **In the middle** is what you look at, with **Enlarge** beside the view buttons for the whole window. A handle under each view, a line with three dots, makes it taller or shorter: drag it, or use the arrow keys, and double-click for the usual height
 - **At the bottom** is the play bar: Play, Stop, an 8-second preview, the position with a box to pull around the part you want to hear, Loop and Volume
+- **Session**, at the top, saves, loads and shares your work, and **Export** holds everything that can be saved
 - **Menu**, at the top, has Help and the colors: Light, Dark, High contrast, and Colorblind safe in light or dark
 - **From a database**, what comes back is shown in a window first: tick the records or species to import
 
-| Group | Tab | Sections |
+| Group | Workspace | Sections |
 | --- | --- | --- |
-| **Open** | Data | Import, Findings from the Explorer, Rows and reference, Range and search |
-| **Export** | Data | Sound and video, Sheet music and MIDI, Figures, Tables and sequences, Sessions and sharing |
-| **Sound** | Musician | Style and tempo, Key and harmony, Rhythm and rests, Mixer, Effects |
-| **Notes** | Musician | Find the best notes, Note map, Note editor, Letter groups, Which notes sound, Sound from properties, From a tune to a sequence |
-| **Biology** | Bioscientist | Conserved stretches, Protein annotations, Protein structures, Find regions, Repeats and melody, Variants |
-| **Tests and comparisons** | Statistician | Tests, Measurements, Two or three rows, Many rows, Listening studies |
+| **Import** | Data | Import, Align sequences, Findings from the Explorer |
+| **Dataset** | Data | Rows and reference, Range and search |
+| **Projects** | Data | Sessions and sharing |
+| **Compose** | Music | Style and tempo, Key and harmony, Note map, Find the best notes, Note editor, Music to sequence, Letter groups, Which notes sound |
+| **Arrange** | Music | Song form, Rhythm and rests, Versions |
+| **Perform** | Music | Piano and MIDI, Your recordings |
+| **Mix** | Music | Mixer, Effects |
+| **Sequences** | Biology | Conserved stretches, Protein annotations, Variants, Find regions |
+| **Profiles** | Biology | Sequence logo, Sound from properties, Your own values |
+| **Structures** | Biology | Protein structures |
+| **Statistics** | Analysis | Tests, Test settings, Measurements |
+| **Signal processing** | Analysis | Periodicity, Repeats and melody |
+| **Comparisons** | Analysis | Two or three rows, Many rows, Biology against sound |
+| **Experiments** | Analysis | Listening studies, Note maps compared |
+
+**Export**, at the top, holds Sound and video, Sheet music and MIDI, Figures, and Tables and sequences.
 
 ## Features
 
-**I am a Musician**
+**In the Music tab**
 - Thirty-five styles, from reggae, jazz and house to salsa, tango, cumbia and chiptune, Greek zeibekiko and kalamatianos, Arab maqsum, oriental tsifteteli, Balkan brass in 9/8, and Japanese, Chinese and Indian styles on their own scales (Hirajoshi, pentatonic and the raga Bhairav), with a rhythm and pattern editor, and frequency filters
-- Live score on a wavy five-line staff, and a keyboard of three octaves that lights up. Every key shows its note and the computer key that plays it, and Octave down and up move the whole piano between C1 and C8
-- A Piano view beside the Waves: a large piano over the alignment to play along with what you hear. On a tablet several fingers play a chord and a finger can slide along the keys. Every note played is written under the keys, and keys pressed together show as one chord with its name
-- Chords from motifs: known motifs, words that come back and conserved blocks each get a chord progression of their own. A motif like an earlier one starts near its chord on the circle, an unlike one far from it, and the same motif always sounds with the same harmony. The rows, motifs and chords open as a network of three layers in [Arena3D](https://www.arena3d.org/) or [NORMA](https://normaviz.org/)
+- Live score on a wavy five-line staff, and a keyboard of three octaves that lights up. Every key shows its note and the computer key that plays it, and Octave down and up move the pianos between C1 and C8
+- A Piano view beside the Waves with two large pianos: the upper one lights up with the notes of the sequence, and the lower one is yours to play along. On a tablet several fingers play a chord and a finger can slide along the keys. Every note played is written under the keys, and keys pressed together show as one chord with its name
+- Chords from motifs: known motifs, words that come back and conserved blocks each get a chord progression of their own. A motif like an earlier one starts near its chord on the circle, an unlike one far from it, and the same motif always sounds with the same harmony. The rows, motifs and chords open as a network: in an interactive viewer inside the app, which saves SVG, PDF, PNG, JPG, TIFF, GraphML and CSV, or as three layers in [Arena3D](https://www.arena3d.org/) or [NORMA](https://normaviz.org/)
 - A mixer: a strip for each sequence, the chords, the bass and the drums, each with level, live meter, pan, tone, echo, reverb, mute and solo, and a master strip
-- A note editor: change, move, add or remove single notes on a piano roll. The sequence never changes, and the Bioscientist tab always plays the data without edits
+- Chords of your own, one for each bar, and an arpeggiator with six patterns or your own steps
+- Song form: intro, verse, chorus, bridge and outro, each with its own players, loudness and chords
+- Versions: other arrangements at a press, with locks on the parts you want to keep
+- Recordings on tracks of their own, each with an instrument, level, place, mute and solo, and overdubbing
+- A note editor: change, move, add or remove single notes on a piano roll, in the middle of the window. The sequence never changes, and the Biology tab always plays the data without edits
 - Studio effects for the whole mix: reverb, echo in time with the music, chorus, warmth, bass, treble and fades, with ready-made sounds
-- Play along on the piano, the computer keys or a MIDI keyboard, kept in key if you like, and record it as a part of the piece. Count-in and click track
+- Play along on the piano, the computer keys or a MIDI keyboard, with all notes or only those in key, and record it as a part of the piece. Count-in and click track
 - Tempo by number or by name, and live MIDI output
 - Stereo WAV, separate tracks in one ZIP, MIDI and video export
 - A full score on real staves that follows the music, on a dark or a light page, saved as PDF, or as MusicXML for MuseScore, Sibelius, Finale and Dorico
 - A sound forecast that scores key, harmony and melody before you press Play, and compares palettes
-- From a tune to a sequence: write note names or use the part you recorded, and every note becomes the letter whose note is nearest in the map
-- Find the best notes: tries thousands of note mappings, uses the one with the highest forecast and recommends several others. For proteins, one keeps similar amino acids close in pitch and one keeps them close on the circle of fifths, so that mild differences between rows blend. In Arranged mode each scheme brings chords that move between neighbors on the circle
+- Music to sequence: open a MIDI or MusicXML file, write note names or use the part you recorded, and get DNA, RNA or protein letters, by nearest note, by steps or as a code that keeps every note. The original and what the sequence plays are compared by eye, by ear and in numbers
+- A note map in which every letter has its note, octave and length. Gaps are silent, or get a note, a length and an instrument of their own, and so do uncertain letters
+- Find the best notes: tries thousands of note mappings, uses the one with the highest forecast and recommends several others. For proteins, one keeps similar amino acids close in pitch and one keeps them close on the circle of fifths, so that mild differences between rows blend. Show the trade-off draws the best compromises between smooth notes and similar amino acids close in pitch, and any of them can be heard and used. In Arranged mode each scheme brings chords that move between neighbors on the circle
 
-**I am a Statistician**
-- Opens on the Plots, with the alignment under them, beside the tests, the comparisons and the listening studies. It hears the data as the Bioscientist tab does
-- Statistics: could a rhythm, repeat or motif be chance, where a sequence changes, whether two groups of rows differ, the periodicity spectrum, and whether one row is closer to the reference than another
+**In the Analysis tab**
+- Opens on the Plots, with the alignment under them. It hears the data as the Biology tab does
+- Results keeps every test you ran, with its settings and range, to hear, tick and save as CSV or as a page
+- Statistics: could a rhythm, repeat or motif be chance, where a sequence changes, whether two groups of rows differ by more than their family tree explains, the periodicity spectrum, and whether one row is closer to the reference than another
 - Two or three rows: identity with its 95% Wilson interval, whether the differences cluster (chi-square test over windows), the most common letter changes, and with a third row the relative rate test of Tajima (1993) and an odd-one-out test
+- An analysis report in one archive, to keep or to deposit with a paper: a page that says what was tested, how and with what result, the alignment, a session that opens again and a table for every result
 - Many rows: principal components, the site-independent energy of every row with a z that marks rows that fit the family badly, columns that change together (mutual information with the correction of Dunn et al. 2008, tested against shuffled columns), and a conservation landscape in which conserved letters pull the plane into wells
 - Plots that turn in three dimensions: rows by principal components or by distance, every two rows along the alignment as a surface, three rows window by window, three rows in a triangle, and the landscape. Each saves a picture and its numbers as CSV, and shows where the music is
 
-**I am a Bioscientist**
+**In the Biology tab**
+- Sequence logos that you see and hear: every column plays the notes of its letters, each as loud as the letter is tall, from an alignment, from a JASPAR, MEME or TRANSFAC matrix, or from an HMMER3 profile such as those of Pfam, which are fetched by number
 - Plays in the Direct listening mode: all sequences sound together, every letter plays its own note, in its own column, with no band or effects
 - A preview of the whole alignment in 8 seconds, as one tone for the rows you hear, then its conserved stretches one by one
 - Choice of the rows you hear, and a neighbor joining tree beside the alignment, shown with one button, to hear one branch against another
 - Domains, sites, folds and disease variants from UniProt and AlphaMissense predictions, seen and heard, with any listed variant played beside the normal protein
 - Repeats by self-similarity, local rhythm by wavelets, rows compared as melodies, and three-base word signatures
 - Consensus share, Shannon entropy, low complexity, sequence periodicity
-- Could this be chance? The strongest rhythm, the longest repeat and a motif of a sequence against 999 shuffled versions, with corrected p values, and each finding can be heard
+- Could this be chance? The strongest rhythm, the longest repeat and a motif of a sequence against 999 shuffled versions, or as many as you set, with corrected p values. A result close to its limit gets more versions by itself, and each finding can be heard
 - Bootstrap support for the branches of the tree, 95% intervals for identities and for the difference of two rows, and a sequence logo corrected for few rows
 - Where a sequence changes: borders between parts that differ in letters, water affinity, G and C, or agreement of the rows, each tested against shuffled versions and heard across
-- Two groups of rows, such as two branches of the tree, compared column by column with an exact test, corrected for all columns, and heard on two sides
+- Does the music resemble the biology? Distances between rows by their letters against distances between their melodies, with a Mantel test, shuffled note maps, facing trees, and an R script
+- Test settings: the number of shuffles, the start of the random numbers, and the correction for many tests (Benjamini and Hochberg, Holm, Bonferroni)
+- Two groups of rows, such as two branches of the tree, compared column by column, corrected for all columns, and heard on two sides. An exact test takes the rows as independent, and a second test takes their tree into account
+- Your own values for the positions, from a CSV or TSV table, heard as pitch, loudness, length, instrument, place or roughness, or seen as colors
+- Your own annotation tracks from GFF3 and GTF files, drawn over the letters
 - Single nucleotide variants from VCF, CSV or TSV, and amino acid changes in proteins, such as 7,E,V
 - Note mappings from molecular properties: water affinity and residue size for proteins, purines and pyrimidines or base pairing for DNA and RNA
-- A fit score for any mapping, against BLOSUM62 (with a Mantel test) or transitions and transversions
+- A fit score for any mapping, with a Mantel test, against ten measures of how alike amino acids are: BLOSUM and PAM tables, the distances of Grantham and Miyata, water affinity, size and the genetic code. For bases, against transitions, base pairs or chemical groups
 - Rare codons held longer, after the codon usage of human, mouse, *Escherichia coli* or yeast
 - A reference tone, a steady note on the home note of the key, to judge the letters against, and a line saying how many of them keep their mapped note
 - Codon listening in one or all three reading frames, with an instrument for each frame, start and stop cues and frames that fall silent after a stop codon (after Temple 2017), and nearest-neighbor helix stability
@@ -131,7 +160,7 @@ The Studio has four tabs at the top, and each tab holds its own tools:
 - Maps: percent identity of every two rows, the rows as points in a plane, a dot plot of two sequences, the contact map of a structure and the distance difference of two
 - How sure a structure is, heard as roughness: B-factors from an experiment, or pLDDT from a predicted model, where the scale turns round
 - Hear the tree itself: every branch a note that begins where the branch begins, lasts as long as it, and rises in pitch away from the root
-- Uncertain letters such as X, B, Z or N heard as a rougher tone
+- Uncertain letters such as X, B, Z or N heard as a rougher tone, with one note for all of them if you like
 - Print-ready figures (alignment, column profile, periodicity, notes, spectrogram): vector SVG and PDF, or PNG, JPG and TIFF at 300, 600 or 1200 dpi
 - CSV and FASTA export
 
@@ -139,13 +168,18 @@ The Studio has four tabs at the top, and each tab holds its own tools:
 - A live wave for every sequence, the chords, bass, drums and the mix, with mute and solo beside each
 - Two sequences against each other: one in each ear, their waves on both sides of a line, and their letters and notes underneath with the differences shaded
 - A box on the timeline to choose the part that plays: pull its ends or move it along
-- The alignment expands to the whole window. So does the musician's sheet music, which zooms from 50% to 300%
+- The alignment expands to the whole window. So does every other view, and the sheet music zooms from 50% to 300%
 - An explanation for every control: a short tooltip under the pointer or the Tab key, and all of it with What is this? in the Menu, also on a touch screen
 - A front page that plays insulin, hemoglobin, mitochondrial DNA or your own name
-- 53 examples to start from, 41 of them aligned families and 25 with structures from the Protein Data Bank. The first, beta globin in eight animals, comes with structures and 187 disease variants. The families have few gaps, and three with 4 to 9% show what gaps sound like: proteins such as rhodopsin, Ras and the cell cycle kinases, microRNA families and hairpins such as let-7 and miR-21, other RNAs, genes compared across species, and the marker genes that name animals, plants and bacteria (COI, rbcL and 16S). One shows a cancer mutation, KRAS G12D, beside the healthy gene. Older examples that are no longer listed still open from links
+- 61 examples to start from: 41 aligned families, 8 matrices and profiles, and 12 single sequences. 25 come with structures from the Protein Data Bank. Each alignment shows its identity and its gaps. The first, beta globin in eight animals, comes with structures and 187 disease variants. The families have few gaps, and three with 4 to 9% show what gaps sound like: proteins such as rhodopsin, Ras and the cell cycle kinases, microRNA families and hairpins such as let-7 and miR-21, other RNAs, genes compared across species, and the marker genes that name animals, plants and bacteria (COI, rbcL and 16S). One shows a cancer mutation, KRAS G12D, beside the healthy gene. Older examples that are no longer listed still open from links
 - Guided tours: hear the sickle cell change, or make a song from insulin. Two listening lessons on mutations
 - The sound scores shown before anything plays, if you want them
 - A choice of 40 instruments for each sequence and eight drum kits, all made by the browser without recordings
+- Surprise me makes another arrangement, Compare puts two settings side by side, and Explain says how the data became the sound and what the tests found
+- Every section of the panel opens in a large window of its own, such as the mixer or the note editor
+- Every small plot opens large and saves as PDF, SVG, PNG, JPG or TIFF, and every table as CSV, TSV, HTML or PDF
+- Letters and boxes of the alignment in eleven sizes
+- Sequences that are not lined up are aligned in the browser, and relatives of a protein come from UniProt
 - Paste or drop FASTA, Clustal and Stockholm alignments, or fetch data (UniProt, ENA, NCBI, Ensembl orthologs)
 - microRNAs by name, such as hsa-miR-21-5p, a whole family such as hsa-let-7, or one microRNA across species: 74,463 mature sequences of miRBase 23.1 come with the app, so this works offline
 - Look up a UniProt accession in AlphaFold DB to load a protein's sequence and its predicted structure together
@@ -186,11 +220,11 @@ GitHub Pages does not let you set headers.
 
 ## Input
 
-Aligned FASTA, Clustal, Stockholm, or one sequence per line. Protein structures as PDB or mmCIF, up to 30 MB each. `.` and `-` are gaps, `*` is a silent stop. Short rows are padded at the end; the app does not align sequences. Limits: 64 sequences, 20,000 columns, 500,000 cells, 5 MB per file. Example files are in [`samples/`](samples/).
+Aligned FASTA, Clustal, Stockholm, or one sequence per line. Matrices and profiles as JASPAR, MEME, TRANSFAC, HMMER3 or a table. Music as MIDI, MusicXML or note names. Sequences that are not aligned yet go to *Align sequences* in the Data tab, as FASTA, with at most 64 sequences of 5,000 letters. Protein structures as PDB or mmCIF, up to 60 MB each. Annotation tracks as GFF3 or GTF, up to 5,000 features. Your own values as CSV or TSV, with the position in the first column. `.` and `-` are gaps, `*` is a silent stop. In an alignment, short rows are padded at the end. Limits: 64 sequences, 20,000 columns and 500,000 cells with gaps counted, which cannot all be reached at once, and 5 MB per file. Example files are in [`samples/`](samples/).
 
 ## Privacy
 
-No server code, accounts, cookies, analytics or third-party scripts. Sequences and files stay in the browser unless you send one to BLAST or a motif network to Arena3D. Fetching a record or a structure sends only the identifier or gene symbol to the chosen database, and after a Pfam import the accessions of the chosen members go to UniProt, to look for structures. There are two exceptions. *BLAST at NCBI*, after a confirmation, sends the letters of one chosen sequence, without its name. *Arena3D* receives the names of the rows that hold a motif, the links to their records, the letters of the motifs and their chords, and keeps them for an hour. NORMA is handed the same network inside the browser. Work is held in session storage so that a refresh does not lose it, and goes when the tab closes. Only if the visitor ticks *Keep my work in this browser* does a copy stay in local storage. The theme choice is kept in local storage too.
+No server code, accounts, cookies, analytics or third-party scripts. Sequences and files stay in the browser unless you send one to BLAST or a motif network to Arena3D. Fetching a record or a structure sends only the identifier or gene symbol to the chosen database, and after a Pfam import the accessions of the chosen members go to UniProt, to look for structures. *Get annotations* sends the UniProt accessions, typed or read from the row names, to UniProt and, for human proteins, to AlphaFold DB. If you choose an example that comes with structures, their PDB codes go to rcsb.org when the Biology tab is open. There are two exceptions. *BLAST at NCBI*, after a confirmation, sends the letters of one chosen sequence, without its name. *Arena3D* receives the names of the rows that hold a motif, the links to their records, the letters of the motifs and their chords, and keeps them for an hour. NORMA is handed the same network inside the browser. Work is held in session storage so that a refresh does not lose it, and goes when the tab closes. Only if the visitor ticks *Keep my work in this browser* does a copy stay in local storage. The theme and a few choices about what the page shows are kept in local storage too.
 
 ## NAR Web Server Issue checklist
 
@@ -206,7 +240,7 @@ Measured against the [submission guidelines](https://academic.oup.com/nar/pages/
 | No tracking or third-party cookies | Met: no cookies at all |
 | Analyzes user data, not a static portal | Met |
 | Tested in two common browsers | **Open**: tested in a Chromium browser only, at phone, tablet and desktop sizes. Not yet on a real phone |
-| HTTPS, stable public URL, maintained five years | **Open**: depends on hosting |
+| HTTPS, stable public URL, maintained five years | <https://nucleotune.org>. **Open**: maintenance depends on the group |
 
 ## Development
 
@@ -222,7 +256,7 @@ The tests need a current Node.js (written on version 26) and no packages. They r
 | `js/core/` | Pure logic with tests in `tests/` |
 | `js/studio/` | Alignment model, music planner, synth, drawings, exports |
 | `js/features/` | Views, keyboard, playing along, video, tours, score, MIDI, drag and drop, comparison, note mapping, sharing, sheet music, figures, autosave, undo |
-| `js/data/` | Bundled public records, help topics, and instruments, drum kits and rhythms |
+| `js/data/` | Bundled public records, matrices and profiles, help topics, and instruments, drum kits and rhythms |
 | `css/`, `assets/` | Themes and logo |
 | `tools/make_logo.py` | Traces `tools/logo-source.webp` into the logo SVG files (needs Pillow) |
 | `tools/make_mirna.py` | Packs the mature sequences of miRBase into `js/data/mirbase.js` |
@@ -230,13 +264,17 @@ The tests need a current Node.js (written on version 26) and no packages. They r
 
 ## Data sources
 
-Networks: [Arena3Dweb](https://www.arena3d.org/) ([Karatzas et al. 2021](https://doi.org/10.1093/nar/gkab278); [Kokoli et al. 2023](https://doi.org/10.1093/nargab/lqad053)) and [NORMA](https://normaviz.org/) ([Koutrouli et al. 2022](https://doi.org/10.1016/j.gpb.2021.02.005); [Karatzas et al. 2022](https://doi.org/10.1093/bioadv/vbac036)), with their logos on the buttons that open them.
+Networks: [Arena3D](https://www.arena3d.org/) ([Karatzas et al. 2021](https://doi.org/10.1093/nar/gkab278); [Kokoli et al. 2023](https://doi.org/10.1093/nargab/lqad053); [Karatzas et al. 2026](https://doi.org/10.64898/2026.10.23.761450)) and [NORMA](https://normaviz.org/) ([Koutrouli et al. 2022](https://doi.org/10.1016/j.gpb.2021.02.005); [Karatzas et al. 2022](https://doi.org/10.1093/bioadv/vbac036); [Baltoumas et al. 2026](https://doi.org/10.64898/2026.11.03.763961)), with their logos on the buttons that open them.
 
 Protein records from [UniProtKB](https://www.uniprot.org/) ([CC BY 4.0](https://www.uniprot.org/help/license); [The UniProt Consortium 2026](https://doi.org/10.1093/nar/gkag1225)), with the alpha and beta globin examples aligned offline using FAMSA2 ([Gudyś et al. 2026](https://doi.org/10.1038/s41587-026-03095-3)), and Sixteen globins by fitting both families to a global alignment of the human pair (BLOSUM62, gap costs 11 and 1). The families of 11 or more species were aligned progressively with BLOSUM62 and cut to the part that all members share. DNA and other RNA from [NCBI Nucleotide](https://www.ncbi.nlm.nih.gov/nuccore/). Coding genes and barcodes have equal lengths or were set codon by codon. Short RNA from [RNAcentral](https://rnacentral.org/). U6 and 5S RNA, the microRNA hairpins, HIV TAR, the coronavirus frameshift signals and the SAM riboswitches are subsets of the seed alignments of [Rfam](https://rfam.org/) (CC0; [Ontiveros-Palacios et al. 2025](https://doi.org/10.1093/nar/gkae1023)). Pfam seed alignments from [InterPro](https://www.ebi.ac.uk/interpro/) (Pfam, CC0; [Blum et al. 2026](https://doi.org/10.1093/nar/gkag1114); [Paysan-Lafosse et al. 2025](https://doi.org/10.1093/nar/gkae997)), with insert columns written in capitals; the digestive enzymes and ribonucleases are subsets of two of them. Beta globin variants from UniProtKB, limited to those [ClinVar](https://www.ncbi.nlm.nih.gov/clinvar/) calls pathogenic (public domain). Mature microRNAs from [miRBase](https://www.mirbase.org/) 23.1 (public domain). Ortholog pairs from [Ensembl](https://www.ensembl.org/). Accessions are kept in the FASTA headers.
 
 Palette rules: [Clustal X as documented by Jalview](https://www.jalview.org/help/html/colourSchemes/clustal.html), [Taylor (1997)](https://doi.org/10.1093/protein/10.7.743), hydropathy from [Kyte and Doolittle (1982)](https://doi.org/10.1016/0022-2836%2882%2990515-0), helix, strand and turn propensities from Chou and Fasman (1978) ([AAindex](https://www.genome.jp/entry/aaindex:CHOP780201)), conservation after [Livingstone and Barton (1993)](https://doi.org/10.1093/bioinformatics/9.6.745), color-blind safe set by [Okabe and Ito](https://jfly.uni-koeln.de/color/).
 
-Property values: BLOSUM62 ([Henikoff and Henikoff 1992](https://doi.org/10.1073/pnas.89.22.10915)), residue volumes ([Zamyatnin 1972](https://doi.org/10.1016/0079-6107%2872%2990005-3), via [IMGT](https://www.imgt.org/IMGTeducation/Aide-memoire/_UK/aminoacids/abbreviation.html)), DNA stacking energies ([SantaLucia 1998](https://doi.org/10.1073/pnas.95.4.1460), unified set) and RNA stacking energies ([Xia et al. 1998](https://doi.org/10.1021/bi9809425), from the Turner 2004 table of the [Nearest Neighbor Database](https://rna.urmc.rochester.edu/NNDB/)).
+Property values: BLOSUM45, 62 and 80 ([Henikoff and Henikoff 1992](https://doi.org/10.1073/pnas.89.22.10915)) and PAM30 and PAM250 (Dayhoff, Schwartz and Orcutt 1978) as distributed with [NCBI BLAST](https://ftp.ncbi.nlm.nih.gov/blast/matrices/), the distances of [Grantham (1974)](https://doi.org/10.1126/science.185.4154.862) and [Miyata, Miyazawa and Yasunaga (1979)](https://doi.org/10.1007/BF01732340) from [AAindex](https://www.genome.jp/aaindex/), residue volumes ([Zamyatnin 1972](https://doi.org/10.1016/0079-6107%2872%2990005-3), via [IMGT](https://www.imgt.org/IMGTeducation/Aide-memoire/_UK/aminoacids/abbreviation.html)), DNA stacking energies ([SantaLucia 1998](https://doi.org/10.1073/pnas.95.4.1460), unified set) and RNA stacking energies ([Xia et al. 1998](https://doi.org/10.1021/bi9809425), from the Turner 2004 table of the [Nearest Neighbor Database](https://rna.urmc.rochester.edu/NNDB/)).
+
+Binding site matrices from [JASPAR 2026](https://jaspar.elixir.no/) (CC BY 4.0): MA0139.2 CTCF, MA0106.3 TP53, MA0036.4 GATA2, MA0108.3 TBP and MA0147.4 MYC. Domain profiles from [Pfam](https://www.ebi.ac.uk/interpro/) 38 (CC0): PF00096, PF00046 and PF00018.
+
+Sequences are aligned in the browser by a new, simpler program after the plan of MUSCLE ([Edgar 2004](https://doi.org/10.1093/nar/gkh340)). Relatives of a protein come from UniRef50 ([Suzek et al. 2015](https://doi.org/10.1093/bioinformatics/btu739)).
 
 Annotations come from [UniProtKB](https://www.uniprot.org/), and predicted effects from AlphaMissense ([Cheng et al. 2023](https://doi.org/10.1126/science.adg7492)) through the [AlphaFold Protein Structure Database](https://alphafold.ebi.ac.uk/), when you ask for them. AlphaMissense Copyright (2023) DeepMind Technologies Limited, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). A shortened beta globin entry with predictions for three positions is bundled for the tour.
 

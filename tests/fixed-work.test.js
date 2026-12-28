@@ -932,7 +932,7 @@ test('B saves a bookmark only where bookmarks are shown', () => {
     run("setView('music'); tab(8); 1");
     assert.equal(press(), 1);
     // The group beside it hides the section without closing it.
-    run("pos = 3; $('groupSound').onclick(); 1");
+    run("pos = 3; $('groupSequences').onclick(); 1");
     assert.equal(press(), 1)
 });
 

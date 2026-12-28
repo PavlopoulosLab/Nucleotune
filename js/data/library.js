@@ -171,7 +171,15 @@ const shelf = [
     ['Coronavirus envelope genes', 'DNA', 'NC_045512.2 MN996532.2 MZ937000.1 MT121216.1 MT040333.1 MG772933.1 MG772934.1 NC_004718.3 AY572034.1 KF367457.1 KC881006.1 NC_014470.1 MZ190138.1', 13, 'The whole E gene of SARS-CoV-2, SARS-CoV and 11 relatives from bats, pangolins and a civet'],
     ['Digestive enzymes', 'Protein', 'P07477 P00761 P35031 P35034 P29787 P35049 P00766', 4, 'Trypsins of human, pig, two fish, a mosquito and a fungus, and a chymotrypsin. Short gaps where loops differ in length, between parts that never change'],
     ['Ribonucleases', 'Protein', 'P61823 Q29543 P00671 P00674 P00678 P00684 Q8VD88 P31346 P80929 Q64438 Q3TMQ6', 10, 'Cut RNA into pieces. Seven of them beside four angiogenins, relatives that make blood vessels grow and have a shorter loop'],
-    ['SAM riboswitches', 'RNA', 'RF00162', 8, 'An RNA that senses a small molecule and turns genes off. 16 bacteria: a core that hardly changes, and an arm of any length']
+    ['SAM riboswitches', 'RNA', 'RF00162', 8, 'An RNA that senses a small molecule and turns genes off. 16 bacteria: a core that hardly changes, and an arm of any length'],
+    ['CTCF binding site', 'DNA', 'MA0139.2', 3, 'Where CTCF holds loops of DNA. Counts of 900 sites'],
+    ['p53 binding site', 'DNA', 'MA0106.3', 5, 'Two half sites that p53 binds, one after the other'],
+    ['GATA box', 'DNA', 'MA0036.4', 1, 'What GATA2 binds in blood cells, read on the other strand'],
+    ['TATA box', 'DNA', 'MA0108.3', 2, 'Where many genes begin to be read'],
+    ['E box of MYC', 'DNA', 'MA0147.4', 0, 'CACGTG, the same on both strands'],
+    ['Zinc finger profile', 'Protein', 'PF00096', 2, 'Two cysteines and two histidines hold a zinc ion'],
+    ['Homeodomain profile', 'Protein', 'PF00046', 4, 'Shapes the body plan. The end binds DNA'],
+    ['SH3 domain profile', 'Protein', 'PF00018', 0, 'Holds stretches rich in proline']
 ];
 
 // Structures in the Protein Data Bank for the examples, by their accessions. They are fetched when an example is chosen.
@@ -225,4 +233,4 @@ const shelfVariants = {
 const shelfRetired = new Set(['Alpha globin mRNA', 'Beta globin mRNA', 'Milk casein', 'Oxytocin', 'Rhodopsin', 'Winter flounder antifreeze', 'SRY', 'Insulin mRNA', 'U6 RNA', '5S ribosomal RNA', 'Myoglobin', 'Lysozyme', 'Melittin', 'Calmodulin', 'Leptin', 'Elastin',
     'Cytochrome c', 'Insulins', 'Calmodulin, human and fly', 'Globin family', 'Cytochrome c family', 'Ubiquitin family', 'Core histone family', 'PDZ domain family', 'Short RNA', 'let-7 microRNA']);
 // How many sequences an example holds. Names may hold a > too, as in c.35G>A, so only line starts count.
-const shelfRows = ([, , ids]) => families[ids]?.match(/^>/gm).length ?? 1;
+const shelfRows = ([, , ids]) => globalThis.SS?.MATRICES?.[ids] ? 64 : families[ids]?.match(/^>/gm).length ?? 1;

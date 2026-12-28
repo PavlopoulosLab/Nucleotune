@@ -58,6 +58,15 @@ test('every order that keeps the pairs is equally likely', () => {
     for (const [s, n] of Object.entries(seen)) near(n / 6000, 1 / all.size, .03)
 });
 
+test('long runs of one letter are shuffled at once', () => {
+    const seq = [...'ACGTN'].map(x => x.repeat(150)).join(''),
+        random = SS.dice(1),
+        start = performance.now();
+    for (let i = 0; i < 20; i++) assert.equal(pairsOf(SS.shufflePairs(seq, random)), pairsOf(seq));
+    const took = performance.now() - start;
+    assert.ok(took < 1500, Math.round(took) + ' ms')
+});
+
 test('the strongest rhythm is found where it is', () => {
     near(SS.strongestRhythm('GPAGERGLKGSDGMQGTVGNFGHC'.repeat(4)).period, 3, .05);
     // One turn of a helix.
@@ -340,7 +349,8 @@ test('a border is found where the letters change, and marked, heard and saved', 
         $('changeBy').value = by;
         await wait('findBorders()');
         assert.deepEqual(run('parts.map(p => [p.from, p.to])'), [[0, 19], [20, 39]], by);
-        assert.ok(run('parts[0].p') < .01)
+        // None of the 999 shuffled versions reaches it, and the sequence itself counts as one.
+        assert.equal(run('parts[0].p'), 1 / 1000, by)
     }
     assert.match($('changeNote').textContent, /^1 border in 40 letters/);
     assert.match($('changeList').textContent, /1 to 20 average water affinity 3\.\d, repels water/);
@@ -354,6 +364,30 @@ test('a border is found where the letters change, and marked, heard and saved', 
     assert.equal($('changeCsv').disabled, false);
     run("($('to').value = 30, range(), 1)");
     run('(tab(4), 1)');
+    assert.equal(run('parts.length'), 0);
+    assert.match($('changeNote').textContent, /Search again/)
+});
+
+test('a border near the limit is tested with more shuffles, so the borders of p53 do not hang on the draw', async () => {
+    const { $, run, wait } = studio(TWO_PARTS);
+    run("(pick(shelf.findIndex(x => x[2] === 'P04637')), tab(4), 1)");
+    for (const seed of [1, 2, 3]) {
+        run('(diceBefore = globalThis.diceBefore ?? SS.dice, SS.dice = () => diceBefore(' + seed + '), 1)');
+        await wait('findBorders()');
+        assert.deepEqual(run('parts.slice(0, -1).map(p => p.to + 1)'), [62, 89, 100], 'seed ' + seed);
+        assert.ok(run('parts.slice(0, -1).every(p => p.p < .01)'))
+    }
+    assert.match($('changeNote').textContent, /^3 borders in 393 letters/);
+    assert.match($('changeHow').textContent, /9,999/)
+});
+
+test('borders by the agreement of the rows are forgotten when another row changes', async () => {
+    const { $, run, wait } = studio('>a\n' + 'A'.repeat(60) + '\n>b\n' + 'A'.repeat(30) + 'C'.repeat(30) + '\n>c\n' + 'A'.repeat(30) + 'G'.repeat(30));
+    run("(tab(4), $('changeBy').value = CHANGE_BY.share, 1)");
+    await wait('findBorders()');
+    assert.deepEqual(run('parts.map(p => p.to)'), [29, 59]);
+    // The first row stays as it is, and the others now agree everywhere.
+    run("(load('>a\\n" + 'A'.repeat(60) + "\\n>b\\n" + 'A'.repeat(60) + "\\n>c\\n" + 'A'.repeat(60) + "'), tab(4), 1)");
     assert.equal(run('parts.length'), 0);
     assert.match($('changeNote').textContent, /Search again/)
 });
@@ -389,14 +423,15 @@ test('columns that tell two groups apart are found, listed and heard on two side
     const { $, run, wait } = studio(TEN);
     run('(tab(4), 1)');
     run("(firstGroup = new Set([0, 1, 2, 3, 4]), showSplitGroups(), 1)");
-    assert.equal($('splitSizes').textContent, '5 rows against the other 5.');
+    assert.match($('splitSizes').textContent, /^5 rows against the other 5\. One of the groups is one branch of the tree/);
     await wait('compareGroups()');
     assert.deepEqual(run('split.tested.map(c => c.i)'), [1, 4]);
     assert.deepEqual(run('split.clear.map(c => c.i)'), [1]);
     // Two of the 252 ways to deal five K and five R, corrected for two columns.
     near(run('split.clear[0].corrected'), 4 / 252);
-    assert.match($('splitNote').textContent, /^1 of the 2 columns that vary differs between the groups by more than chance\. In 1 of them/);
-    assert.match($('splitList').textContent, /2K 5R 50\.016/);
+    // One change on one branch sets the halves apart.
+    assert.match($('splitNote').textContent, /^None of the 2 columns that vary differ between the groups by more than the tree explains\. 1 differs if the rows are taken as independent, which relatives are not\. In 1 of them/);
+    assert.match($('splitList').textContent, /2K 5R 51\d.*0\.016/);
     assert.deepEqual(run('splitNotes()').map(n => n.pan), [-.8, .8]);
     // Another choice of rows makes the result stale.
     const box = run('1') && $('splitRows').querySelectorAll('input')[0];

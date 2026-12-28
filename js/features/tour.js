@@ -50,7 +50,7 @@ const TOURS = [
             seek(6);
             tab(12)
         } },
-        { text: 'Last, the two places that hold the iron of the heme, where oxygen sits: letters 64 and 93. A lower bell rings there, and once in between, at 83, where a small molecule holds on that helps the blood let go of oxygen. Everything you used is in the Bioscientist tab, in Protein annotations, and it works with other proteins too.', play: true, set: () => {
+        { text: 'Last, the two places that hold the iron of the heme, where oxygen sits: letters 64 and 93. A lower bell rings there, and once in between, at 83, where a small molecule holds on that helps the blood let go of oxygen. Everything you used is in the Biology tab, in Protein annotations, and it works with other proteins too.', play: true, set: () => {
             globinPair();
             chooseRows([0]);
             hearKnown({ markAt: MARK_KINDS[1] });
@@ -64,7 +64,7 @@ const TOURS = [
             tab(LISTEN);
             showStage('score')
         } },
-        { at: 'paneTitle', text: 'The same letters in another style. Only the instrument, the band, the key and the speed changed. There are ' + styles.length + ' styles, under Sound, in Style and tempo.', play: true, set: () => {
+        { at: 'paneTitle', text: 'The same letters in another style. Only the instrument, the band, the key and the speed changed. There are ' + styles.length + ' styles, under Compose, in Style and tempo.', play: true, set: () => {
             preset(6);
             tab(LISTEN)
         } },
@@ -72,7 +72,7 @@ const TOURS = [
             ACTIONS.fx(1);
             tab(3)
         } },
-        { at: 'piano', text: 'Your turn. Type A S D F G or press the keys of the piano while it plays. Keep me in key is on, so nothing you play is wrong. Press Record what I play to add your part to the piece.', play: true, set: () => {
+        { at: 'piano', text: 'Your turn. Type A S D F G or press the keys of the piano while it plays. Press Only notes in key, and nothing you play is wrong. Press Record what I play to add your part to the piece.', play: true, set: () => {
             showPiano(true)
         } },
         { at: 'paneTitle', text: 'When you like it, save it here before you finish: sound, separate tracks, sheet music, MIDI or a video to share. Save session keeps all of it for later. After the tour your earlier work comes back.', play: false, set: () => tab(6) }
@@ -192,7 +192,7 @@ function leaveHere(parts) {
     const [seen, open] = [view, page];
     leaveTour(parts);
     setView(seen, false);
-    if (VIEW_TABS[seen].includes(open)) tab(open)
+    if (VIEW_TABS[seen].includes(open) || EXPORTS.includes(open)) tab(open)
 }
 function endTour() {
     if (!touring) return;

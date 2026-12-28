@@ -6,15 +6,25 @@ const TUNED_PALETTES = 6,
     SAME_SOUND = .02,
     SLICE_MS = 30;
 let searching = null,
-    schemes = null;
+    schemes = null,
+    // { front: [{ score, fit, scale, map }], dots: [[score, fit]], trials }
+    tradeoff = null;
+// How much smoothness counts in each search for the trade-off. Closeness in pitch counts for the rest.
+const TRADE_WEIGHTS = [0, .4, .6, .7, .8, .9, 1],
+    TRADE_PALETTES = 4,
+    TRADE_LISTED = 8,
+    exactScore = f => {
+        const parts = Object.values(f.levels).filter(x => x !== null);
+        return 100 * parts.reduce((s, x) => s + x, 0) / parts.length
+    };
 
 // Letters choose the notes only in some listening modes.
 const lettersPlay = () => now().plain && now().letters;
 // Arranged moves notes to its chords, so there the pitch says nothing about how alike two amino acids are.
 const fitCounts = () => kind === 'Protein' && val('mode') !== 'Arranged',
     chordsPlay = () => val('mode') === 'Arranged';
-const pitchFit = m => SS.proteinFit(m, { shuffles: 0 })?.fit ?? null,
-    circleFit = m => SS.proteinFit(m, { shuffles: 0, circle: true })?.fit ?? null;
+const pitchFit = m => SS.proteinFit(m, { shuffles: 0, scheme: val('fitBy') })?.fit ?? null,
+    circleFit = m => SS.proteinFit(m, { shuffles: 0, circle: true, scheme: val('fitBy') })?.fit ?? null;
 const rating = f => f ? f.slope : null;
 // Palettes that are the same notes counted from another step, such as Dorian and Minor, sound alike.
 // Major and minor ones stay apart, because their chords differ.
@@ -51,10 +61,10 @@ function withNotes(short, f) {
 // on the circle of fifths is taken, and one that no other scheme has comes first, so that there is a choice.
 function* findJourney(ask, s, taken) {
     const now = val('prog');
-    if (!chordsPlay() || now === 'Drone') return now;
+    if (!chordsPlay() || ['Drone', OWN_CHORDS].includes(now)) return now;
     const list = [];
     for (const { value: prog } of Array.from($('prog').options)) {
-        if (prog === 'Drone') continue;
+        if (['Drone', OWN_CHORDS].includes(prog)) continue;
         const score = rating(ask.rate(s.scale, s.map, prog));
         if (score !== null) list.push({ prog, score, close: SS.closeMoves(journeyChords(s.scale, prog).map(c => c.root)) ?? 0 });
         yield
@@ -123,8 +133,137 @@ const changedLetters = (m, scale, order) => {
 function schemeSetting() {
     // `sounds` is what each view remembers of its settings. The ones in use are in `settings`.
     const { settings, map: _, view, marks, sounds, ...rest } = JSON.parse(snapshot().text);
-    for (const id of ['scale', 'mapBy', 'prog', 'volume', 'tempo']) delete settings[id];
+    for (const id of ['scale', 'mapBy', 'prog', 'volume', 'tempo', 'fitSound', 'fitHow', 'fitBases', ...fitCounts() ? [] : ['fitBy']]) delete settings[id];
     return JSON.stringify([settings, rest])
+}
+
+// Runs a search in short slices, so that the page stays alive. Null when it was dropped on the way.
+async function inSlices(job, work) {
+    let end;
+    while (!end) {
+        await new Promise(r => setTimeout(r));
+        if (searching !== job) return null;
+        withNotes(true, forecast => {
+            job.rate = (scale, m, prog) => {
+                job.trials++;
+                return forecast(scale, m, prog)
+            };
+            const until = performance.now() + SLICE_MS;
+            while (!end && performance.now() < until) {
+                const { value, done } = work.next();
+                if (done) end = value
+            }
+        });
+        $('schemesNow').textContent = job.trials.toLocaleString('en') + ' mappings tried'
+    }
+    return end
+}
+
+// Mappings between the one that keeps similar amino acids closest and the smoothest one. Each search starts where the
+// one before it ended and lets smoothness count a little more. All mappings tried on the way take part.
+function* searchTradeoff(ask, starts) {
+    let front = [];
+    const dots = [];
+    for (const { scale, map: start } of starts) {
+        let at = start;
+        for (const w of TRADE_WEIGHTS) {
+            const work = SS.tuneMap(at, m => {
+                const f = ask.rate(scale, m),
+                    fit = pitchFit(m);
+                if (!f || fit === null) return null;
+                const score = exactScore(f);
+                dots.push([score, fit]);
+                if (!front.some(p => p.score >= score && p.fit >= fit)) front = SS.paretoFront([...front, { score, fit, scale, map: m }]);
+                return w * f.slope + (1 - w) * fit
+            });
+            for (let step = work.next(); ; step = work.next()) {
+                if (step.done || ask.enough) {
+                    at = step.value.map;
+                    break
+                }
+                yield
+            }
+            if (ask.enough) return { front, dots }
+        }
+    }
+    return { front, dots }
+}
+async function findTradeoff() {
+    if (searching || !schemes?.list.length || !fitCounts()) return;
+    const job = searching = { enough: false, trials: 0, raw },
+        order = Object.keys(SS.NOTE_ORDERS[kind]).find(x => x !== 'Alphabetical'),
+        now = val('scale'),
+        ordered = scale => {
+            $('scale').value = scale;
+            const m = letterOrder(order);
+            $('scale').value = now;
+            return { scale, map: m }
+        },
+        // The palette from before the search and those with the highest forecasts.
+        work = searchTradeoff(job, [...new Set([schemes.old.scale, ...schemes.list.map(s => s.scale)])].slice(0, TRADE_PALETTES).map(ordered));
+    showSchemes();
+    const end = await inSlices(job, work);
+    if (!end) return;
+    searching = null;
+    // The search listens to the first part of a long range only. What is shown counts for all of it.
+    const known = [schemes.old, ...schemes.list].filter(s => s.f);
+    tradeoff = withNotes(false, forecast => ({
+        setting: schemeSetting(),
+        trials: job.trials,
+        dots: end.dots,
+        front: SS.paretoFront([...known, ...end.front].map(p => ({ score: exactScore(forecast(p.scale, p.map)), fit: pitchFit(p.map), scale: p.scale, order, map: p.map })))
+    }));
+    showSchemes()
+}
+ACTIONS.tradeoff = () => findTradeoff().catch(e => {
+    searching = null;
+    showSchemes();
+    tell(e.message)
+});
+ACTIONS.trade = i => {
+    const s = tradeoff?.front[i];
+    if (!s) return;
+    remember();
+    putScheme({ ...s, prog: val('prog') });
+    hearIt()
+};
+ACTIONS.tradeCsv = () => {
+    if (!tradeoff) return;
+    const letters = Object.keys(tradeoff.front[0].map).sort();
+    csv('trade-off', ['forecast', 'similarity_' + val('fitBy'), 'palette', ...letters.map(x => 'note_' + x)], tradeoff.front.map(s => [s.score.toFixed(3), s.fit.toFixed(4), s.scale, ...letters.map(x => s.map[x])]))
+};
+
+// The line of the best compromises over all mappings that were tried.
+function tradeoffHtml() {
+    if (!tradeoff) return '<div class="row"><button ' + act('tradeoff') + '>Show the trade-off</button><span class="hint">Smooth notes against notes that keep similar amino acids close. Takes a few seconds.</span></div>';
+    const { front, dots, trials } = tradeoff,
+        was = schemes.old,
+        marks = [...front, ...was.f && was.fit !== null ? [{ score: exactScore(was.f), fit: was.fit }] : []],
+        [W, H, left, foot] = [380, 270, 46, 42],
+        span = list => {
+            const [lo, hi] = [Math.min(...list), Math.max(...list)], room = (hi - lo || 1) * .08;
+            return [lo - room, hi + room]
+        },
+        some = dots.filter((_, i) => i % Math.ceil(dots.length / 1500) === 0),
+        [x0, x1] = span([...marks.map(p => p.fit), ...some.map(d => d[1])]),
+        [y0, y1] = span([...marks.map(p => p.score), ...some.map(d => d[0])]),
+        x = v => (left + (v - x0) / (x1 - x0) * (W - left - 12)).toFixed(1),
+        y = v => (H - foot - (v - y0) / (y1 - y0) * (H - foot - 12)).toFixed(1),
+        ticks = (lo, hi, step) => Array.from({ length: Math.floor(hi / step + 1e-9) - Math.ceil(lo / step - 1e-9) + 1 }, (_, i) => (Math.ceil(lo / step - 1e-9) + i) * step),
+        listed = front.length <= TRADE_LISTED ? front.map((_, i) => i) : Array.from({ length: TRADE_LISTED }, (_, k) => Math.round(k * (front.length - 1) / (TRADE_LISTED - 1)));
+    return '<h4>Smoothness against similarity</h4><svg class="tradePlot" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Forecast against similarity for ' + trials.toLocaleString('en') + ' mappings. The best compromises run from forecast ' + Math.round(front[0].score) + ' with similarity ' + front[0].fit.toFixed(2) + ' to forecast ' + Math.round(front.at(-1).score) + ' with similarity ' + front.at(-1).fit.toFixed(2) + '.">' +
+        ticks(x0, x1, .2).map(v => '<text class="axis" text-anchor="middle" x="' + x(v) + '" y="' + (H - 24) + '">' + (Math.abs(v) < 1e-9 ? 0 : v).toFixed(1).replace('-', '−') + '</text>').join('') +
+        ticks(y0, y1, y1 - y0 > 40 ? 20 : y1 - y0 > 16 ? 10 : 5).map(v => '<text class="axis" text-anchor="end" x="' + (left - 8) + '" y="' + (+y(v) + 4) + '">' + v + '</text>').join('') +
+        '<text class="axis" text-anchor="middle" x="' + (left + W) / 2 + '" y="' + (H - 6) + '">Similar letters close in pitch (' + esc(val('fitBy')) + ')</text>' +
+        '<text class="axis" text-anchor="middle" transform="translate(13 ' + (H - foot) / 2 + ') rotate(-90)">Sound forecast</text>' +
+        '<g class="tried">' + some.map(([s, f]) => '<circle cx="' + x(f) + '" cy="' + y(s) + '" r="1.2"></circle>').join('') + '</g>' +
+        // Between two points of the line no mapping is known, so it goes in steps.
+        '<path class="front" d="M' + front.map((p, i) => (i ? 'V' + y(p.score) + 'H' : x(p.fit) + ' ' + y(p.score) + 'H') + x(p.fit)).join('') + '"></path>' +
+        front.map((p, i) => '<circle class="best" ' + act('trade', i) + ' cx="' + x(p.fit) + '" cy="' + y(p.score) + '" r="4"><title>Forecast ' + Math.round(p.score) + ', similarity ' + p.fit.toFixed(2) + ', ' + esc(p.scale) + '</title></circle>').join('') +
+        (marks.length > front.length ? '<circle class="was" cx="' + x(was.fit) + '" cy="' + y(exactScore(was.f)) + '" r="5"><title>Your notes before</title></circle>' : '') + '</svg>' +
+        '<p class="hint">Each dot is a mapping that was tried. No mapping found is better in both respects than one on the line. The ring marks your notes before the search. Select a point of the line, or a row below, to use its notes and hear them.' + (tradeoff.setting === schemeSetting() ? '' : ' <b>Other settings have changed since.</b>') + '</p>' +
+        table(['Forecast', 'Similar letters close in pitch', 'Palette', ''], listed.map(i => [Math.round(front[i].score), front[i].fit.toFixed(2), esc(front[i].scale), '<button ' + act('trade', i) + '>▶︎ Hear it</button>'])) +
+        '<div class="row"><button ' + act('tradeCsv') + '>Trade-off CSV</button></div>'
 }
 
 async function findNotes() {
@@ -139,23 +278,9 @@ async function findNotes() {
         work = searchSchemes(job),
         old = { scale: val('scale'), order: val('mapBy'), prog: val('prog'), map: { ...map } };
     showSchemes();
-    let end;
-    while (!end) {
-        await new Promise(r => setTimeout(r));
-        if (searching !== job) return;
-        withNotes(true, forecast => {
-            job.rate = (scale, m, prog) => {
-                job.trials++;
-                return forecast(scale, m, prog)
-            };
-            const until = performance.now() + SLICE_MS;
-            while (!end && performance.now() < until) {
-                const { value, done } = work.next();
-                if (done) end = value
-            }
-        });
-        $('schemesNow').textContent = job.trials.toLocaleString('en') + ' mappings tried'
-    }
+    tradeoff = null;
+    const end = await inSlices(job, work);
+    if (!end) return;
     const seen = new Set(),
         list = withNotes(false, forecast => {
             old.f = forecast(old.scale, old.map, old.prog);
@@ -231,7 +356,8 @@ function showSchemes() {
         (!list.length ? 'No letter sounds as a note with these settings, so there was nothing to compare.' : best > from ? 'The forecast went <b>from ' + from + ' to ' + best + '</b>.' : 'Your notes already score as high as any of them, so they were kept.') +
         (schemeSetting() === setting ? '' : ' <b>Other settings have changed since, so these scores are out of date. Search again.</b>') + '</p>' +
         table(['Scheme', 'Forecast', 'In key', 'Harmony', 'Melody', ...fitCounts() ? ['Similar letters close in pitch', 'Close in harmony'] : [], ''], [...list.map(schemeRow), schemeRow(old, 'before')]) +
-        '<p class="hint">The forecast measures how smooth the notes are, not how beautiful. Every letter keeps a note of its own.' + (fitCounts() ? ' Two of the schemes keep similar amino acids close. Close in pitch suits one sequence, where you follow a line. Close in harmony suits rows played together: a mild change then tends to blend, while notes next to each other in pitch clash. With the panel wide, two columns show both for every scheme: 0 is chance and 1 is perfect.' : chordsPlay() && old.prog !== 'Drone' ? ' Each scheme brings its chords. Of those that sound equally smooth, it takes the ones that move most between neighbors on the circle of fifths.' : '') + '</p>'
+        '<p class="hint">The forecast measures how smooth the notes are, not how beautiful. Every letter keeps a note of its own.' + (fitCounts() ? ' Two of the schemes keep similar amino acids close. Close in pitch suits one sequence, where you follow a line. Close in harmony suits rows played together: a mild change then tends to blend, while notes next to each other in pitch clash. With the panel wide, two columns show both for every scheme: 0 is chance and 1 is perfect.' : chordsPlay() && old.prog !== 'Drone' ? ' Each scheme brings its chords. Of those that sound equally smooth, it takes the ones that move most between neighbors on the circle of fifths.' : '') + '</p>' +
+        (!list.length || kind !== 'Protein' ? '' : fitCounts() ? tradeoffHtml() : '<p class="hint">To weigh smooth notes against the biology of the letters, set Listening mode to Direct first.</p>')
 }
 $('findNotes').onclick = () => findNotes().catch(e => {
     searching = null;
@@ -242,6 +368,6 @@ const refreshBeforeSchemes = refresh;
 refresh = function() {
     searching = null;
     refreshBeforeSchemes();
-    if (schemes?.raw !== raw) schemes = null;
+    if (schemes?.raw !== raw) schemes = tradeoff = null;
     showSchemes()
 };

@@ -48,7 +48,7 @@ test('Help, tooltips and pages say where things are now', () => {
         page = read('help.html');
     for (const gone of ['Export panel then says', 'RNA JSON', 'downloaded HTML', 'Human and Swing', 'Under Find, choose', 'imported variants, low']) assert.doesNotMatch(manual, new RegExp(gone), gone);
     assert.doesNotMatch(tips, /turning points|set under Effects\./);
-    assert.match(page, /Keep my work in this browser<\/b> in the Data tab, under Export, in Sessions and sharing/);
+    assert.match(page, /Keep my work in this browser<\/b> in the Data tab, under Projects, in Sessions and sharing/);
     assert.doesNotMatch(page, /Open Compare and/);
     // The addresses the page may reach are the ones the README counts: four for sequences, two for structures, and
     // Arena3D, which receives the motif network.

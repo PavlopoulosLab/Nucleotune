@@ -3,17 +3,22 @@
 const SHORTEST_PART = 10,
     // A border counts when fewer than one shuffled version in a hundred changes as much.
     BORDER_SURE = .01,
+    // Between these the answer is left to the draw, so the comparison goes on to ten times as many versions.
+    BORDER_NEAR = [.003, .03],
     CHANGE_BY = { Letters: 'Letters', water: 'Water affinity', gc: 'G and C', share: 'Agreement of the rows' };
 
 $('chanceHow').closest('section').insertAdjacentHTML('afterend',
-    card('Where does the sequence change?', '<p>Finds the places in the selected range where one part ends and a different one begins.</p><div class="fields"><label>Sequence<select id="changeRow"></select></label><label>Look at<select id="changeBy"></select></label></div><div class="row"><button id="changeGo">Find the borders</button><button id="changeCsv" disabled>Save parts (CSV)</button></div><p id="changeNote" role="status"></p><div id="changeList"></div><details class="fold" id="changeHow"><summary>How this works</summary><p>The app looks for the cut that makes the two sides differ most: in their mix of letters (Bernaola-Galván and others, 1996), or in their average. It then shuffles the letters ' + SHUFFLED_VERSIONS + ' times and looks for the best cut again. The border stays if fewer than 1 in 100 shuffled versions differ as much. Each side is then searched in the same way. A part has at least ' + SHORTEST_PART + ' letters.</p><p>A border is the best single place for a change that may be gradual. Each search is a test of its own, so in a long sequence with many parts one of the borders may be chance.</p></details>') +
-    card('Do two groups of rows differ?', '<p>Finds the columns of the selected range that have different letters in two groups, such as two branches of the tree.</p><p id="splitFew"></p><div id="splitWorks"><label>First group<select id="splitFrom"></select></label><details class="fold" id="splitPick"><summary>Choose the rows yourself</summary><div id="splitRows" class="scroll"></div></details><p id="splitSizes"></p><div class="row"><button id="splitGo">Compare the groups</button><button id="splitCsv" disabled>Save columns (CSV)</button></div><p id="splitNote" role="status"></p><div id="splitList"></div></div><details class="fold" id="splitHow"><summary>How this works</summary><p>Each column gets an exact test (Fisher; Freeman and Halton, 1951): if the letters were dealt out to the rows at random, how often would the groups differ this much? Gaps are left out. The p values are corrected for all columns that were tested (Benjamini and Hochberg, 1995).</p><p>The test takes the rows as independent, and related sequences are not. Two branches of a tree differ in many columns only because each inherited its letters. A small p therefore says that the column separates the groups, not that it explains what they do. If the groups were chosen from the tree of the same letters, expect many such columns.</p></details>'));
+    card('Where does the sequence change?', '<p>Finds the places in the selected range where one part ends and a different one begins.</p><div class="fields"><label>Sequence<select id="changeRow"></select></label><label>Look at<select id="changeBy"></select></label></div><div class="row"><button id="changeGo">Find the borders</button><button id="changeCsv" disabled>Save parts (CSV)</button></div><p id="changeNote" role="status"></p><div id="changeList"></div><details class="fold" id="changeHow"><summary>How this works</summary><p>The app looks for the cut that makes the two sides differ most: in their mix of letters (Bernaola-Galván and others, 1996), or in their average. It then shuffles the letters 999 times, or as often as Test settings say, and looks for the best cut again. If the result is near the limit, with p between 0.003 and 0.03, it goes on to 9,999 versions, so that the answer does not hang on the draw. The border stays if fewer than 1 in 100 shuffled versions differ as much. Each side is then searched in the same way. A part has at least ' + SHORTEST_PART + ' letters.</p><p>A border is the best single place for a change that may be gradual. Each search is a test of its own, so in a long sequence with many parts one of the borders may be chance.</p></details>') +
+    card('Do two groups of rows differ?', '<p>Finds the columns of the selected range that have different letters in two groups, such as two branches of the tree.</p><p id="splitFew"></p><div id="splitWorks"><label>First group<select id="splitFrom"></select></label><details class="fold" id="splitPick"><summary>Choose the rows yourself</summary><div id="splitRows" class="scroll"></div></details><p id="splitSizes"></p><div class="row"><button id="splitGo">Compare the groups</button><button id="splitCsv" disabled>Save columns (CSV)</button></div><p id="splitNote" role="status"></p><div id="splitList"></div></div><details class="fold" id="splitHow"><summary>How this works</summary><p>Each column gets two tests, and gaps are left out of both. The first is an exact test (Fisher; Freeman and Halton, 1951): if the letters were dealt out to the rows at random, how often would the groups differ this much? It takes the rows as independent, and related sequences are not. Two branches of a tree differ in many columns only because each inherited its letters.</p><p>The second test takes the tree into account. It counts the fewest changes on the tree of the rows that give the column its letters (Fitch, 1971). Then it lets the letters change again, up to 9,999 times: as many changes as in the real column, on branches drawn by their length, to any letter of the alphabet, without regard to the groups. p with the tree is the share of these columns in which the letters tell the groups apart as well as in yours. A letter that arose many times, each time in the same group, gets a small p. A letter that one ancestor passed on to a whole group does not, because one change on one branch is a single event.</p><p>Both sets of p values are corrected for all columns that were tested (Benjamini and Hochberg, 1995). The tree is made from the same letters by neighbor joining and is taken as right, although parts of it may not be. For the clearest answer, choose the rows that share a property, such as a host or a habitat, from different branches.</p></details>'));
 
 /* where the sequence changes */
 let parts = [],
     partsFor = '',
+    // The search that has ended, so that one still running is not taken for a result.
+    bordersFor = '',
     changeRuns = 0;
-const changeKey = () => [num('changeRow'), val('changeBy'), kind, A, B, rows[num('changeRow')]?.seq, rows.length].join('|');
+// How far the rows agree depends on all of them, and the other measures on the chosen row alone.
+const changeKey = () => [num('changeRow'), val('changeBy'), kind, A, B, testKey(), rows.length, val('changeBy') === CHANGE_BY.share ? rows.map(r => r.seq).join() : rows[num('changeRow')]?.seq].join('|');
 
 // What is looked at, one value for each letter, and the column of each.
 function changeValues() {
@@ -49,7 +54,7 @@ async function findBorders() {
     const { values, columns } = changeValues(),
         key = changeKey(),
         run = ++changeRuns,
-        random = SS.dice(1),
+        random = testDice(),
         borders = [],
         todo = [[0, values.length]],
         stop = why => {
@@ -61,6 +66,7 @@ async function findBorders() {
     if (new Set(values).size < 2) return stop('Everything in this range is the same, so there is no border.');
     showTracts([]);
     partsFor = key;
+    bordersFor = '';
     $('changeGo').disabled = true;
     try {
         while (todo.length) {
@@ -69,12 +75,17 @@ async function findBorders() {
                 best = SS.biggestChange(own, SHORTEST_PART);
             if (!best || best.value < 1e-9) continue;
             let reached = 0;
-            // Once too many shuffled versions do as well, the rest cannot change the answer.
-            const most = BORDER_SURE * (SHUFFLED_VERSIONS + 1);
-            if (!await inPieces(SHUFFLED_VERSIONS, () => {
-                    if (reached < most && SS.biggestChange(SS.shuffleList(own, random), SHORTEST_PART).value >= best.value - 1e-9) reached++
-                }, () => $('changeNote').textContent = 'Looking for borders, ' + borders.length + ' found', () => run === changeRuns && changeKey() === key)) return forgetParts();
-            const p = (reached + 1) / (SHUFFLED_VERSIONS + 1);
+            // `limit` is the p at which the answer is no. Once so many versions do as well, the rest cannot change it.
+            const compare = (times, all, limit) => inPieces(times, () => {
+                    if (reached + 1 < limit * (all + 1) && SS.biggestChange(SS.shuffleList(own, random), SHORTEST_PART).value >= best.value - 1e-9) reached++
+                }, () => $('changeNote').textContent = 'Looking for borders, ' + borders.length + ' found', () => run === changeRuns && changeKey() === key),
+                [clear, far] = BORDER_NEAR;
+            if (!await compare(shuffles(), shuffles(), far)) return forgetParts();
+            let p = (reached + 1) / (shuffles() + 1);
+            if (p > clear && p < far) {
+                if (!await compare(moreShuffles() - shuffles(), moreShuffles(), BORDER_SURE)) return forgetParts();
+                p = (reached + 1) / (moreShuffles() + 1)
+            }
             if (p >= BORDER_SURE) continue;
             const at = from + best.at;
             borders.push({ at, p });
@@ -84,9 +95,10 @@ async function findBorders() {
         $('changeGo').disabled = false
     }
     borders.sort((a, b) => a.at - b.at);
+    bordersFor = key;
     const cuts = [0, ...borders.map(b => b.at), values.length];
     showTracts(cuts.slice(1).map((to, k) => ({ from: columns[cuts[k]], to: columns[to - 1], row: num('changeRow'), size: to - cuts[k], p: borders[k]?.p, ...tractOf(values, cuts[k], to) })));
-    $('changeNote').textContent = borders.length ? borders.length + (borders.length === 1 ? ' border' : ' borders') + ' in ' + values.length.toLocaleString('en') + ' letters. Lines in the overview, over the alignment in the Bioscientist tab, show where.' : 'No border found. The ' + values.length.toLocaleString('en') + ' letters look like one part.'
+    $('changeNote').textContent = borders.length ? borders.length + (borders.length === 1 ? ' border' : ' borders') + ' in ' + values.length.toLocaleString('en') + ' letters. Lines in the overview, over the alignment in the Biology tab, show where.' : 'No border found. The ' + values.length.toLocaleString('en') + ' letters look like one part.'
 }
 function showTracts(list) {
     parts = list.length > 1 ? list : [];
@@ -150,7 +162,16 @@ let firstGroup = new Set,
 const LEAST_ROWS = 4,
     SPLIT_SHOWN = 60,
     SPLIT_HEARD = 24,
-    splitKey = () => [kind, A, B, rows.length, [...firstGroup].sort((a, b) => a - b), rows.map(r => r.seq).join()].join('|'),
+    splitKey = () => [kind, A, B, testKey(), rows.length, [...firstGroup].sort((a, b) => a - b), rows.map(r => r.seq).join()].join('|'),
+    // Whether one of the two groups is a branch, so that a single change can set them apart.
+    isOneBranch = () => {
+        const sizes = [rows.length - firstGroup.size, firstGroup.size];
+        // A single row is a branch of its own.
+        return sizes.includes(1) || branches.some(({ list }) => {
+            const first = firstGroup.has(list[0]);
+            return list.length === sizes[+first] && list.every(j => firstGroup.has(j) === first)
+        })
+    },
     groupsReady = () => contrastRows === rows && rows.length >= LEAST_ROWS && firstGroup.size > 0 && firstGroup.size < rows.length;
 
 function fillSplit() {
@@ -187,7 +208,7 @@ function showSplitGroups() {
         ready = groupsReady(),
         // The p of a column in which the groups share no letter.
         least = ready ? SS.exactSplit([a, 0], [0, b]) : 1;
-    $('splitSizes').textContent = ready ? a + (a === 1 ? ' row' : ' rows') + ' against the other ' + b + '.' + (least >= SURE ? ' With so few rows no column can be told from chance: the smallest p there can be is ' + least.toFixed(2) + '.' : '') : 'Choose at least one row, and leave at least one out.';
+    $('splitSizes').textContent = ready ? a + (a === 1 ? ' row' : ' rows') + ' against the other ' + b + '.' + (least >= SURE ? ' With so few rows no column can be told from chance: the smallest p there can be is ' + least.toFixed(2) + '.' : '') + (rowTree() && isOneBranch() ? ' One of the groups is one branch of the tree, so a single change can set the groups apart. Few columns will differ by more than the tree explains.' : '') : 'Choose at least one row, and leave at least one out.';
     $('splitGo').disabled = !ready;
     forgetSplit();
     if (mapsShown()) drawMaps()
@@ -200,19 +221,26 @@ async function compareGroups() {
         inFirst = rows.map((_, j) => firstGroup.has(j)),
         from = A,
         to = B,
+        tree = rowTree(),
         tested = [];
     showSplit(null);
     $('splitGo').disabled = true;
     try {
         if (!await inPieces(to - from + 1, k => {
                 const c = SS.splitColumn(seqs, inFirst, from + k, kind);
-                if (c) tested.push({ i: from + k, ...c, p: SS.exactSplit(c.a, c.b) })
+                if (!c) return;
+                const letters = tree && seqs.map(s => SS.isKnown(s[from + k], kind) ? s[from + k] : null),
+                    // Every column has draws of its own, so its p does not depend on the range.
+                    { p: treeP, changes } = tree ? SS.treeSplit(tree, letters, inFirst, testDice(from + k), moreShuffles(), kind === 'Protein' ? 20 : 4) : {};
+                tested.push({ i: from + k, ...c, p: SS.exactSplit(c.a, c.b), strength: SS.cramersV(c.count), treeP, changes })
             }, share => $('splitNote').textContent = 'Comparing the columns, ' + Math.round(100 * share) + '%', () => run === splitRuns && splitKey() === key)) return
     } finally {
         $('splitGo').disabled = !groupsReady()
     }
-    SS.correctedP(tested.map(c => c.p)).forEach((p, k) => tested[k].corrected = p);
-    showSplit({ key, from, to, tested, clear: tested.filter(c => c.corrected < SURE) })
+    correct(tested.map(c => c.p)).forEach((p, k) => tested[k].corrected = p);
+    if (tree) correct(tested.map(c => c.treeP)).forEach((p, k) => tested[k].treeCorrected = p);
+    // `clear` takes the rows as independent, and `beyond` takes their tree into account.
+    showSplit({ key, from, to, tested, tree: !!tree, clear: tested.filter(c => c.corrected < SURE), beyond: tested.filter(c => c.treeCorrected < SURE) })
 }
 const lettersIn = (c, k) => Object.entries(c.count).filter(([, n]) => n[k]).sort((a, b) => b[1][k] - a[1][k] || a[0].localeCompare(b[0])),
     apartIn = c => Object.values(c.count).every(n => !n[0] || !n[1]);
@@ -221,10 +249,13 @@ function showSplit(made) {
     $('splitCsv').disabled = !made?.tested.length;
     $('splitNote').textContent = '';
     if (!made) return $('splitList').innerHTML = '';
-    const { from, to, tested, clear } = made,
+    const { from, to, tested, clear, beyond, tree } = made,
         apart = clear.filter(apartIn).length,
+        found = tree ? beyond : clear,
         n = to - from + 1;
-    $('splitNote').textContent = !tested.length ? 'No column in this range has different letters to compare.' : (clear.length || 'None') + ' of the ' + tested.length + (tested.length === 1 ? ' column that varies' : ' columns that vary') + (clear.length === 1 ? ' differs' : ' differ') + ' between the groups by more than chance.' + (apart ? ' In ' + apart + ' of them the groups have no letter in common.' : '');
+    $('splitNote').textContent = !tested.length ? 'No column in this range has different letters to compare.' : (found.length || 'None') + ' of the ' + tested.length + (tested.length === 1 ? ' column that varies' : ' columns that vary') + (found.length === 1 ? ' differs' : ' differ') + ' between the groups by more than ' + (tree ? 'the tree explains. ' + (clear.length || 'None') + (clear.length === 1 ? ' differs' : ' differ') + ' if the rows are taken as independent, which relatives are not.' : 'chance, if the rows are taken as independent. There are too many rows here to take their tree into account.') + (apart ? ' In ' + apart + ' of them the groups have no letter in common.' : '') +
+        // The smallest p there can be, corrected as the only small one among all columns.
+        (tree && !beyond.length && tested.length / (moreShuffles() + 1) >= SURE ? ' With so many columns a single one cannot pass this test, however clear it is. Choose a smaller range to look at one place.' : '');
     if (!tested.length) return $('splitList').innerHTML = '';
     // One bar for each column, higher for a smaller p.
     const W = 600,
@@ -233,20 +264,25 @@ function showSplit(made) {
         top = Math.max(2, ...tested.map(size)),
         w = W / n,
         line = H - -Math.log10(SURE) / top * (H - 6),
-        list = [...clear].sort((a, b) => a.corrected - b.corrected || a.i - b.i).slice(0, SPLIT_SHOWN),
+        shown = tested.filter(c => c.corrected < SURE || c.treeCorrected < SURE),
+        order = c => tree ? c.treeP : c.p,
+        list = [...shown].sort((a, b) => order(a) - order(b) || a.p - b.p || a.i - b.i).slice(0, SPLIT_SHOWN),
+        say = p => p < .001 ? '&lt; 0.001' : showP(p),
         cellOf = (c, k) => lettersIn(c, k).map(([x, m]) => x + ' ' + m[k]).join(', ');
-    $('splitList').innerHTML = '<svg id="splitPlot" class="histo" viewBox="0 0 ' + W + ' ' + (H + 2) + '" preserveAspectRatio="none" role="img" aria-label="Columns ' + (from + 1) + ' to ' + (to + 1) + '. ' + clear.length + ' rise above the line of p = 0.05.">' +
-        tested.map(c => '<rect class="' + (c.corrected < SURE ? 'here' : 'bar') + '" x="' + ((c.i - from) * w).toFixed(2) + '" y="' + (H - Math.max(1, size(c) / top * (H - 6))).toFixed(2) + '" width="' + Math.max(.8, w * .8).toFixed(2) + '" height="' + Math.max(1, size(c) / top * (H - 6)).toFixed(2) + '"/>').join('') +
-        '<path class="floor" d="M0 ' + (H + .5) + 'H' + W + '"/><path class="limit" d="M0 ' + line.toFixed(1) + 'H' + W + '"/></svg><p class="hint">One bar for each column from ' + (from + 1) + ' to ' + (to + 1) + ', higher for a smaller p. Above the dashed line p is below 0.05. Click to go there.</p>' +
-        (list.length ? '<div class="row"><button ' + act('hearSplit') + '>Hear the first ' + Math.min(SPLIT_HEARD, clear.length) + ' of these columns</button></div><div class="scroll splitTable"><table><thead><tr><th>Column</th><th>First group</th><th>Second group</th><th>p</th></tr></thead><tbody>' + list.map(c => '<tr><td><button ' + act('show', c.i) + '>' + (c.i + 1) + '</button></td><td>' + esc(cellOf(c, 0)) + '</td><td>' + esc(cellOf(c, 1)) + '</td><td>' + (c.corrected < .001 ? '&lt; 0.001' : showP(c.corrected)) + '</td></tr>').join('') + '</tbody></table></div>' + (clear.length > list.length ? '<p class="hint">The ' + SPLIT_SHOWN + ' clearest are listed. The CSV file has all.</p>' : '') : '')
+    $('splitList').innerHTML = '<svg id="splitPlot" class="histo" viewBox="0 0 ' + W + ' ' + (H + 2) + '" preserveAspectRatio="none" role="img" aria-label="Columns ' + (from + 1) + ' to ' + (to + 1) + '. ' + clear.length + ' rise above the line of p = 0.05 if the rows are taken as independent' + (tree ? ', and ' + beyond.length + ' differ by more than the tree explains' : '') + '.">' +
+        tested.map(c => '<rect class="' + (found.includes(c) ? 'here' : 'bar') + '" x="' + ((c.i - from) * w).toFixed(2) + '" y="' + (H - Math.max(1, size(c) / top * (H - 6))).toFixed(2) + '" width="' + Math.max(.8, w * .8).toFixed(2) + '" height="' + Math.max(1, size(c) / top * (H - 6)).toFixed(2) + '"/>').join('') +
+        '<path class="floor" d="M0 ' + (H + .5) + 'H' + W + '"/><path class="limit" d="M0 ' + line.toFixed(1) + 'H' + W + '"/></svg><p class="hint">One bar for each column from ' + (from + 1) + ' to ' + (to + 1) + ', higher for a smaller p with the rows as independent. Above the dashed line p is below 0.05.' + (tree ? ' In color: more than the tree explains.' : '') + ' Click to go there.</p>' +
+        (list.length ? '<div class="row"><button ' + act('hearSplit') + '>Hear the first ' + Math.min(SPLIT_HEARD, heardSplit(made).length) + ' of these columns</button></div><div class="scroll splitTable"><table><thead><tr><th>Column</th><th>First group</th><th>Second group</th>' + (tree ? '<th>Changes</th><th>p with the tree</th>' : '') + '<th>p, rows independent</th><th>Strength</th></tr></thead><tbody>' + list.map(c => '<tr><td><button ' + act('show', c.i) + '>' + (c.i + 1) + '</button></td><td>' + esc(cellOf(c, 0)) + '</td><td>' + esc(cellOf(c, 1)) + '</td>' + (tree ? '<td>' + c.changes + '</td><td>' + (c.treeCorrected < SURE ? '<b>' + say(c.treeCorrected) + '</b>' : say(c.treeCorrected)) + '</td>' : '') + '<td>' + say(c.corrected) + '</td><td>' + c.strength.toFixed(2) + '</td></tr>').join('') + '</tbody></table></div><p class="hint">Strength is Cramér\'s V: 0 where both groups have the same letters, 1 where they share none.</p>' + (shown.length > list.length ? '<p class="hint">The ' + SPLIT_SHOWN + ' clearest are listed. The CSV file has all.</p>' : '') : '')
 }
+// What is heard: the columns that differ by more than the tree explains, or where there are none, all that separate the groups.
+const heardSplit = ({ clear, beyond }) => beyond.length ? beyond : clear;
 // In the order of the alignment: the commonest letter of the first group on the left, then that of the second on the right.
-const splitNotes = () => split.clear.slice(0, SPLIT_HEARD).flatMap((c, k) => [0, 1].flatMap(g => {
+const splitNotes = () => heardSplit(split).slice(0, SPLIT_HEARD).flatMap((c, k) => [0, 1].flatMap(g => {
     const p = map[lettersIn(c, g)[0][0]];
     return p >= 0 ? [{ sound: 'Piano', p, l: .3, v: 1, pan: g ? .8 : -.8, at: k * .8 + g * .28 }] : []
 }));
 ACTIONS.hearSplit = () => {
-    if (split?.clear.length) playAside(splitNotes()).catch(e => tell(e.message))
+    if (split && heardSplit(split).length) playAside(splitNotes()).catch(e => tell(e.message))
 };
 function forgetSplit() {
     if (!split && !$('splitNote').textContent) return;
@@ -268,7 +304,7 @@ $('splitList').addEventListener('click', e => {
     const box = plot.getBoundingClientRect();
     ACTIONS.show(clamp(split.from + Math.floor((e.clientX - box.left) / box.width * (split.to - split.from + 1)), split.from, split.to))
 });
-$('splitCsv').onclick = () => csv('two-groups', ['column', 'first_group', 'second_group', 'no_letter_in_common', 'p', 'p_corrected'], split.tested.map(c => [c.i + 1, ...[0, 1].map(k => lettersIn(c, k).map(([x, m]) => x + m[k]).join(' ')), apartIn(c) ? 'yes' : 'no', c.p.toExponential(3), c.corrected.toExponential(3)]));
+$('splitCsv').onclick = () => csv('two-groups', ['column', 'first_group', 'second_group', 'no_letter_in_common', 'p', 'p_corrected', 'cramers_v', 'changes_on_tree', 'p_tree', 'p_tree_corrected'], split.tested.map(c => [c.i + 1, ...[0, 1].map(k => lettersIn(c, k).map(([x, m]) => x + m[k]).join(' ')), apartIn(c) ? 'yes' : 'no', c.p.toExponential(3), c.corrected.toExponential(3), c.strength.toFixed(3), ...split.tree ? [c.changes, c.treeP.toExponential(3), c.treeCorrected.toExponential(3)] : ['', '', '']]));
 
 let contrastRows = null,
     contrastKind = '';

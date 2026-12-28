@@ -51,6 +51,12 @@ export function openStudio({ file = 'studio.html', confirm = () => true, url = '
             const value = vm.runInContext(code, page);
             return value === undefined ? undefined : JSON.parse(JSON.stringify(value))
         },
+        // Starts something that takes time in the page, and waits for its end.
+        wait: code => new Promise((ended, failed) => {
+            page.workDone = ended;
+            page.workFailed = failed;
+            vm.runInContext('(' + code + ').then(workDone, workFailed), 1', page)
+        }),
         // Puts something the browser would have into the page.
         give: (name, value) => page[name] = value,
         // Runs what an onclick or onchange attribute would.
