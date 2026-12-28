@@ -254,7 +254,7 @@ const MODE_NOTES = {
     'Sequence logo': 'Sequence logo: every letter of a column sounds, as loud as it is tall in bits. Where the rows agree you hear one clear note, where they differ several quieter ones, and gaps make a column quieter.',
     Differences: 'Differences: only letters that differ from the reference row sound.',
     Entropy: 'Entropy: one note per column. The more mixed the letters, the higher the pitch. The overview and the Explorer do the opposite: there, high means that the rows agree.',
-    'Imported SNVs': 'Imported SNVs: only the alternate bases you mapped sound.',
+    'Imported SNVs': 'Imported SNVs: only the new letters of the variants you mapped sound.',
     Codons: 'Codons: each codon plays its amino acid, higher when it has more affinity for water, so silent mutations sound the same. Standard genetic code. A stop codon clicks. Choose the reading frame below.',
     'Helix stability': 'Helix stability: each pair of neighboring bases plays how strongly it holds the double helix together. Higher is stronger.'
 };

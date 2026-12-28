@@ -72,3 +72,16 @@ test('relatives of a protein come from UniProt by its cluster', async () => {
     assert.equal(asked.length, 2);
     assert.match($('alignNote').textContent, /accession/i)
 });
+
+test('selenocysteine is scored as cysteine and pyrrolysine as lysine, as HMMER does', () => {
+    // The two rows share nothing but a run of U, or of U against C, or of O against K.
+    for (const [x, y] of ['UU', 'UC', 'CU', 'OO', 'OK', 'KO']) {
+        const [a, b] = align(['GGGG' + x.repeat(6) + 'PPPPPP', 'DDDDDDD' + y.repeat(6) + 'WWW']);
+        assert.equal(a.indexOf(x), b.indexOf(y), a + ' ' + b + ' ' + x + y)
+    }
+    const like = (rows, from, to) => rows.map(r => r.replaceAll(from, to)),
+        rare = ['MKTAYUAKQRUISFVKSUFSRQ', 'MKTAYUAKUISFVKSUFSRQ', 'KTAYCAKQRUISFVKSUF'];
+    assert.deepEqual(like(align(rare), 'U', 'C'), align(like(rare, 'U', 'C')));
+    // An X still says nothing, and the letters themselves stay.
+    assert.deepEqual(align(rare).map(r => r.replace(/-/g, '')), rare)
+});

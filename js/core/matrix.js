@@ -177,7 +177,7 @@
     SS.readProfile = text => {
         const m = SS.readMatrix(text);
         return m && {
-            text: firstOnly(text, m), format: m.format, profile: SS.matrixProfile(m),
+            text: firstOnly(text, m), format: m.format, profile: { ...SS.matrixProfile(m), letters: Object.keys(m.positions[0]).join('').toUpperCase() },
             note: 'Its probabilities are used as they are. The row shows the most probable letter of each position and is no real sequence.' +
                 (m.format === 'HMMER profile' ? ' The insertions of the profile are left out.' : '') + (m.more ? ' The file holds several matrices. Only the first was read.' : '')
         }

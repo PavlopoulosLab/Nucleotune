@@ -82,7 +82,7 @@ function comparePalettes() {
         for (const id of ['scale', 'mapBy'])
             for (const { value } of $(id).options) {
                 $(id).value = value;
-                map = notesFor(SS.NOTE_ORDERS[kind][val('mapBy')], Object.keys(counts).sort());
+                map = letterNotes(SS.NOTE_ORDERS[kind][val('mapBy')]);
                 prepare();
                 const f = SS.forecast(forecastNotes());
                 if (f) found.push({ id, value, f });

@@ -462,3 +462,54 @@ test('what a mapping put aside goes along with Undo, a refresh, a session and a 
     linked.run(`applyState(SS.decodeSettings(${JSON.stringify(studio('?lib=1').run('shareLink()').split('#s=')[1])})); setView('science'); setView('music'); 1`);
     assert.equal(linked.run('JSON.stringify(arrangedSound)'), '{}')
 });
+
+test('a variant to selenocysteine sounds as its own letter, not as threonine', () => {
+    const page = openStudio({ url: '?lib=0' }), { run, $ } = page;
+    run("$('type').value = 'Protein'; load('>a\\nMCKT\\n>b\\nMUKT', 'x'); $('variants').value = '2,C,U'; variants(); 1");
+    assert.equal($('report').textContent, '1 mapped alternate allele');
+    choose(page, 'Imported SNVs');
+    assert.notEqual(run('map.U'), run('map.T'));
+    const { heard, exact, of } = run('mappingShare()');
+    assert.deepEqual([heard, exact, of], [1, 1, 1])
+});
+
+test('a variant to a letter that no row has still sounds, on a note of its own', () => {
+    const page = openStudio({ url: '?lib=0' }), { run, $ } = page,
+        apply = text => { $('variants').value = text; $('apply').click() };
+    run("$('type').value = 'Protein'; load('>a\\nMCKX\\n>b\\nMCRX', 'x'); 1");
+    const before = run('({ ...map })');
+    assert.equal('U' in before, false);
+    choose(page, 'Imported SNVs');
+    apply('2,C,U');
+    const u = run('map.U');
+    // The other letters keep their notes, and U gets one that none of them has.
+    assert.deepEqual(run('({ ...map })'), { ...before, U: u });
+    assert.equal(Object.values(before).includes(u), false);
+    assert.deepEqual(run('[events().length, mappingShare().heard, mappingShare().of, mappingShare().exact]'), [1, 1, 1, 1]);
+    // O next to it has another note, and a note that was changed stays.
+    run('map.U = 40; 1');
+    apply('2,C,U\n3,K,O\n2,C,W');
+    assert.equal(run('events().length'), 3);
+    assert.equal(run('map.U'), 40);
+    assert.equal([...Object.values(before), u, 40].includes(run('map.O')), false);
+    // A new order of the notes keeps them, and a session brings the changed note back.
+    run('map.U = 41; 1');
+    const again = openStudio({ url: '?lib=0' });
+    again.run('openProject(' + run('sessionText()') + '); 1');
+    assert.equal(again.run('map.U'), 41);
+    run('remap(); 1');
+    assert.equal(run('map.U'), u);
+    // Notes that a search found before the variant came do not take its note away.
+    run('putScheme({ scale: val("scale"), order: val("mapBy"), prog: val("prog"), map: ' + JSON.stringify(before) + ' }); 1');
+    assert.equal(run('map.U'), u);
+    assert.equal(run('events().length'), 3);
+    // Without the variants the note map is as it was, and so is the link.
+    run('remap(); 1');
+    apply('');
+    assert.deepEqual(run('({ ...map })'), before);
+    // In a sequence of bases nothing is added.
+    run("$('type').value = 'RNA'; load('>a\\nACGA', 'x'); 1");
+    apply('1,A,T');
+    assert.equal(run('events().length'), 1);
+    assert.deepEqual(run('Object.keys(map).sort()'), ['A', 'C', 'G', 'U'])
+});

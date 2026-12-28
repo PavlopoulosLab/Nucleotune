@@ -11,6 +11,9 @@
     // Letters that say something about a column. B, J, X and Z in proteins, and every letter but A, C, G, T and U in DNA or RNA,
     // stand for more than one residue, so a row of them is no agreement.
     const known = (x, kind) => kind === 'Protein' ? !'BJXZ'.includes(x) : 'ACGTU'.includes(x);
+    // Tables of scores and properties hold twenty amino acids. Selenocysteine is read there as cysteine and pyrrolysine as
+    // lysine, the residues they are closest to, as HMMER does.
+    SS.usual = x => ({ U: 'C', O: 'K' })[x] ?? x;
     // A letter that names one residue, so neither a gap nor uncertain.
     SS.isKnown = (x, kind) => !SS.isGap(x) && known(x, kind);
     SS.hasKnown = (c, kind) => Object.keys(c.c).some(x => known(x, kind));
@@ -21,7 +24,8 @@
     // much as one row. The row itself is the consensus. No sequences are made up. `sites` marks such a column.
     function profileColumns({ text, format, note, profile }, type) {
         const all = [...new Set(profile.positions.flatMap(p => Object.keys(p.c)))].join(''),
-            kind = type !== 'Auto' ? type : /[^ACGTUN]/.test(all) ? 'Protein' : all.includes('U') ? 'RNA' : 'DNA',
+            // A letter that no base code has makes it a protein, even where its share is 0 everywhere.
+            kind = type !== 'Auto' ? type : /[^ACGTUN]/.test(all) || /[EFILPQ]/.test(profile.letters) ? 'Protein' : all.includes('U') ? 'RNA' : 'DNA',
             length = profile.positions.length;
         if (length > 20000) throw Error('Limit is 20,000 columns.');
         const columns = profile.positions.map(({ c, n, sites }, index) => {
@@ -142,7 +146,7 @@
                 continue
             }
             // In a protein a variant is one amino acid for another, as UniProt lists them: 7,E,V.
-            const letter = kind === 'Protein' ? /^[ACDEFGHIKLMNPQRSTVWY]$/ : /^[ACGTU]$/;
+            const letter = kind === 'Protein' ? /^[ACDEFGHIKLMNOPQRSTUVWY]$/ : /^[ACGTU]$/;
             for (const a of alt.split(/ *, */)) {
                 if (!letter.test(a) || !letter.test(r) || SS.asDna(a, kind) === SS.asDna(r, kind)) skip(kind === 'Protein' ? 'not one amino acid' : 'not SNV');
                 else if (SS.asDna(columns[i].ref, kind) !== SS.asDna(r, kind)) skip('REF mismatch');

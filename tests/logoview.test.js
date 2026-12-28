@@ -101,3 +101,34 @@ test('a matrix opened as data says that it is no alignment', () => {
     run("load('>a\\nACGT'); refresh(); 1");
     assert.equal($('madeRows').hidden, true)
 });
+
+test('the saved numbers of a protein logo hold every letter of the alignment', () => {
+    const page = openStudio(), { $, run } = page,
+        table = () => { $('logoTable').onclick(); return page.downloads.at(-1).text.trim().split('\n').map(l => l.split(',')) };
+    run("$('type').value = 'Protein'; load('>a\\nMUXK\\n>b\\nMCOB\\n>c\\nM-OK', 'x'); refresh(); 1");
+    const [head, ...body] = table();
+    assert.equal(head.join(''), 'positionACDEFGHIKLMNPQRSTVWYBOUX');
+    // Every letter is counted once, and only a gap is not.
+    assert.deepEqual(body.map(l => l.slice(1).reduce((a, x) => a + +x, 0)), [3, 2, 3, 3]);
+    assert.equal(body[1][head.indexOf('U')], '1');
+    // Without them the table has the twenty letters as before.
+    run("load('>a\\nMK\\n>b\\nMR', 'x'); refresh(); 1");
+    assert.equal(table()[0].join(''), 'positionACDEFGHIKLMNPQRSTVWY')
+});
+
+test('the saved numbers of a protein logo open as a protein, also where only A, C, G, T or U occur', () => {
+    const page = openStudio(), { $, run } = page;
+    for (const rows of ['>a\nACGT\n>b\nACGA', '>a\nUUUU\n>b\nCCUU']) {
+        run("$('type').value = 'Protein'; load(" + JSON.stringify(rows) + ", 'x'); refresh(); 1");
+        $('logoTable').onclick();
+        run("$('type').value = 'Auto'; load(" + JSON.stringify(page.downloads.at(-1).text) + ", 'x'); 1");
+        assert.equal(run('kind'), 'Protein')
+    }
+    // A matrix of bases stays one, also with columns for uncertain bases or for both T and U.
+    for (const table of ['A C G T R Y N\n1 0 0 3 0 0 0\n0 1 1 0 0 0 0', 'pos,A,C,G,T,U\n1,1,0,0,3,0\n2,0,1,1,0,0']) {
+        run("$('type').value = 'Auto'; load(" + JSON.stringify(table) + ", 'x'); 1");
+        assert.equal(run('kind'), 'DNA', table)
+    }
+    run("$('type').value = 'Auto'; load('>MA1\\nA [ 10 0 ]\\nC [ 0 5 ]\\nG [ 0 5 ]\\nT [ 0 0 ]', 'x'); 1");
+    assert.equal(run('kind'), 'DNA')
+});

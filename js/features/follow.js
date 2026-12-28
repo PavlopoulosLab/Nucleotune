@@ -12,8 +12,7 @@ function mappingShare() {
         logo = val('mode') === 'Sequence logo',
         // These modes play one line for all rows, with the first row that is heard.
         line = all || variants || logo,
-        // The alternate bases of a column, spelled as the sequences are.
-        changes = c => c.v.map(x => kind === 'RNA' ? x.a.replace('T', 'U') : x.a.replace('U', 'T')),
+        changes = c => c.v.map(altLetter),
         mine = line ? e => e.src === val('mode') : e => /^Row \d+$/.test(e.src),
         inLogo = i => logoColumnNotes(i).map(x => x.letter),
         lettersAt = e => logo ? inLogo(e.i) : variants ? changes(cols[e.i]) : [all ? cols[e.i].top : rows[+e.src.slice(4) - 1].seq[e.i]],

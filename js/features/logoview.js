@@ -225,5 +225,8 @@ $('logoTable').onclick = () => {
             count = (c, x) => (c.c[x] ?? 0) + (c.c[{ U: 'T', T: 'U' }[x]] ?? 0);
         return SS.download('logo.jaspar', '>' + (label || 'logo').replace(/\s+/g, '_') + ' ' + (A + 1) + '-' + (B + 1) + '\n' + Array.from(letters, x => x + '  [' + part.map(c => String(count(c, x)).padStart(width)).join(' ') + ' ]').join('\n') + '\n')
     }
-    SS.download('logo.csv', ['position,' + [...'ACDEFGHIKLMNPQRSTVWY'].join(','), ...part.map((c, i) => [A + i + 1, ...Array.from('ACDEFGHIKLMNPQRSTVWY', x => c.c[x] ?? 0)].join(','))].join('\n') + '\n', 'text/csv')
+    // The twenty amino acids, then any other letter of the range, such as U or X.
+    const usual = [...'ACDEFGHIKLMNPQRSTVWY'],
+        letters = [...usual, ...[...new Set(part.flatMap(c => Object.keys(c.c)))].filter(x => !usual.includes(x)).sort()];
+    SS.download('logo.csv', ['position,' + letters.join(','), ...part.map((c, i) => [A + i + 1, ...letters.map(x => c.c[x] ?? 0)].join(','))].join('\n') + '\n', 'text/csv')
 };

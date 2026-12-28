@@ -81,7 +81,7 @@
     SS.conservation = (c, rows) => {
         if (!SS.hasKnown(c, 'Protein')) return { score: 0, always: [], never: [] };
         const letters = Object.keys(c.c),
-            has = (x, set) => set.includes(x) || !KNOWN.includes(x),
+            has = (x, set) => set.includes(SS.usual(x)) || !KNOWN.includes(SS.usual(x)),
             always = PROPERTIES.filter(([, set]) => letters.every(x => has(x, set))).map(([name]) => name),
             never = c.n < rows ? [] : PROPERTIES.filter(([, set]) => !letters.some(x => has(x, set))).map(([name]) => name);
         return { score: letters.length === 1 && c.n === rows ? 11 : always.length + never.length, always, never }

@@ -112,7 +112,7 @@ function shrink(state) {
         c = Object.fromEntries(Object.entries(state.c).filter(([id, value]) => String(value) !== String(usual[id]))),
         same = (a, b) => JSON.stringify(a) === JSON.stringify(b),
         seats = rows.map((_, j) => rowMix(seat(i, j))),
-        plain = notesFor(SS.NOTE_ORDERS[kind][state.c.mapBy], Object.keys(counts).sort());
+        plain = letterNotes(SS.NOTE_ORDERS[kind][state.c.mapBy]);
     return {
         ...rest, v: 3, c,
         ...s ? { s } : {},
@@ -147,13 +147,14 @@ function applyState(state) {
     remap();
     for (const id of SHARED) setControl(id, state.c[id]);
     const refused = Object.entries({ custom: 'Custom pattern', stops: 'Manual stops' }).filter(([id]) => state.c[id] !== undefined && !(typeof state.c[id] === 'string' && PATTERNS[id].test(state.c[id]))).map(x => x[1]);
+    // Before the notes, since a variant may bring a letter.
+    variants();
     const notes = SS.safeMap(state.map);
     // Only the letters that are here. A map with letters that only proteins have is not for DNA, whose A is no alanine.
     if (notes && (kind === 'Protein' || !/[EFILPQ]/.test(Object.keys(notes).join('')))) for (const x of Object.keys(map)) if (Object.hasOwn(notes, x)) map[x] = notes[x];
     // The A of a protein is no adenine, so lengths stay within their alphabet, and with the letters that are here.
     lengths = (state.of === 'Protein') === (kind === 'Protein') ? Object.fromEntries(Object.entries(SS.safeLengths(state.long)).filter(([x]) => Object.hasOwn(map, x))) : {};
     renderMap();
-    variants();
     if (loaded) {
         applyMix(state.mix);
         const [from, to] = Array.isArray(state.r) ? state.r : [];

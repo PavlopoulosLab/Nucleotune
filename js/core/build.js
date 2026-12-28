@@ -4,15 +4,15 @@
 (() => {
     const SS = globalThis.SS ||= {};
     // Set by `npm run stamp`, which must run after every change of the app. `id` is worked out from the files.
-    SS.BUILD = { version: '1.1.0', date: '2026-12-28', id: 'ef88bdc6' };
+    SS.BUILD = { version: '1.1.0', date: '2026-12-28', id: 'b7245b77' };
 
     // The number of an algorithm rises by one when the same data and settings give another result than before, and
     // tests/algorithms.json holds the results that belong to it.
     const list = (group, all) => Object.fromEntries(Object.entries(all).map(([id, [name, version, about]]) => [id, { name, version, group, about }]));
     SS.ALGORITHMS = {
         ...list('Analysis', {
-            align: ['Align sequences', 1, 'progressive alignment along a guide tree, then refined'],
-            columns: ['Columns of the alignment', 1, 'consensus, conservation, entropy, low complexity, variants'],
+            align: ['Align sequences', 2, 'progressive alignment along a guide tree, then refined'],
+            columns: ['Columns of the alignment', 2, 'consensus, conservation, entropy, low complexity, variants'],
             logo: ['Sequence logo', 2, 'information in bits, with the correction for few rows, and the probabilities of a matrix or profile'],
             patterns: ['Patterns in one sequence', 1, 'strongest rhythm, longest repeat and motif against shuffled versions'],
             borders: ['Borders in one sequence', 1, 'cuts where the two sides differ most, against shuffled versions'],

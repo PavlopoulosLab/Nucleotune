@@ -34,7 +34,7 @@ function family(name) {
     return turns.sort()[0] + (sc.includes(3) && !sc.includes(4) ? ' minor' : '')
 }
 const palettes = () => Array.from($('scale').options, o => o.value);
-const letterOrder = name => notesFor(SS.NOTE_ORDERS[kind][name], Object.keys(counts).sort());
+const letterOrder = name => letterNotes(SS.NOTE_ORDERS[kind][name]);
 
 // Runs `f` with other notes, then puts everything back. `short` listens to the first part only, which is enough to compare.
 function withNotes(short, f) {
@@ -311,7 +311,8 @@ function putScheme(s) {
     putControl($('mapBy'), s.order);
     putControl($('prog'), s.prog);
     remap();
-    map = { ...s.map };
+    // A variant may have brought a letter since the search.
+    map = { ...map, ...s.map };
     renderMap();
     refresh()
 }

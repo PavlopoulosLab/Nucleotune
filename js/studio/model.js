@@ -155,6 +155,15 @@ function variants() {
     }
     const { found, issues } = SS.placeVariants(cols, kind, variantText, val('contig').trim());
     hits = found;
+    // A new letter gets its note, one that is gone gives it back, and the other notes stay.
+    if (kind === 'Protein') for (const x of ['O', 'U']) if (map[x] !== undefined && !counts[x] && !hits.some(h => h.a === x)) {
+        delete map[x];
+        renderMap()
+    }
+    if (kind === 'Protein' && hits.some(h => !(h.a in map))) {
+        map = { ...letterNotes(SS.NOTE_ORDERS[kind][val('mapBy')]), ...map };
+        renderMap()
+    }
     $('report').textContent = [hits.length + (hits.length === 1 ? ' mapped alternate allele' : ' mapped alternate alleles'), ...Object.entries(issues).map(([k, n]) => k + ' (' + n + ')')].join(' · ');
     $('variantTable').innerHTML = hits.length ? table(['Contig', 'Position', 'REF', 'ALT', 'ID', 'Column', profile ? 'Probability of ALT' : 'ALT in rows'], hits.slice(0, 500).map(x => [esc(x.chr), x.p, x.r, x.a, esc(x.id), jumpLink(x.i), profile ? pct(Object.entries(cols[x.i].c).reduce((s, [y, v]) => s + (SS.asDna(y, kind) === SS.asDna(x.a, kind) ? v : 0), 0)) : rows.filter(r => SS.asDna(r.seq[x.i], kind) === SS.asDna(x.a, kind)).length])) : '';
     // A musician sees how much there is to play. The rest is for the scientist view.
@@ -213,7 +222,7 @@ function remap() {
         $('mapBy').innerHTML = opts(Object.keys(orders));
         $('mapBy').value = chosen in orders ? chosen : 'Alphabetical'
     }
-    map = notesFor(orders[val('mapBy')], Object.keys(counts).sort());
+    map = letterNotes(orders[val('mapBy')]);
     renderMap()
 }
 
@@ -224,6 +233,15 @@ function notesFor(order, others = []) {
     [...order, ...others.filter(x => !order.includes(x))].forEach((x, i) => {
         if (x !== '.') out[x] = 48 + names.indexOf(val('key')) + sc[i % sc.length] + 12 * Math.floor(i / sc.length)
     });
+    return out
+}
+
+// The notes of the alphabet and of any other letter in the rows. Selenocysteine and pyrrolysine may come with a variant
+// alone. Each has its place after the others then, so nothing else moves.
+function letterNotes(order) {
+    const rare = kind === 'Protein' ? ['O', 'U'].filter(x => !counts[x]) : [],
+        out = notesFor(order, [...Object.keys(counts).sort(), ...rare]);
+    for (const x of rare) if (!hits.some(h => h.a === x)) delete out[x];
     return out
 }
 

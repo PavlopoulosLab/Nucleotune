@@ -317,3 +317,14 @@ test('a long list of low complexity runs says that it is cut short', () => {
     assert.match($('regions').textContent, /^70 highlighted runs, the first 50 shown · /);
     assert.equal($('regions').querySelectorAll('button').length, 50)
 });
+
+test('selenocysteine counts with the properties of cysteine, and pyrrolysine with those of lysine', () => {
+    for (const [rare, usual] of [['U', 'C'], ['O', 'K']]) for (const other of 'ACDEFGHIKLMNPQRSTVWY') if (other !== usual)
+        assert.deepEqual(kept(rare, other), kept(usual, other), rare + other);
+    assert.deepEqual(kept('U', 'O'), kept('C', 'K'));
+    // They are residues of their own, so a column with both is not the same letter throughout.
+    assert.equal(kept('U', 'C').score, 10);
+    assert.equal(kept('U', 'U').score, 11);
+    // X still has every property.
+    assert.deepEqual(kept('X', 'D').always, kept('D', 'D').always)
+});

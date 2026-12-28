@@ -53,7 +53,7 @@ globalThis.SS ??= {};
             letters = protein ? AMINO : BASES,
             size = letters.length,
             { open, extend } = COSTS[protein ? 'Protein' : 'bases'],
-            code = x => letters.indexOf(protein ? x : x.replace('U', 'T')),
+            code = x => letters.indexOf(protein ? SS.usual(x) : x.replace('U', 'T')),
             score = Array.from(letters, a => Float64Array.from(letters, b => protein ? SS.blosum62(a, b) : a === b ? 5 : ['AG', 'GA', 'CT', 'TC'].includes(a + b) ? -2 : -4));
         // A profile: the rows, and for each column the weighted share of every letter and of letters at all.
         const profile = rows => {

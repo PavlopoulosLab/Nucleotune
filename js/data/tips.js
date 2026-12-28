@@ -111,7 +111,7 @@ SS.TIPS = {
     logoWay: 'How the letters of a column sound: together, one after the other, or only the most common ones.',
     logoHear: 'Plays the logo over the chosen columns.',
     logoSave: 'Opens the logo in a large window, where you can save it as a figure.',
-    logoTable: 'Saves how often each letter occurs in each column, with its information in bits.',
+    logoTable: 'Saves how often each letter occurs in each column. A profile gives its probabilities.',
     logoCanvas: 'Click a column to go there and hear it. The arrow keys move from column to column.',
     logoSee: 'Shows the logo in the middle.',
     logoOpen: 'Goes to the examples of matrices and profiles under Import.',

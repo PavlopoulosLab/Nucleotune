@@ -29,6 +29,8 @@ const brightness = x => val('bright') === 'Residue size' ? SS.size(x) : undefine
 const roughness = x => val('rough') === 'Rough tone' ? SS.uncertain(x, kind)?.depth : undefined;
 // How much of its loudness a column keeps when conservation is heard. Gaps count against it.
 const agreement = c => val('consLoud') === 'Conservation' && (profile || rows.length > 1) ? .12 + .88 * SS.agreeing(c, rows.length, kind) ** 2 : 1;
+// The new letter of a variant, spelled as the sequences are. In a protein U is selenocysteine.
+const altLetter = x => kind === 'RNA' ? x.a.replace('T', 'U') : SS.asDna(x.a, kind);
 const ownSound = id => instruments.includes(val(id)) ? val(id) : null;
 // The MIDI number of a name such as C#4, or -1 for anything else.
 const pitchNamed = name => {
@@ -279,7 +281,7 @@ function makePlan() {
             let r = selected[0]?.[0];
             if (!r) continue;
             lane = selected[0][1];
-            let list = mode === 'Imported SNVs' ? c.v.map(x => kind === 'RNA' ? x.a.replace('T', 'U') : kind === 'Protein' ? x.a : x.a.replace('U', 'T')) : [c.top];
+            let list = mode === 'Imported SNVs' ? c.v.map(altLetter) : [c.top];
             for (let x of list)
                 if (allowed(x)) {
                     const { p, l, v, sound } = voices[x],

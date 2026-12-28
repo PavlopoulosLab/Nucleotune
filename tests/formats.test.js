@@ -105,6 +105,9 @@ test('variant tables with remarks, quotes, spaces and lists of alleles are read'
     for (const text of ['CHROM,POS,REF,ALT\n"chr1","11","C","A,T"', 'chr1,11,C,"A,T"', 'chr1,11,C,"A, T"', 'chr1 11 . C A,T', '#CHROM POS ID REF ALT\nchr1 11 . C A,T'])
         assert.deepEqual(place(text), ['11CA 11CT', {}], text);
     assert.deepEqual(place('2,T,A', 'MUK', 1, 'Protein'), ['', { 'REF mismatch': 1 }], 'selenocysteine is not threonine');
+    // Selenocysteine and pyrrolysine are amino acids. X, B, Z and J stand for several.
+    assert.deepEqual(place('2,U,C\n1,M,U\n3,O,K\n1,M,O', 'MUO', 1, 'Protein'), ['2UC 1MU 3OK 1MO', {}]);
+    assert.deepEqual(place('1,M,X\n1,M,B\n1,M,*\n2,U,U', 'MU', 1, 'Protein'), ['', { 'not one amino acid': 4 }]);
     assert.deepEqual(place('3,T,A', 'ACU', 1, 'RNA'), ['3TA', {}])
 });
 

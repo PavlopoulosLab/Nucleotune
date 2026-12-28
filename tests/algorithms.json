@@ -1,6 +1,6 @@
 {
  "align": {
-  "version": 1,
+  "version": 2,
   "checks": {
    "alignment": {
     "code": "(()=>{const f=(s,k)=>{const g=SS.alignSequences(s.split(' '),k);let x;while(!(x=g.next()).done);return x.value};return JSON.stringify([f('MVLSPADKTNVKAAWGKVGAHAGEYGAEAL MVLSGEDKSNIKAAWGKIGGHGAEYGAEAL MVLTAEEKSAVTALWGKVNVDEVGGEAL MVHLTDAEKAAVSCLWGKVNSDEVGGEAL MGLSDGEWQLVLNVWGKVEADIPGHGQEVL MLSEGEWQLVLHVWAKVEADVAGHGQDIL','Protein'),f('ACGTACGTTAGCCATGCAAGT ACGTACGTAGCCATGCAAGT ACGACGTTAGCCGTGCAAG ACGTATTAGCCATGCAGGT','DNA')])})()",
@@ -9,7 +9,7 @@
   }
  },
  "columns": {
-  "version": 1,
+  "version": 2,
   "checks": {
    "columnStatistics": {
     "code": "JSON.stringify([SS.readAlignment(['MKVLNGTAEDGSGIAKLWCPHNRTWYVDEA', 'MKVLNGTAEDGSGLAKLWCPHNRTFYVDEA', 'MKILNGSAEDGSGIARLWC-HNRSWYVEEA', 'MRVIDGTPEKGSGIVKMWCAHKRTWFLDQA', 'MRVIDGTPEKGTGIVKMYCAHKRTFFLDQS', 'MRIIEGSPQKGSGLVRMYX-HKRSWFLEQS'].map((s, j) => '>r' + (j + 1) + '\\n' + s).join('\\n'), 'Protein'), SS.readAlignment(['ACGTTGCA-GCTTGACNATATACCGGTTAA', 'ACGTTGCAAGCTTGACGATATACCGGTTAA', 'ACATTGCAAGTTTGACGATGTACCGGTTGA', 'GCGTCGCA-GCTCGACGACATACTGGTCAA', 'GCGTCGTAAGCTCGATGACATACTGGTCAG', 'GCATCGCAAGTTCGACGACGTACTGGCCAA'].map((s, j) => '>r' + (j + 1) + '\\n' + s).join('\\n'), 'DNA')].map(al => al.columns.map(c => [c.top, c.n, c.share.toFixed(6), c.h.toFixed(6), +c.variable, +c.conserved, SS.agreeing(c, 6, al.kind).toFixed(6)].join(' '))), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
