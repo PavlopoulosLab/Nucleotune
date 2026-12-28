@@ -191,7 +191,7 @@ test('conserved stretches sink into wells of the landscape', () => {
         edge = land.depth[1].slice(0, 5);
     assert.ok(Math.min(...middle) < 1.5 * Math.min(...edge), middle + ' / ' + edge);
     assert.equal(land.deepest, Math.min(...land.depth.flat()));
-    // A long alignment is summed into fewer columns.
+    // In a long alignment, neighboring columns are averaged into fewer.
     assert.equal(SS.landscape([ 'A'.repeat(1000), 'A'.repeat(1000)], 'Protein', { most: 100 }).columns, 100)
 });
 
@@ -434,9 +434,9 @@ test('the panels count the selected range, not a column more or less', () => {
 test('the deepest column of a long alignment is named by its place in the alignment', () => {
     const { run, $ } = openStudio({ url: '?view=stats' }),
         row = x => x.repeat(210) + 'WW' + x.repeat(108);
-    // Columns 211 and 212 are conserved. From column 11 on, two columns are summed into one.
+    // Columns 211 and 212 are conserved. From column 11 on, two columns are averaged into one.
     run("($('type').value = 'Protein', load('>a\\n" + row('A') + "\\n>b\\n" + row('C') + "\\n>c\\n" + row('D') + "'), $('from').value = 11, $('to').value = 320, range(), showLandscape(), 1)");
-    assert.match($('landNote').textContent, /around column 211 \(every 2 columns summed\)/)
+    assert.match($('landNote').textContent, /around column 211 \(every 2 columns averaged\)/)
 });
 
 test('the words of the three-row tests say how p was worked out', () => {
@@ -444,4 +444,16 @@ test('the words of the three-row tests say how p was worked out', () => {
     run("($('type').value = 'DNA', load('>a\\nCCCCAAAAAA\\n>b\\nAAAAAAAAAA\\n>c\\nAAAAAAAAAA'), showDuo(), 1)");
     assert.match($('duoOut').textContent, /4 changes on A against 0 on B, chi-square 4\.00, exact p = 0\.125/);
     assert.match($('duoOut').textContent, /Odd one out: exact p = 0\.037\./)
+});
+
+test('the uneven split of three rows names the row with the most changes only where there is one', () => {
+    const page = openStudio({ url: '?lib=0&view=stats' }), { run, $ } = page,
+        says = (x, y, z) => {
+            const rows = ['C'.repeat(x) + 'A'.repeat(y + z), 'A'.repeat(x) + 'C'.repeat(y) + 'A'.repeat(z), 'A'.repeat(x + y) + 'C'.repeat(z)];
+            run("$('type').value = 'DNA'; load(" + JSON.stringify(rows.map((s, i) => '>row' + 'ABC'[i] + '\n' + s + 'ACGT').join('\n')) + ", 'x'); $('duoA').value = 0; $('duoB').value = 1; $('duoC').value = 2; showDuo(); 1");
+            return $('duoOut').innerHTML.match(/Odd one out.*?<\/p>/)[0]
+        };
+    assert.match(says(20, 20, 2), /did not change equally often\.<\/p>/);
+    assert.match(says(20, 3, 3), /did not change equally often\. rowA has the most changes\./);
+    assert.match(says(4, 4, 4), /No sign/)
 });

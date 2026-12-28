@@ -4,7 +4,7 @@
 $('p30').insertAdjacentHTML('afterbegin', card('', '<p>Choose two rows, and a third if you like. The tests use the columns of the selected range where the rows have letters.</p>' +
     '<div class="fields"><label>Row A<select id="duoA"></select></label><label>Row B<select id="duoB"></select></label><label>Row C<select id="duoC"></select></label><label>Window<select id="duoWindow">' + opts(PLOT_WINDOWS) + '</select></label></div>' +
     '<div id="duoOut"></div><div class="row">' + button('duoPlot', 'See it in 3D') + button('duoTriangle', 'Triangle') + button('duoCsv', 'Results CSV') + '</div>' +
-    '<details class="fold"><summary>How these are worked out</summary><p>Identity is the share of shared columns with the same letter, with the 95% interval of Wilson (1927). Whether the differences cluster is a chi-square test: the share of differing letters in each window, among the columns that both rows have there, is compared with the share over the whole range, with one less degree of freedom than there are windows. A window with fewer than half its columns shared is joined to the next. The dispersion index is the chi-square over its degrees of freedom, and is close to 1 when differences fell evenly. ' +
+    '<details class="fold"><summary>How these are worked out</summary><p>Identity is the share of shared columns with the same letter, with the 95% interval of Wilson (1927). Whether the differences cluster is a chi-square test: the share of differing letters in each window, among the columns that both rows have there, is compared with the share over the whole range, with one less degree of freedom than there are windows. A window with fewer than half its columns shared is joined to the next. The dispersion index is the chi-square over its degrees of freedom, and is close to 1 when differences fell at random. ' +
     'With three rows, the relative rate test of Tajima (1993, <a target="_blank" rel="noopener" href="https://doi.org/10.1093/genetics/135.2.599">doi:10.1093/genetics/135.2.599</a>) takes C as the outgroup and compares the columns where only A differs with those where only B differs. If A and B changed equally often since they parted, the two counts differ only by chance; the test is a chi-square with one degree of freedom. The odd-one-out test compares the three counts of a single row differing with an even split, with two degrees of freedom. With fewer than 25 changes the chi-square is not reliable, so p is then exact: the chance of counts that are no likelier than these, if every change fell on any of the rows alike. Neither test corrects for several changes in one column, so with distant rows it understates the changes.</p></details>'));
 $('duoWindow').value = '20';
 
@@ -93,7 +93,7 @@ function showDuo() {
     else {
         html += '<p>The same letter in ' + two.same + ' of ' + two.both + ' columns: ' + pct(two.same / two.both) + ' identity (95% interval ' + pct(two.ci[0]) + ' to ' + pct(two.ci[1]) + ').</p>';
         if (two.p !== null) html += '<p>' + (two.both - two.same) + (two.both - two.same === 1 ? ' difference in ' : ' differences in ') + two.windows + ' windows of ' + num('duoWindow') + ' columns, dispersion index ' + two.dispersion.toFixed(2) + ', ' + pText(two.p) + '. ' +
-            (two.p < .05 ? 'The differences cluster in some stretches more than chance would put them.' : 'This is no more clustered than differences falling at random.') + '</p>';
+            (two.p < .05 ? 'The differences cluster in some stretches more than chance would put them.' : 'Differences falling at random could look like this.') + '</p>';
         if (two.changes.length) html += table(['Change', 'Columns'], two.changes.map(([k, n]) => [esc(k), n]))
     }
     duoResult = { two, three: null, names: [rows[a].name, rows[b].name, c === null ? '' : rows[c].name] };
@@ -105,8 +105,10 @@ function showDuo() {
         html += t.rate ? '<p>Relative rate, with C as the outgroup: ' + t.aOnly + (t.aOnly === 1 ? ' change' : ' changes') + ' on A against ' + t.bOnly + ' on B, chi-square ' + t.rate.chi2.toFixed(2) + ', ' + exactText(t.rate) + '. ' +
             (t.rate.p < .05 ? (t.aOnly > t.bOnly ? na : nb) + ' changed more often since the two parted.' : 'No sign that A and B changed at different rates.') + '</p>' : '<p>No column where only A or only B differs, so the rates cannot be compared.</p>';
         if (t.odd) {
-            const most = [t.aOnly, t.bOnly, t.cOnly].indexOf(Math.max(t.aOnly, t.bOnly, t.cOnly));
-            html += '<p>Odd one out: ' + exactText(t.odd) + '. ' + (t.odd.p < .05 ? [na, nb, nc][most] + ' stands out from the other two.' : 'None of the three stands out more than chance allows.') + '</p>'
+            // The test rejects an even split and no more. The row with the most changes is named only where there is one.
+            const counts = [t.aOnly, t.bOnly, t.cOnly],
+                most = counts.flatMap((x, k) => x === Math.max(...counts) ? [[na, nb, nc][k]] : []);
+            html += '<p>Odd one out: ' + exactText(t.odd) + '. ' + (t.odd.p < .05 ? 'The three rows did not change equally often.' + (most.length === 1 ? ' ' + most[0] + ' has the most changes.' : '') : 'No sign that one of the three changed more or less often than the others.') + '</p>'
         }
     }
     $('duoOut').innerHTML = html
@@ -178,7 +180,7 @@ function showLandscape() {
     const land = SS.landscape(seqs, kind, { most: 160 }),
         mean = land.depth[0].map((_, x) => land.depth.reduce((t, r) => t + r[x], 0) / n),
         deepest = mean.indexOf(Math.min(...mean));
-    $('landNote').textContent = 'Conserved letters pull the plane down into wells. The deepest lies around column ' + (A + deepest * land.bin + 1) + (land.bin > 1 ? ' (every ' + land.bin + ' columns summed)' : '') + '. It is there to explore, not to measure: its shape depends on the order of the rows, on how far the pull of a letter reaches and on the smoothing, and its depth is neither a physical energy nor a measure of evolution.'
+    $('landNote').textContent = 'Conserved letters pull the plane down into wells. The deepest lies around column ' + (A + deepest * land.bin + 1) + (land.bin > 1 ? ' (every ' + land.bin + ' columns averaged)' : '') + '. It is there to explore, not to measure: its shape depends on the order of the rows, on how far the pull of a letter reaches and on the smoothing, and its depth is neither a physical energy nor a measure of evolution.'
 }
 $('manyPca').onclick = () => showPlot('Rows by principal components');
 $('manyMds').onclick = () => showPlot('Rows by distance');
@@ -189,7 +191,7 @@ function findCoupled() {
     const { columns, vary, pairs } = SS.coupledColumns(rangeRows(), kind, { most: 15 });
     coupledFor = coupledKey();
     coupledFound = pairs.length ? { columns, vary, pairs } : null;
-    $('coupledNote').textContent = !pairs.length ? 'Fewer than two columns vary, so there is nothing to pair.' : columns + ' varying columns were paired. The ' + pairs.length + ' with the highest values are listed.' + (vary > columns ? ' These columns are the first of ' + vary.toLocaleString('en') + '. Choose a smaller range for the others.' : '');
+    $('coupledNote').textContent = !pairs.length ? 'Fewer than two columns vary and have letters in more than half of the rows, so there is nothing to pair.' : columns + ' varying columns were paired. The ' + pairs.length + ' with the highest values are listed.' + (vary > columns ? ' These columns are the first of ' + vary.toLocaleString('en') + '. Choose a smaller range for the others.' : '');
     $('coupledOut').innerHTML = !pairs.length ? '' : table(['Column', 'Column', 'Corrected MI', 'MI'],
         pairs.map(q => [jumpLink(A + q.a), jumpLink(A + q.b), q.score.toFixed(3), q.mi.toFixed(3)])) +
         (columns === 2 ? '<p class="hint">With only two varying columns there is nothing to correct for, so both numbers are the same.</p>' : '')

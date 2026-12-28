@@ -9,7 +9,7 @@ let motifFound = [], // the motifs found, strongest first: { name, text, places,
     motifScale = null, // the scale its degrees were chosen in
     motifHtml = ''; // the list as it stands on the page
 
-$('p0').insertAdjacentHTML('beforeend', card('Chords from motifs', '<p>Each motif found gets a short chord progression of its own, the same wherever it occurs. Motifs alike sit a fifth apart, unrelated ones farther. The chord journey plays everywhere else.</p>' +
+$('p0').insertAdjacentHTML('beforeend', card('Chords from motifs', '<p>Each motif found gets a short chord progression of its own, the same wherever it occurs. Motifs alike sit a fifth apart, unrelated ones as far apart as the chords of the key allow. The chord journey plays everywhere else.</p>' +
     '<div class="row compact"><button id="findMotifChords">Find motifs</button><label class="check"><input type="checkbox" id="motifChords"> Motifs choose the chords</label></div>' +
     '<p id="motifChordNote" class="hint" role="status"></p><div id="motifChordList"></div>' +
     '<div id="motifNet" hidden><p class="hint">See the rows, the motifs and the chords as a network: each row links to the motifs it holds, each motif to the chords it plays. Look at it here, or send it to another tool. Arena3D receives the network on its server and keeps it for an hour. This sends the names of the rows that hold a motif, links to their records and the letters of the motifs. NORMA receives it in this browser.</p>' +

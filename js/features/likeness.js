@@ -8,10 +8,11 @@ const LIKE_LEAST = 4,
     WARPING = 'Dynamic time warping';
 $('p39').innerHTML = card('', '<p>Compares how far the rows are from one another by their letters and by their melodies, in the selected range. The melodies are those of the note map, one note for each letter.</p><div class="row compact"><button id="likeGo" class="primary">Compare</button>' + button('likeCsv', 'Results CSV') + button('likeR', 'R script') + '</div><p id="likeNote" class="hint" role="status"></p><div id="likeTable" class="scroll"></div>') +
     '<div id="likeMore" hidden>' + card('One pair of measures', '<p id="likeSays"></p><div id="likePlot"></div><div id="likeTrees"></div>') +
-    card('Does it depend on the note map?', '<p>The same comparison with the notes in other orders, and with the same notes dealt to the letters at random.</p><div class="row compact">' + button('likeMapsGo', 'Try other note maps') + '</div><p id="likeMaps" role="status"></p><div id="likeOrders"></div>') + '</div>' +
-    '<details class="fold"><summary>What is measured</summary><p>Biology: the share of differing letters; BLOSUM62 scores over the scores of each row with itself; how often each letter occurs; the mean Miyata distance of the amino acids; and the share of changes corrected for repeated ones. For DNA and RNA there are three of these.</p><p>Sound: the mean interval in semitones between notes of the same column; the distance after stretching one melody onto the other (dynamic time warping); the note names used; the periods from 2 to 24 notes; the share of steps that go another way; and the share of columns in which only one of the two sounds.</p><p>The correlation is that of the ranks. Mantel\'s test shuffles the rows, because pairs that share a row are not independent. Rows are related by descent, so a correlation says that the sound follows the biology here, and not that listeners would hear it.</p></details>';
+    card('Does it depend on the note map?', '<p>The pair of measures chosen under Biology against sound, with the notes in other orders and with the same notes dealt to the letters at random. Compare there first.</p><div class="row compact">' + button('likeMapsGo', 'Try other note maps') + '</div><p id="likeMaps" role="status"></p><div id="likeOrders"></div>') + '</div>' +
+    '<details class="fold"><summary>What is measured</summary><p>Biology: the share of differing letters; BLOSUM62 scores over the scores of each row with itself; how often each letter occurs; the mean Miyata distance of the amino acids; and the share of changes corrected for repeated ones. DNA and RNA have the first, the third and the last. Selenocysteine (U) and pyrrolysine (O) have neither BLOSUM62 scores nor Miyata distances, so their columns are left out of those two measures.</p><p>Sound: the mean interval in semitones between notes of the same column; the distance after stretching one melody onto the other (dynamic time warping); the note names used; the periods from 2 to 24 notes; the share of steps that go another way; and the share of columns in which only one of the two sounds.</p><p>The correlation is that of the ranks. Mantel\'s test shuffles the rows, because pairs that share a row are not independent. Rows are related by descent, so a correlation says that the sound follows the biology here, and not that listeners would hear it.</p></details>';
 // { key, bio, sound, cells: [{ bio, sound, r, p, corrected, shuffled }], at, maps, orders }
 let likeness = null,
+    likeNone = '', // the key of a comparison that had nothing to compare
     likeRuns = 0;
 const likeKey = () => [kind, A, B, testKey(), JSON.stringify(map), ...rows.map(r => r.seq)].join('|'),
     likeRows = () => rows.map(r => r.seq.slice(A, B + 1)),
@@ -49,7 +50,10 @@ async function compareLikeness() {
     }
     const tested = cells.filter(c => c.p !== null);
     correct(tested.map(c => c.p)).forEach((p, k) => tested[k].corrected = p);
-    if (!tested.length) return say('All rows are equally far apart, so there is nothing to compare.');
+    if (!tested.length) {
+        likeNone = key;
+        return say('All rows are equally far apart, so there is nothing to compare.')
+    }
     likeness = { key, bio, sound, cells, at: cells.indexOf(tested.find(c => c.sound === 'Pitch intervals') ?? tested[0]), maps: null, orders: null };
     say(rows.length + ' rows, ' + rows.length * (rows.length - 1) / 2 + ' pairs, ' + shuffles().toLocaleString('en') + ' orders of the rows for each test. Press a number to see its pairs.' + (heavy ? ' Dynamic time warping was left out, because the range is too long for it.' : ''));
     showLikeness()
@@ -93,7 +97,7 @@ function showLikeness() {
         px = v => 44 + v / topX * (W - 54),
         py = v => H - 34 - v / topY * (H - 46),
         ticks = top => [0, top / 2, top];
-    $('likeSays').textContent = one.bio + ' against ' + one.sound.replace(/^[A-Z](?![A-Z])/, x => x.toLowerCase()) + ': correlation ' + likeText(one.r) + ', ' + one.shuffled.filter(x => x >= one.r - 1e-9).length + ' of ' + one.shuffled.length.toLocaleString('en') + ' shuffled orders reach it, p = ' + showP(one.corrected) + '. ' + (one.corrected < SURE ? 'Rows that are close in one are close in the other.' : 'This could be chance.');
+    $('likeSays').textContent = one.bio + ' against ' + one.sound.replace(/^[A-Z](?![A-Z])/, x => x.toLowerCase()) + ': correlation ' + likeText(one.r) + ', ' + one.shuffled.filter(x => x >= one.r - 1e-9).length + ' of ' + one.shuffled.length.toLocaleString('en') + ' shuffled orders reach it, p = ' + showP(one.corrected) + '. ' + (one.corrected < SURE ? 'Rows that are close in one tend to be close in the other.' : 'This could be chance.');
     $('likePlot').innerHTML = '<svg class="likeDots" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + pairs.length + ' pairs of rows: ' + one.bio + ' across, ' + one.sound + ' up."><g class="grid">' + ticks(topX).map(v => '<path d="M' + px(v).toFixed(1) + ' 12V' + (H - 34) + '"/>').join('') + ticks(topY).map(v => '<path d="M44 ' + py(v).toFixed(1) + 'H' + (W - 10) + '"/>').join('') + '</g>' +
         ticks(topX).map(v => '<text x="' + px(v).toFixed(1) + '" y="' + (H - 19) + '" text-anchor="' + (px(v) > W - 18 ? 'end' : 'middle') + '">' + +v.toPrecision(2) + '</text>').join('') + ticks(topY).map(v => '<text x="40" y="' + (py(v) + 4).toFixed(1) + '" text-anchor="end">' + +v.toPrecision(2) + '</text>').join('') +
         '<text x="' + (W / 2 + 17) + '" y="' + (H - 4) + '" text-anchor="middle">' + one.bio + ' (distance)</text>' +

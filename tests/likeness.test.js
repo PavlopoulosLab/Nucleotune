@@ -37,6 +37,32 @@ test('every distance is 0 from a row to itself, the same both ways, and grows wi
 });
 const D0 = D => D[0][1];
 
+test('selenocysteine and pyrrolysine, which have no BLOSUM62 score and no Miyata distance, are left out of these two', () => {
+    // Column 7 has U against H, and column 10 has O against M and W.
+    const rare = ['ACDEFGUIKO', 'ACDEFGHIKM', 'ACDEYGHRKM', 'ACDEYGHRKW'],
+        found = SS.bioDistances(rare, 'Protein'),
+        without = SS.bioDistances(rare.map(s => s.replace(/[UO]/g, 'X')), 'Protein');
+    for (const [name, D] of Object.entries(found)) assert.ok(D.flat().every(Number.isFinite), name);
+    for (const name of ['BLOSUM62 similarity', 'Physicochemical properties']) assert.deepEqual(found[name], without[name], name);
+    assert.equal(found['BLOSUM62 similarity'][0][1], 0, 'alike in every column that has a score');
+    // They are residues all the same, so they count for the identity.
+    assert.ok(Math.abs(found['Sequence identity'][0][1] - .2) < 1e-12);
+    // Nothing but such columns: as far apart as rows without a shared column.
+    const only = SS.bioDistances(['U-', 'C-', '-A'], 'Protein');
+    assert.equal(only['BLOSUM62 similarity'][0][1], only['BLOSUM62 similarity'][0][2]);
+    assert.equal(only['Physicochemical properties'][0][1], only['Physicochemical properties'][0][2])
+});
+
+test('ranks come to an end when a distance is not a number', { timeout: 5000 }, async () => {
+    // In a process of its own, because a loop that never ends would stop the tests too.
+    const { spawnSync } = await import('node:child_process'),
+        files = ['alignment', 'stats', 'testing', 'likeness'].map(f => new URL('../js/core/' + f + '.js', import.meta.url).href),
+        code = 'for (const f of ' + JSON.stringify(files) + ') await import(f); const D = [[0, NaN, 1], [NaN, 0, 2], [1, 2, 0]]; console.log(SS.distanceFit(D, D), SS.mantel(D, D, SS.dice(1), 9)?.p)',
+        done = spawnSync(process.execPath, ['--input-type=module', '-e', code], { timeout: 4000, encoding: 'utf8' });
+    assert.equal(done.signal, null, 'it did not end');
+    assert.equal(done.status, 0, done.stderr)
+});
+
 test('the Mantel test finds a relation that is there and none in noise', () => {
     const random = SS.dice(3), points = Array.from({ length: 12 }, () => random()), noise = Array.from({ length: 12 }, () => random()),
         apart = x => x.map(a => x.map(b => Math.abs(a - b)));
@@ -77,6 +103,17 @@ test('the page compares every biological distance with every musical one, and wi
     assert.equal(run('likeness'), null);
     await page.wait('compareLikeness()');
     assert.match($('likeNote').textContent, /four rows/i)
+});
+
+test('a protein alignment with selenocysteine is compared like any other', async () => {
+    const page = openStudio({ url: '?lib=0&view=stats' }), { run, $ } = page;
+    page.give('setTimeout', setTimeout);
+    run("$('type').value = 'Protein'; load(" + JSON.stringify(['ACDEFGUIKL', 'ACDEFGHIKM', 'ACDEYGHRKM', 'WCDPYGNRKM'].map((x, i) => '>r' + i + '\n' + x).join('\n')) + ", 'x'); 1");
+    $('testShuffles').value = '199';
+    assert.ok(run("Object.values(SS.bioDistances(likeRows(), kind)).every(D => D.flat().every(Number.isFinite))"), 'or the next step would never end');
+    await page.wait('compareLikeness()');
+    assert.equal(run('likeness.cells.filter(c => c.r !== null).length'), 5 * 5, 'all but rhythm, where all rows are alike');
+    assert.doesNotMatch($('likeTable').innerHTML, /NaN/)
 });
 
 test('the number of shuffles, the seed and the correction are the visitor\'s, for every test', async () => {

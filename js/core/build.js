@@ -4,7 +4,7 @@
 (() => {
     const SS = globalThis.SS ||= {};
     // Set by `npm run stamp`, which must run after every change of the app. `id` is worked out from the files.
-    SS.BUILD = { version: '1.1.0', date: '2026-12-28', id: '5ea55923' };
+    SS.BUILD = { version: '1.1.0', date: '2026-12-28', id: 'ef88bdc6' };
 
     // The number of an algorithm rises by one when the same data and settings give another result than before, and
     // tests/algorithms.json holds the results that belong to it.
@@ -24,7 +24,7 @@
             family: ['Which rows fit the family', 2, 'rows ranked by their energy from the letters of the others'],
             coupled: ['Columns that change together', 2, 'corrected mutual information, as a description without a test'],
             motifs: ['Motifs that give chords', 2, 'published patterns, words that come back and conserved blocks, found and expected numbers'],
-            likeness: ['Biology against sound', 1, 'distances by letters and by melody, compared by the Mantel test'],
+            likeness: ['Biology against sound', 2, 'distances by letters and by melody, compared by the Mantel test'],
             structures: ['Protein structures', 2, 'placing on the rows, exposure, superposition, B-factor and pLDDT'],
             known: ['Known biology', 1, 'placing of annotations and predicted effects on the rows'],
             maps: ['Maps and rows in space', 1, 'similarity, dot plot, repeats, local rhythm, principal components, landscape'],

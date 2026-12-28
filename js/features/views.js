@@ -251,7 +251,7 @@ const MODE_NOTES = {
     Arranged: 'Arranged: a generated band, shifted pitches and at most four sequences at once. Enjoy it, but do not read data from it. Choose Direct to hear every letter, or press Preview for a first impression.',
     Direct: 'Direct: all sequences sound together, each on the instrument you choose. Every letter plays its note from the Note map, in its own column. No band is added.',
     Consensus: 'Consensus: one note per column, for its most common letter.',
-    'Sequence logo': 'Sequence logo: every letter of a column sounds, as loud as it is tall in the logo. Where the rows agree you hear one clear note, where they differ several quieter ones, and gaps make a column quieter.',
+    'Sequence logo': 'Sequence logo: every letter of a column sounds, as loud as it is tall in bits. Where the rows agree you hear one clear note, where they differ several quieter ones, and gaps make a column quieter.',
     Differences: 'Differences: only letters that differ from the reference row sound.',
     Entropy: 'Entropy: one note per column. The more mixed the letters, the higher the pitch. The overview and the Explorer do the opposite: there, high means that the rows agree.',
     'Imported SNVs': 'Imported SNVs: only the alternate bases you mapped sound.',

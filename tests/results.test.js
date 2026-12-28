@@ -22,6 +22,8 @@ test('a finished test leaves its result, with its numbers, its range and its set
     assert.deepEqual(r.says.length, run('findings.length'));
     assert.ok(run('findings.every((f, k) => foundResults[0].says[k].startsWith(sentenceOf(f)) && foundResults[0].says[k].includes(showP(f.corrected)))'));
     assert.match(r.settings, /shuffled versions.*start number/);
+    // Borders get more versions near their limit, and no correction.
+    assert.match(run('foundResults[1].settings'), /999 shuffled versions, or 9,999 near the limit, start number 1, not corrected$/);
     // The same test again gives the same result, which is not listed twice.
     run('globalThis.done = 0; testChance().then(() => done = 1); 1');
     for (let k = 0; k < 400 && !run('done'); k++) await new Promise(r => setTimeout(r, 25));
@@ -72,4 +74,13 @@ test('chosen results alone are saved or removed', async () => {
     assert.deepEqual(run('foundResults.map(r => r.test)'), ['Borders in one sequence']);
     run('undropResults(); 1');
     assert.equal(run('foundResults.length'), 2)
+});
+
+test('the result of two groups says which tests were made, not that sequences were shuffled', async () => {
+    const page = openStudio({ url: '?lib=0&view=stats' }), { run } = page;
+    real(page);
+    run("$('type').value = 'Protein'; load(" + JSON.stringify(['ACDEFGHIKL', 'ACDEFGHIKM', 'ACDEYGHRKM', 'WCDPYGNRKM', 'WCDPYGNRKL', 'WCDPYSNRKL'].map((x, i) => '>r' + i + '\n' + x).join('\n')) + ", 'x'); firstGroup = new Set([0, 1, 2]); 1");
+    await page.wait('compareGroups()');
+    const { settings } = run('foundResults.at(-1)');
+    assert.equal(settings, 'exact test, and up to 9,999 simulated columns on the tree, start number 1, correction Benjamini and Hochberg')
 });

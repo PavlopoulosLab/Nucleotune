@@ -1,8 +1,8 @@
 'use strict';
-// The analysis report: one archive with a page to read, the alignment, the session and a table for every result.
+// The analysis report: one archive with a page to read, the alignment, the session and tables of the results.
 const REPORT_ROWS = 40;
-$('p28').insertAdjacentHTML('afterbegin', card('Analysis report', '<p>One ZIP file to keep or to deposit with a paper: a page that says what was done and what came out, the alignment, a session that opens again in Nucleotune, and a CSV file for every result.</p>' +
-    '<label><input type="checkbox" id="reportRun" checked> Run the tests that have not been run yet</label><div class="row">' + button('reportGo', 'Save the report (ZIP)') + '</div><p id="reportNote" role="status"></p>' +
+$('p28').insertAdjacentHTML('afterbegin', card('Analysis report', '<p>One ZIP file to keep or to deposit with a paper: a page that says what was done and what came out, the alignment, a session that opens again in Nucleotune, and tables of the results as CSV, with the tree in Newick format.</p>' +
+    '<label><input type="checkbox" id="reportRun" checked> Run the tests that have not been run yet, except two groups of rows and Biology against sound</label><div class="row">' + button('reportGo', 'Save the report (ZIP)') + '</div><p id="reportNote" role="status"></p>' +
     '<p class="hint">It holds your sequences and their names. Nothing is sent.</p>'));
 
 // The works that the methods rest on, by a short name.
@@ -108,7 +108,7 @@ function reportParts() {
 
     if (split?.key === splitKey() && split.tested.length) part(['groups', split.tree && 'tree'], 'Two groups of rows', [inRange, 'First group: ' + rows.filter((_, j) => firstGroup.has(j)).map(r => r.name).join('; ') + '.', 'Second group: ' + rows.filter((_, j) => !firstGroup.has(j)).map(r => r.name).join('; ') + '.', $('splitNote').textContent, isOneBranch() ? 'One group is a single branch of the tree, so one change could set it apart.' : ''],
         'For every column, the letters of the two groups are compared by an exact test {freeman} that takes the rows as independent.' + (split.tree ? ' Because related rows are not independent, a second test counts the changes on the tree {fitch}, places as many at random on its branches, each to any letter of the alphabet, and asks how often these tell the groups apart as well as the real letters do. It stops early where the answer is clear {besag}, after ' + moreShuffles().toLocaleString('en') + ' versions at most. Its p is approximate, because the tree is an estimate.' : '') + ' Both are corrected for the number of columns ' + correctedWords() + '. Cramér\'s V {cramer} says how strongly the letters go with the group, from 0 to 1.', tableBehind($('splitCsv').onclick));
-    else missing.push('Two groups of rows. The report never picks the groups, because groups found in the same data would differ in any case. Choose them under Groups and compare them first.');
+    else missing.push('Two groups of rows. The report never picks the groups, because groups found in the same data would differ in any case. Choose them under Tests and compare them first.');
 
     if (duoResult) {
         const { two, three, names } = duoResult;
@@ -137,6 +137,7 @@ function reportParts() {
     if (likeness && likeness.key === likeKey()) part('likeness', 'Biology against sound', [inRange, likeness.cells.filter(c => c.corrected < SURE).length + ' of ' + likeness.cells.filter(c => c.p !== null).length + ' pairs of measures have p below 0.05.', $('likeSays').textContent, ...likeness.maps ? [$('likeMaps').textContent] : []],
         'Distances between the rows by their letters and by their melodies are compared by the correlation of their ranks. The p values are from the test of Mantel {mantel} with ' + shuffles().toLocaleString('en') + ' shuffled orders of the rows, corrected for the number of pairs of measures ' + correctedWords() + '. Dynamic time warping is after Sakoe and Chiba {sakoe}. The rows are related by descent, which this test does not take out.',
         { name: 'biology-and-sound', header: ['biology', 'sound', 'mantel_r', 'p', 'p_corrected'], array: likeness.cells.map(c => [c.bio, c.sound, c.r?.toFixed(4) ?? '', c.p ?? '', c.corrected ?? '']) });
+    else missing.push('Biology against sound. ' + (madeUp() ? NO_SEQUENCES : n < LIKE_LEAST ? 'It takes four rows.' : likeNone === likeKey() ? $('likeNote').textContent : 'The report does not run it. Compare there first.'));
     if (ownTracks.length) part(null, 'Your own values', ownTracks.map(t => t.name + (t.row < 0 ? ', for the columns' : ', for ' + rows[t.row].name) + ': ' + t.values.filter(v => v !== null).length + ' values').join('. ') + '.', 'Read from a table and placed by position.',
         { name: 'own-values', header: ['column', ...ownTracks.map(t => t.name)], array: cols.map((_, i) => [i + 1, ...ownTracks.map(t => t.values[i] ?? '')]) });
     if (tracks.length) part(null, 'Your own tracks', several(tracks.length, 'feature', 'features') + ' on ' + new Set(tracks.map(t => t.row)).size + ' of ' + several(n, 'row', 'rows') + '.', 'Read from a GFF file and placed by the names of the rows.',

@@ -21,18 +21,20 @@ globalThis.SS ??= {};
             letters = [...new Set(known.flat().filter(Boolean))].sort(),
             part = known.map(s => letters.map(x => s.filter(y => y === x).length)),
             blosum = (x, y) => SS.blosum62(x, y),
+            // U and O are residues, but neither table has values for them, so their columns say nothing there.
+            scored = (a, b) => shared(a, b).filter(pair => pair.every(x => blosum(x, x) !== undefined)),
             // The share of sites that changed, corrected for changes on top of changes: by a gamma distance near PAM for proteins
             // (Kimura, 1983), by one rate for bases (Jukes and Cantor, 1969). Rows too far apart get the largest value.
             corrected = p => Math.min(5, protein ? p < .8541 ? -Math.log(1 - p - .2 * p * p) : 5 : p < .7499 ? -.75 * Math.log(1 - 4 / 3 * p) : 5);
         const out = { 'Sequence identity': identity };
         if (protein) out['BLOSUM62 similarity'] = matrix(n, (a, b) => {
             let ab = 0, aa = 0, bb = 0;
-            for (const [x, y] of shared(a, b)) (ab += blosum(x, y), aa += blosum(x, x), bb += blosum(y, y));
+            for (const [x, y] of scored(a, b)) (ab += blosum(x, y), aa += blosum(x, x), bb += blosum(y, y));
             return aa + bb ? Math.max(0, 1 - 2 * ab / (aa + bb)) : 1
         });
         out.Composition = matrix(n, (a, b) => turned(part[a], part[b]));
         if (protein) out['Physicochemical properties'] = matrix(n, (a, b) => {
-            const pairs = shared(a, b);
+            const pairs = scored(a, b);
             return pairs.length ? mean(pairs.map(([x, y]) => x === y ? 0 : -SS.alikeness('Miyata distance', x, y))) : 5.13 // the largest there is, between G and W
         });
         out['Evolutionary distance'] = matrix(n, (a, b) => Math.max(0, corrected(identity[a][b])));
@@ -107,7 +109,8 @@ globalThis.SS ??= {};
         const order = list.map((_, i) => i).sort((a, b) => list[a] - list[b]),
             out = [];
         for (let i = 0; i < order.length;) {
-            let j = i;
+            // It moves on by one at least, also where a value is not a number.
+            let j = i + 1;
             while (j < order.length && Math.abs(list[order[j]] - list[order[i]]) < 1e-9) j++;
             for (let k = i; k < j; k++) out[order[k]] = (i + j - 1) / 2;
             i = j

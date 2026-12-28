@@ -13,7 +13,9 @@ const rowsKey = () => {
     for (const x of kind + (profile ? raw : rows.map(r => '>' + r.seq).join(''))) h = Math.imul(h ^ x.charCodeAt(0), 16777619);
     return (h >>> 0).toString(36)
 };
-const testWords = () => shuffles().toLocaleString('en') + ' shuffled versions, start number ' + testSeed() + ', correction ' + val('testCorrect');
+const testWords = () => shuffles().toLocaleString('en') + ' shuffled versions, start number ' + testSeed() + ', correction ' + val('testCorrect'),
+    borderWords = () => shuffles().toLocaleString('en') + ' shuffled versions, or ' + moreShuffles().toLocaleString('en') + ' near the limit, start number ' + testSeed() + ', not corrected',
+    groupWords = tree => 'exact test' + (tree ? ', and up to ' + moreShuffles().toLocaleString('en') + ' simulated columns on the tree, start number ' + testSeed() : '') + ', correction ' + val('testCorrect');
 
 // The release, the build date and the version of the algorithm that made a result. It stays with the result, also when
 // a session is opened in a later build. Results of sessions from before these were kept have none.
@@ -51,7 +53,7 @@ function showResults() {
             r.says.map(s => '<p>' + esc(s) + '</p>').join('') +
             (here ? '<div class="row compact"><button ' + act('hearResult', r.id) + '>Hear these columns</button>' + (r.spots.length ? '<span>At ' + r.spots.slice(0, 12).map(i => '<button ' + act('showResult', r.id, i) + '>' + (i + 1) + '</button>').join(' ') + (r.spots.length > 12 ? ' and ' + (r.spots.length - 12) + ' more' : '') + '</span>' : '') + '</div>' : '<p class="small">From other sequences than those that are open.</p>') +
             '<p class="small">' + esc(r.settings) + '. ' + esc(r.made) + '</p></div></article>'
-    }).join('') : '<p>Every test you run in this workspace leaves its result here: patterns, borders, groups of rows, branches of the tree, columns that change together and biology against sound.</p><div class="row"><button ' + act('open', 4) + '>Open Tests</button><button ' + act('open', 39) + '>Open Biology against sound</button></div>'
+    }).join('') : '<p>These leave their results here: patterns, borders, groups of rows, branches of the tree, columns that change together and biology against sound.</p><div class="row"><button ' + act('open', 4) + '>Open Tests</button><button ' + act('open', 39) + '>Open Biology against sound</button></div>'
 }
 function pickResult(id, on) {
     if (on) pickedResults.add(id);
@@ -149,13 +151,13 @@ const bordersBeforeResults = findBorders;
 findBorders = async function(...args) {
     await bordersBeforeResults(...args);
     if (bordersFor === changeKey() && $('changeNote').textContent) keepResult('Borders in one sequence', [$('changeNote').textContent, ...parts.slice(0, -1).map((p, k) => 'Border after column ' + (p.to + 1) + (parts[k].p === undefined ? '' : ', p = ' + showP(parts[k].p)) + '.')],
-        { spots: parts.slice(0, -1).map(p => p.to), settings: rows[num('changeRow')].name + ', looking at ' + val('changeBy').toLowerCase() + ', ' + testWords() })
+        { spots: parts.slice(0, -1).map(p => p.to), settings: rows[num('changeRow')].name + ', looking at ' + val('changeBy').toLowerCase() + ', ' + borderWords() })
 };
 const groupsBeforeResults = compareGroups;
 compareGroups = async function(...args) {
     await groupsBeforeResults(...args);
     if (split?.key === splitKey()) keepResult('Two groups of rows', [$('splitNote').textContent, 'First group: ' + rows.filter((_, j) => firstGroup.has(j)).map(r => r.name).join('; ') + '.'],
-        { spots: (split.tree ? split.beyond : split.clear).map(c => c.i) })
+        { spots: (split.tree ? split.beyond : split.clear).map(c => c.i), settings: groupWords(split.tree) })
 };
 const coupledBeforeResults = findCoupled;
 findCoupled = function() {

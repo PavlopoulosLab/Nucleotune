@@ -308,7 +308,7 @@
 
     // The alignment as a plane, with every letter that agrees with its column's most common letter as a mass,
     // as heavy as the share of rows that agree. The depth of a place is the softened gravitational potential of those masses,
-    // so conserved stretches sink into wells. Long alignments are summed into at most `most` columns.
+    // so conserved stretches sink into wells. In long alignments, neighboring columns are averaged into at most `most` columns.
     SS.landscape = (seqs, kind = 'Protein', { reach = 6, soft = 1, most = 240 } = {}) => {
         const n = seqs.length,
             L = seqs[0]?.length ?? 0,

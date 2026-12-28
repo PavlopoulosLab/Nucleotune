@@ -69,7 +69,18 @@ test('without running tests the report says which are missing', async () => {
     const files = await made(open(), false),
         html = files['report.html'];
     assert.equal(files['chance-tests.csv'], undefined);
-    assert.match(html, /Not in this report[\s\S]*shuffled/)
+    assert.match(html, /Not in this report[\s\S]*shuffled/);
+    assert.match(html, /Not in this report[\s\S]*Biology against sound/)
+});
+
+test('a comparison that had nothing to compare is not asked for again', async () => {
+    const page = open(['one', 'two', 'three', 'four'].map(n => '>' + n + '\nMKTAYIHRDL').join('\n'));
+    page.give('setTimeout', setTimeout);
+    assert.match((await made(page, false))['report.html'], /Compare there first/);
+    await page.wait('compareLikeness()');
+    const html = (await made(page, false))['report.html'];
+    assert.match(html, /Biology against sound\. All rows are equally far apart/);
+    assert.doesNotMatch(html, /Compare there first/)
 });
 
 test('a single sequence and bases make a report too', async () => {

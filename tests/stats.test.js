@@ -378,7 +378,7 @@ test('a border near the limit is tested with more shuffles, so the borders of p5
         assert.ok(run('parts.slice(0, -1).every(p => p.p < .01)'))
     }
     assert.match($('changeNote').textContent, /^3 borders in 393 letters/);
-    assert.match($('changeHow').textContent, /9,999/)
+    assert.match($('changeHow').textContent, /goes on to ten times as many versions/)
 });
 
 test('borders by the agreement of the rows are forgotten when another row changes', async () => {
@@ -448,11 +448,11 @@ test('too few rows are told so before anything is compared', () => {
     three.run('(tab(4), 1)');
     assert.match(three.$('splitFew').textContent, /four rows or more/);
     assert.equal(three.$('splitWorks').hidden, true);
-    // Two against two: a third is the smallest p there can be.
+    // Two against two: a third is the smallest p of the exact test.
     const { $, run } = studio();
     run('(tab(4), 1)');
     run('(firstGroup = new Set([0, 1]), showSplitGroups(), 1)');
-    assert.match($('splitSizes').textContent, /smallest p there can be is 0\.33/);
+    assert.match($('splitSizes').textContent, /exact test cannot tell any column from chance: its smallest p is 0\.33/);
     run('(firstGroup = new Set, showSplitGroups(), 1)');
     assert.equal($('splitGo').disabled, true)
 });

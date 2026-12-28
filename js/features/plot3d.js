@@ -111,7 +111,7 @@ function makePlot(name) {
         axes: ['Column', 'Row', 'Depth'],
         ends: [[A + 1, B + 1], [1, n], [land.deepest.toFixed(1), Math.max(...land.depth.flat()).toFixed(1)]],
         landscape: true,
-        note: 'The alignment as a plane. Every letter that agrees with the most common letter of its column is a mass, as heavy as the share of rows that agree, and the depth is the gravitational potential of those masses. Conserved stretches sink into wells. It is there to explore, not to measure: its shape depends on the order of the rows, on how far the pull of a letter reaches and on the smoothing, and its depth is neither a physical energy nor a measure of evolution.' + (land.bin > 1 ? ' Every ' + land.bin + ' columns are summed into one.' : '') + ' Click to go to that column.',
+        note: 'The alignment as a plane. Every letter that agrees with the most common letter of its column is a mass, as heavy as the share of rows that agree, and the depth is the gravitational potential of those masses. Conserved stretches sink into wells. It is there to explore, not to measure: its shape depends on the order of the rows, on how far the pull of a letter reaches and on the smoothing, and its depth is neither a physical energy nor a measure of evolution.' + (land.bin > 1 ? ' Every ' + land.bin + ' columns are averaged into one.' : '') + ' Click to go to that column.',
         pointName: (r, x) => rows[r].name + ', column ' + (A + x * land.bin + 1) + ': depth ' + land.depth[r][x].toFixed(2),
         csv: [['row', 'name', ...land.depth[0].map((_, x) => 'col_' + (A + x * land.bin + 1))], land.depth.map((d, r) => [r + 1, rows[r].name, ...d.map(v => v.toFixed(4))])]
     }
