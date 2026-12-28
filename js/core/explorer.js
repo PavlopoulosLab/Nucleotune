@@ -161,8 +161,9 @@
     };
     SS.placeText = f => f.what === 'Column' ? capital(span(f.from, f.to)) : f.what + ', ' + span(f.from, f.to);
 
-    SS.report = (al, findings, rule, { made, hash }) => {
+    SS.report = (al, findings, rule, { made, hash, build = '', algorithms = {} }) => {
         const lines = ['Nucleotune findings', '', 'Alignment: ' + al.title, 'Made: ' + made, 'Reference: ' + al.rows[al.reference].name + ', first position ' + al.first];
+        if (build) lines.push('Made with: ' + build);
         if (hash) lines.push('SHA-256 of the sequences: ' + hash);
         lines.push('', 'Summary', ...SS.summary(al, rule), 'Conserved region: ' + SS.ruleText(al, rule), '', 'Findings');
         if (!findings.length) lines.push('No findings saved.');
@@ -177,7 +178,8 @@
         lines.push('', 'Sequences', ...al.rows.map((r, i) => i + 1 + '. ' + r.name), '', 'Method',
             'Conservation is the share of all sequences that have the most common letter in a column. Gaps count against it, and uncertain letters, such as N or X, are not counted.',
             'Column numbers count every column of the alignment. Reference positions skip gaps in the reference.',
-            'A finding records what was noticed. Confirm it with an established method.', '');
+            'A finding records what was noticed. Confirm it with an established method.',
+            ...Object.keys(algorithms).length ? ['Algorithm versions: ' + Object.entries(algorithms).map(([name, n]) => name + ' ' + n).join(', ') + '.'] : [], '');
         return lines.join('\n')
     };
 

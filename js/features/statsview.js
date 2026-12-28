@@ -177,7 +177,7 @@ function showLandscape() {
     const land = SS.landscape(seqs, kind, { most: 160 }),
         mean = land.depth[0].map((_, x) => land.depth.reduce((t, r) => t + r[x], 0) / n),
         deepest = mean.indexOf(Math.min(...mean));
-    $('landNote').textContent = 'Conserved letters pull the plane down into wells. The deepest lies around column ' + (A + deepest * land.bin + 1) + (land.bin > 1 ? ' (every ' + land.bin + ' columns summed)' : '') + '. It is a picture of conservation, not a physical energy.'
+    $('landNote').textContent = 'Conserved letters pull the plane down into wells. The deepest lies around column ' + (A + deepest * land.bin + 1) + (land.bin > 1 ? ' (every ' + land.bin + ' columns summed)' : '') + '. It is there to explore, not to measure: its shape depends on the order of the rows, on how far the pull of a letter reaches and on the smoothing, and its depth is neither a physical energy nor a measure of evolution.'
 }
 $('manyPca').onclick = () => showPlot('Rows by principal components');
 $('manyMds').onclick = () => showPlot('Rows by distance');

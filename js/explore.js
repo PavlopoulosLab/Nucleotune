@@ -380,7 +380,7 @@ async function fingerprint() {
     const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(al.rows.map(r => r.seq).join('\n')));
     return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('')
 }
-const report = async () => SS.report(al, findings, rule(), { made: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', hash: await fingerprint() }),
+const report = async () => SS.report(al, findings, rule(), { made: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', hash: await fingerprint(), build: 'Nucleotune ' + SS.BUILD.version + ', built ' + SS.buildDay(), algorithms: SS.algorithmVersions(['explorer']) }),
     fileName = kind => 'nucleotune-findings-' + (title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'alignment') + kind;
 // A short mark of what is open here. The one both pages last had in common is kept, by this page when it takes
 // something from the Studio and by the Studio when it takes something from here, so that a change can be told.

@@ -126,7 +126,8 @@ Around them:
 - Statistics: could a rhythm, repeat or motif be chance, where a sequence changes, whether two groups of rows differ by more than their family tree explains, the periodicity spectrum, and whether one row is closer to the reference than another
 - Two or three rows: identity with its 95% Wilson interval, whether the differences cluster (chi-square test over windows), the most common letter changes, and with a third row the relative rate test of Tajima (1993) and an odd-one-out test
 - An analysis report in one archive, to keep or to deposit with a paper: a page that says what was tested, how and with what result, the alignment, a session that opens again and a table for every result
-- Many rows: principal components, the site-independent energy of every row with a z that marks rows that fit the family badly, columns that change together (mutual information with the correction of Dunn et al. 2008, tested against shuffled columns), and a conservation landscape in which conserved letters pull the plane into wells
+- The release version, the build date and the version of every algorithm in Help, and in every session, analysis report and report of the Explorer. A saved result keeps the versions it was made with
+- Many rows: principal components, the site-independent energy of every row with a z that marks rows that fit the family badly, columns that change together (mutual information with the correction of Dunn et al. 2008, tested against shuffled columns), and a conservation landscape in which conserved letters pull the plane into wells (a picture to explore, whose depth has no physical or evolutionary meaning)
 - Plots that turn in three dimensions: rows by principal components or by distance, every two rows along the alignment as a surface, three rows window by window, three rows in a triangle, and the landscape. Each saves a picture and its numbers as CSV, and shows where the music is
 
 **In the Biology tab**
@@ -250,6 +251,14 @@ npm test
 
 The tests need a current Node.js (written on version 26) and no packages. They run the shipped `studio.html` and `explore.html` in a small stand-in for a browser page (`tests/helpers/`) and compare results with definitions, the published mapping table and a snapshot of the notes every example plays (`tests/playback.json`). Sound, drawing on screen and image export need a real browser.
 
+After a change of the app, and before a push, set the build date and the build number:
+
+```bash
+npm run stamp
+```
+
+The release version comes from `package.json`. A test fails while the stamp is older than the files. When an algorithm gives another result than before on purpose, raise its version in `js/core/build.js`, then run `npm run algorithms`, which stores the new results in `tests/algorithms.json`. A test fails when a result changes and the version does not.
+
 | Path | Contents |
 | --- | --- |
 | `index.html`, `studio.html`, `explore.html`, `help.html` | The four pages |
@@ -258,6 +267,8 @@ The tests need a current Node.js (written on version 26) and no packages. They r
 | `js/features/` | Views, keyboard, playing along, video, tours, score, MIDI, drag and drop, comparison, note mapping, sharing, sheet music, figures, autosave, undo |
 | `js/data/` | Bundled public records, matrices and profiles, help topics, and instruments, drum kits and rhythms |
 | `css/`, `assets/` | Themes and logo |
+| `js/core/build.js` | Release version, build date and algorithm versions |
+| `tools/stamp.mjs`, `tools/algorithms.mjs` | Set the build date, and store the results that belong to the algorithm versions |
 | `tools/make_logo.py` | Traces `tools/logo-source.webp` into the logo SVG files (needs Pillow) |
 | `tools/make_mirna.py` | Packs the mature sequences of miRBase into `js/data/mirbase.js` |
 | `tools/make_home_art.mjs` | Draws the front page artwork from the studio's own data |

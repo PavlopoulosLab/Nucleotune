@@ -2,7 +2,7 @@
 // What the tests found, kept over a session: every finished test leaves its result here with its range and settings, and
 // it stays when the sequences or the choices change. The words and numbers are those of the section that ran the test.
 const RESULTS_MOST = 200;
-let foundResults = [], // { id, test, says, spots, from, to, rows, kind, label, key, settings, made }
+let foundResults = [], // { id, test, says, spots, from, to, rows, kind, label, key, settings, made, by }
     droppedResults = [];
 const pickedResults = new Set();
 $('resultStage').innerHTML = '<div class="row compact"><p id="resultCount" role="status"></p><label class="push"><input type="checkbox" id="resultAll"> Select all</label><button id="resultCsv">Save as CSV</button><button id="resultPage">Save as page</button><button id="resultDrop">Remove</button><button id="resultBack" hidden>Bring back</button></div><div id="resultList"></div>';
@@ -15,12 +15,18 @@ const rowsKey = () => {
 };
 const testWords = () => shuffles().toLocaleString('en') + ' shuffled versions, start number ' + testSeed() + ', correction ' + val('testCorrect');
 
+// The release, the build date and the version of the algorithm that made a result. It stays with the result, also when
+// a session is opened in a later build. Results of sessions from before these were kept have none.
+const madeBy = test => ({ version: SS.BUILD.version, date: SS.BUILD.date, algorithm: Object.values(SS.ALGORITHMS).find(a => a.name === test)?.version ?? 0 }),
+    safeBy = x => /^\d+(\.\d+){1,3}$/.test(x?.version) && /^\d{4}-(0[1-9]|1[0-2])-\d\d$/.test(x.date) && Number.isInteger(x.algorithm) && x.algorithm >= 0 ? { by: { version: x.version, date: x.date, algorithm: x.algorithm } } : {},
+    byWords = ({ test, by }) => by ? 'Nucleotune ' + by.version + ', built ' + SS.dayWords(by.date) + '. ' + test + ': algorithm version ' + by.algorithm : 'Made by an earlier build, version not recorded';
+
 function keepResult(test, says, { spots = [], settings = testWords(), from = A, to = B } = {}) {
     says = [says].flat().filter(Boolean).map(s => String(s).trim());
     if (!says.length) return;
-    const made = { id: '', test, says, spots: [...new Set(spots)].slice(0, 60), from, to, rows: rows.length, kind, label, key: rowsKey(), settings, made: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC' },
-        same = r => ['test', 'from', 'to', 'key', 'settings'].every(k => r[k] === made[k]) && r.says.join() === says.join();
-    // A test done again with the same outcome is the same result.
+    const made = { id: '', test, says, spots: [...new Set(spots)].slice(0, 60), from, to, rows: rows.length, kind, label, key: rowsKey(), settings, made: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', by: madeBy(test) },
+        same = r => ['test', 'from', 'to', 'key', 'settings'].every(k => r[k] === made[k]) && r.says.join() === says.join() && r.by?.algorithm === made.by.algorithm;
+    // A test done again with the same outcome is the same result, unless its algorithm has changed.
     if (foundResults.some(same)) return;
     made.id = String(1 + Math.max(0, ...foundResults.map(r => +r.id || 0), ...droppedResults.map(r => +r.id || 0)));
     foundResults = [...foundResults, made].slice(-RESULTS_MOST);
@@ -81,11 +87,11 @@ ACTIONS.showResult = (id, i) => {
 };
 
 const chosenResults = () => pickedResults.size ? foundResults.filter(r => pickedResults.has(r.id)) : foundResults;
-$('resultCsv').onclick = () => csv('results', ['test', 'data', 'molecule', 'rows', 'first_column', 'last_column', 'result', 'places', 'settings', 'made'],
-    chosenResults().flatMap(r => r.says.map(s => [r.test, r.label, r.kind, r.rows, r.from + 1, r.to + 1, s, r.spots.map(i => i + 1).join(' '), r.settings, r.made])));
+$('resultCsv').onclick = () => csv('results', ['test', 'data', 'molecule', 'rows', 'first_column', 'last_column', 'result', 'places', 'settings', 'made', 'app_version', 'build_date', 'algorithm_version'],
+    chosenResults().flatMap(r => r.says.map(s => [r.test, r.label, r.kind, r.rows, r.from + 1, r.to + 1, s, r.spots.map(i => i + 1).join(' '), r.settings, r.made, r.by?.version ?? '', r.by?.date ?? '', r.by?.algorithm ?? ''])));
 $('resultPage').onclick = () => SS.download('results.html', '<!doctype html>\n<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Results</title><style>body{font:16px/1.5 Arial,Helvetica,sans-serif;color:#111;background:#fff;max-width:46rem;margin:2rem auto;padding:0 1rem}h2{font-size:1.2rem;margin:1.6rem 0 .2rem}p{margin:.3rem 0}.small{color:#555;font-size:.9rem}</style></head><body><h1>Results</h1>' +
-    chosenResults().map(r => '<h2>' + esc(r.test) + '</h2><p class="small">' + esc(r.label) + ', ' + r.rows + (r.rows === 1 ? ' row' : ' rows') + ', columns ' + (r.from + 1) + ' to ' + (r.to + 1) + '</p>' + r.says.map(s => '<p>' + esc(s) + '</p>').join('') + (r.spots.length ? '<p>Columns: ' + r.spots.map(i => i + 1).join(', ') + '</p>' : '') + '<p class="small">' + esc(r.settings) + '. ' + esc(r.made) + '</p>').join('') +
-    '<p class="small">Nucleotune ' + APP_VERSION + '. The p values are approximate, and nothing corrects for the tests together.</p></body></html>\n', 'text/html');
+    chosenResults().map(r => '<h2>' + esc(r.test) + '</h2><p class="small">' + esc(r.label) + ', ' + r.rows + (r.rows === 1 ? ' row' : ' rows') + ', columns ' + (r.from + 1) + ' to ' + (r.to + 1) + '</p>' + r.says.map(s => '<p>' + esc(s) + '</p>').join('') + (r.spots.length ? '<p>Columns: ' + r.spots.map(i => i + 1).join(', ') + '</p>' : '') + '<p class="small">' + esc(r.settings) + '. ' + esc(r.made) + '. ' + esc(byWords(r)) + '.</p>').join('') +
+    '<p class="small">Saved with Nucleotune ' + SS.BUILD.version + ', built ' + SS.buildDay() + '. The p values are approximate, and nothing corrects for the tests together.</p></body></html>\n', 'text/html');
 $('resultDrop').onclick = () => {
     droppedResults = foundResults.filter(r => pickedResults.has(r.id));
     foundResults = foundResults.filter(r => !pickedResults.has(r.id));
@@ -111,7 +117,10 @@ KEPT.results = {
         const text = x => typeof x === 'string' && x.length < 5000,
             whole = x => Number.isInteger(x) && x >= 0,
             fine = (Array.isArray(list) ? list : []).filter(r => r && ['id', 'test', 'kind', 'label', 'key', 'settings', 'made'].every(k => text(r[k])) && ['from', 'to', 'rows'].every(k => whole(r[k])) && Array.isArray(r.says) && r.says.every(text) && Array.isArray(r.spots) && r.spots.every(whole));
-        for (const r of fine) if (!foundResults.some(x => bareResult(x) === bareResult(r))) foundResults.push({ ...Object.fromEntries(['id', 'test', 'says', 'spots', 'from', 'to', 'rows', 'kind', 'label', 'key', 'settings', 'made'].map(k => [k, r[k]])), id: foundResults.some(x => x.id === r.id) || !/^\d+$/.test(r.id) ? String(1 + Math.max(0, ...foundResults.map(x => +x.id))) : r.id });
+        for (const given of fine) {
+            const r = { ...Object.fromEntries(['id', 'test', 'says', 'spots', 'from', 'to', 'rows', 'kind', 'label', 'key', 'settings', 'made'].map(k => [k, given[k]])), ...safeBy(given.by) };
+            if (!foundResults.some(x => bareResult(x) === bareResult(r))) foundResults.push({ ...r, id: foundResults.some(x => x.id === r.id) || !/^\d+$/.test(r.id) ? String(1 + Math.max(0, ...foundResults.map(x => +x.id))) : r.id })
+        }
         foundResults = foundResults.slice(-RESULTS_MOST);
         showResults()
     },

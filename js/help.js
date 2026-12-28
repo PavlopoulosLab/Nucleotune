@@ -40,6 +40,7 @@
         item.append(link);
         document.getElementById('refs').append(item)
     }
+    document.getElementById('version').textContent = 'Version ' + SS.BUILD.version + ', built ' + SS.dayWords(SS.BUILD.date) + '.';
     // The topics are added after load, so jump to a linked topic now.
     if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView()
 })();

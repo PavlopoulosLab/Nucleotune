@@ -255,7 +255,7 @@ SS.TIPS = {
     manyMds: 'Shows the rows as points whose distances match the share of letters they do not share.',
     energyCsv: 'Saves the energy of every row and its z as a CSV table.',
     coupledGo: 'Looks for columns that change together, and tests the best pairs against shuffled columns.',
-    landPlot: 'Shows the alignment as a plane that conserved letters pull down into wells.',
+    landPlot: 'Opens the Analysis tab with the alignment as a plane that conserved letters pull down into wells.',
     'do tab 11': 'Choose a style, what a note means and how fast it plays.',
     'do tab 12': 'The known sites, domains and disease variants of a protein, to see and to hear.',
     'do tab 13': 'Find repeats and local rhythms, and compare the rows as melodies.',

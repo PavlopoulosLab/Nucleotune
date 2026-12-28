@@ -62,6 +62,8 @@ const sessionParts = () => ({
     app: 'Nucleotune',
     about: 'Open this file with Load session. The summary is for reading only. Loading uses the parts below it.',
     saved: new Date().toISOString(),
+    // What it was saved with. A result keeps the versions it was made with.
+    build: SS.buildRecord(),
     summary: usedParameters(),
     ...projectState(),
     source,

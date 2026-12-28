@@ -238,9 +238,15 @@ function usedTable() {
     for (const p of unusedParameters()) out.push(['Set, but not used in this mode', p.label, String(valueOf(p))]);
     return out
 }
-$('usedCsv').onclick = () => csv('nucleotune-parameters', ['Group', 'Parameter', 'Value'], usedTable());
+// The algorithms that make the sound of the present mode.
+const soundAlgorithms = () => {
+    const m = now();
+    return ['notes', ...m.arranged ? ['arrangement', ...$('motifChords').checked ? ['chords'] : []] : [], ...m.plain ? [] : ['properties'], ...m.mode === 'Sequence logo' ? ['logo'] : [], 'sound']
+};
+$('usedCsv').onclick = () => csv('nucleotune-parameters', ['Group', 'Parameter', 'Value'], [...usedTable(),
+    ['Made with', 'Release version', SS.BUILD.version], ['Made with', 'Build date', SS.buildDay()], ...Object.entries(SS.algorithmVersions(soundAlgorithms())).map(([name, n]) => ['Made with', name + ', algorithm version', n])]);
 $('usedJson').onclick = () => {
-    const out = { sequences: label, mode: val('mode') };
+    const out = { sequences: label, mode: val('mode'), build: SS.buildRecord(soundAlgorithms()) };
     for (const [group, k, v] of usedTable()) (out[group] ??= {})[k] = v;
     download('nucleotune-parameters.json', JSON.stringify(out, null, 2), 'application/json')
 };

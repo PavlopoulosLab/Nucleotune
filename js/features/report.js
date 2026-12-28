@@ -1,7 +1,6 @@
 'use strict';
 // The analysis report: one archive with a page to read, the alignment, the session and a table for every result.
-const APP_VERSION = '1.0.0',
-    REPORT_ROWS = 40;
+const REPORT_ROWS = 40;
 $('p28').insertAdjacentHTML('afterbegin', card('Analysis report', '<p>One ZIP file to keep or to deposit with a paper: a page that says what was done and what came out, the alignment, a session that opens again in Nucleotune, and a CSV file for every result.</p>' +
     '<label><input type="checkbox" id="reportRun" checked> Run the tests that have not been run yet</label><div class="row">' + button('reportGo', 'Save the report (ZIP)') + '</div><p id="reportNote" role="status"></p>' +
     '<p class="hint">It holds your sequences and their names. Nothing is sent.</p>'));
@@ -72,45 +71,45 @@ function knownTable() {
     }) }
 }
 
-// Every part: { title, says, how, table }. A name in braces in `how` is a work to cite, `table` is { name, header, array }.
+// Every part: { by, title, says, how, table }. `by` names its algorithms in SS.ALGORITHMS. A name in braces in `how` is a work to cite, `table` is { name, header, array }.
 function reportParts() {
     const out = [],
         missing = [],
-        part = (title, says, how, table = null) => out.push({ title, says: [says].flat().filter(Boolean), how, table }),
+        part = (by, title, says, how, table = null) => out.push({ by: [by].flat().filter(Boolean), title, says: [says].flat().filter(Boolean), how, table }),
         n = rows.length,
         // Most tests look at the range, and the tree at everything.
         inRange = 'Columns ' + (A + 1) + ' to ' + (B + 1) + '.';
     const alike = cols.filter(c => c.conserved).length,
         runs = n > 1 ? conservedRuns() : [];
     if (n > 1) {
-        part('Columns', [alike + ' of ' + L + ' columns have the same letter in every row, and ' + several(cols.filter(c => c.variable).length, 'has', 'have') + ' two letters or more.',
+        part('columns', 'Columns', [alike + ' of ' + L + ' columns have the same letter in every row, and ' + several(cols.filter(c => c.variable).length, 'has', 'have') + ' two letters or more.',
             runs.length ? runs.length + (runs.length === 1 ? ' stretch' : ' stretches') + ' of ' + keptLeast() + ' or more columns where at least ' + num('fraction') + '% of the rows agree. The longest: columns ' + runs.slice(0, 8).map(([a, b]) => a + 1 + ' to ' + (b + 1)).join(', ') + '.' : 'No stretch of ' + keptLeast() + ' or more columns where at least ' + num('fraction') + '% of the rows agree.'],
             'Whole alignment. The file has the consensus letter, its share, the missing letters, the Shannon entropy and the variants of every column.', tableBehind($('colcsv').onclick))
-    } else part('Letters', 'One sequence, so there are no columns to compare.', 'The file has the letters one by one, with the entropy of the window around each.', tableBehind($('colcsv').onclick));
+    } else part('columns', 'Letters', 'One sequence, so there are no columns to compare.', 'The file has the letters one by one, with the entropy of the window around each.', tableBehind($('colcsv').onclick));
 
-    if (findings.length) part('Patterns in one sequence', [rows[findings[0].row].name + ', columns ' + (A + 1) + ' to ' + (B + 1) + '.', ...findings.map(f => sentenceOf(f) + ' p = ' + showP(f.corrected) + '. ' + (isSure(f) ? 'Unlikely to be chance.' : 'Could be chance.'))],
+    if (findings.length) part('patterns', 'Patterns in one sequence', [rows[findings[0].row].name + ', columns ' + (A + 1) + ' to ' + (B + 1) + '.', ...findings.map(f => sentenceOf(f) + ' p = ' + showP(f.corrected) + '. ' + (isSure(f) ? 'Unlikely to be chance.' : 'Could be chance.'))],
         'The strongest rhythm, the longest repeat and the motif, if one was given, are compared with ' + shuffles().toLocaleString('en') + ' shuffled versions of the same letters, which keep ' + (val('chanceKeep') === 'Pairs of letters' ? 'the pairs of neighboring letters {altschul}' : 'how often each letter occurs') + '. p is the share of all versions, the real one included, that do as well, corrected for the findings tested together ' + correctedWords() + '. The distance from the mean of the shuffled versions is in their standard deviations.', tableBehind($('chanceCsv').onclick));
     else missing.push('Patterns in one sequence against shuffled versions. ' + $('chanceNote').textContent);
 
-    if (bordersFor === changeKey() && $('changeNote').textContent) part('Borders in one sequence', [rows[num('changeRow')].name + ', columns ' + (A + 1) + ' to ' + (B + 1) + ', looking at ' + val('changeBy') + '.', $('changeNote').textContent.split('. ')[0].replace(/\.?$/, '.'), ...parts.map((p, k) => 'Part ' + (k + 1) + ', columns ' + (p.from + 1) + ' to ' + (p.to + 1) + ': ' + p.says + '.' + (p.p ? ' p of the border after it: ' + p.p.toFixed(4) + '.' : ''))],
+    if (bordersFor === changeKey() && $('changeNote').textContent) part('borders', 'Borders in one sequence', [rows[num('changeRow')].name + ', columns ' + (A + 1) + ' to ' + (B + 1) + ', looking at ' + val('changeBy') + '.', $('changeNote').textContent.split('. ')[0].replace(/\.?$/, '.'), ...parts.map((p, k) => 'Part ' + (k + 1) + ', columns ' + (p.from + 1) + ' to ' + (p.to + 1) + ': ' + p.says + '.' + (p.p ? ' p of the border after it: ' + p.p.toFixed(4) + '.' : ''))],
         'The sequence is cut where the two sides differ most, and each side again {bernaola}. A border stays when fewer than ' + BORDER_SURE * 100 + '% of ' + shuffles().toLocaleString('en') + ' shuffled versions of the stretch have one as strong; near that limit there are ' + moreShuffles().toLocaleString('en') + ' versions. This limit holds for each cut, not for all together.', parts.length ? tableBehind($('changeCsv').onclick) : null);
     else missing.push('Borders in one sequence. ' + (partsFor === changeKey() ? 'The search had not ended.' : $('changeNote').textContent));
 
     const tree = rowTree();
     if (tree) {
         const sure = supportOf();
-        part('Tree of the rows', [n + ' rows joined by neighbor joining, from all ' + L + ' columns.', $('supportNote').textContent || 'The branches were not tested.'],
+        part(['tree', sure && 'branches'], 'Tree of the rows', [n + ' rows joined by neighbor joining, from all ' + L + ' columns.', $('supportNote').textContent || 'The branches were not tested.'],
             'Neighbor joining {saitou} on the share of differing letters between every two rows, not corrected for repeated changes.' + (sure ? ' The support of a branch is the share of ' + sure.rounds + ' trees, each from columns drawn anew, that have it too {felsenstein}.' : '') + ' The tree is a sketch of who resembles whom, not a phylogeny to publish on its own.', null);
         out.at(-1).file = 'rows.nwk'
     } else missing.push('The tree of the rows. ' + (n < 3 ? 'It takes three rows.' : 'The alignment is too large for it here.'));
 
-    if (split?.key === splitKey() && split.tested.length) part('Two groups of rows', [inRange, 'First group: ' + rows.filter((_, j) => firstGroup.has(j)).map(r => r.name).join('; ') + '.', 'Second group: ' + rows.filter((_, j) => !firstGroup.has(j)).map(r => r.name).join('; ') + '.', $('splitNote').textContent, isOneBranch() ? 'One group is a single branch of the tree, so one change could set it apart.' : ''],
+    if (split?.key === splitKey() && split.tested.length) part(['groups', split.tree && 'tree'], 'Two groups of rows', [inRange, 'First group: ' + rows.filter((_, j) => firstGroup.has(j)).map(r => r.name).join('; ') + '.', 'Second group: ' + rows.filter((_, j) => !firstGroup.has(j)).map(r => r.name).join('; ') + '.', $('splitNote').textContent, isOneBranch() ? 'One group is a single branch of the tree, so one change could set it apart.' : ''],
         'For every column, the letters of the two groups are compared by an exact test {freeman} that takes the rows as independent.' + (split.tree ? ' Because related rows are not independent, a second test counts the changes on the tree {fitch}, places as many at random on its branches, each to any letter of the alphabet, and asks how often these tell the groups apart as well as the real letters do. It stops early where the answer is clear {besag}, after ' + moreShuffles().toLocaleString('en') + ' versions at most. Its p is approximate, because the tree is an estimate.' : '') + ' Both are corrected for the number of columns ' + correctedWords() + '. Cramér\'s V {cramer} says how strongly the letters go with the group, from 0 to 1.', tableBehind($('splitCsv').onclick));
     else missing.push('Two groups of rows. The report never picks the groups, because groups found in the same data would differ in any case. Choose them under Groups and compare them first.');
 
     if (duoResult) {
         const { two, three, names } = duoResult;
-        part(three ? 'Three rows' : 'Two rows', [inRange, 'A: ' + names[0] + '. B: ' + names[1] + '.' + (three ? ' C: ' + names[2] + '.' : ''),
+        part('rows', three ? 'Three rows' : 'Two rows', [inRange, 'A: ' + names[0] + '. B: ' + names[1] + '.' + (three ? ' C: ' + names[2] + '.' : ''),
             two.both ? 'A and B have the same letter in ' + two.same + ' of ' + two.both + ' columns, ' + pct(two.same / two.both) + ' (95% interval ' + pct(two.ci[0]) + ' to ' + pct(two.ci[1]) + ').' : 'A and B share no column with letters.',
             two.p !== null && 'Whether the differences cluster: dispersion index ' + two.dispersion.toFixed(2) + ', ' + pText(two.p) + '.',
             three?.rate && 'Relative rate with C as the outgroup: ' + three.aOnly + ' changes on A and ' + three.bOnly + ' on B, ' + exactText(three.rate) + '.',
@@ -118,29 +117,29 @@ function reportParts() {
             (two.both ? 'The interval is that of Wilson {wilson}. ' : '') + (two.p !== null ? 'The dispersion index comes from a chi-square test over windows of ' + num('duoWindow') + ' columns. ' : '') + (three?.rate ? 'The relative rate test is that of Tajima {tajima}. ' : '') + (three?.rate || three?.odd ? 'With fewer than 25 changes the exact probabilities are used. ' : '') + 'p values here are not corrected for the number of rows one could have chosen.', tableBehind($('duoCsv').onclick))
     } else missing.push('Two or three rows against each other. ' + (n < 2 ? 'It takes two rows.' : 'Choose different rows.'));
 
-    if (n > 2) part('Which rows fit the family', [inRange, energies.filter(e => e.z > 2).length ? 'Rows that fit badly, with z above 2: ' + energies.filter(e => e.z > 2).map(e => rows[e.j].name).join('; ') + '.' : 'No row has a z above 2.' + (n < 6 ? ' With fewer than six rows none can.' : '')],
+    if (n > 2) part('family', 'Which rows fit the family', [inRange, energies.filter(e => e.z > 2).length ? 'Rows that fit badly, with z above 2: ' + energies.filter(e => e.z > 2).map(e => rows[e.j].name).join('; ') + '.' : 'No row has a z above 2.' + (n < 6 ? ' With fewer than six rows none can.' : '')],
         'The energy of a row is minus the summed logarithm of how often the other rows use each of its letters, for each letter it has.', tableBehind($('energyCsv').onclick));
 
     if (coupledFor && coupledFor === coupledKey() && coupledFound) {
         const { columns, vary, rounds, pairs } = coupledFound,
             sure = pairs.filter(q => q.p < SURE).length;
-        part('Columns that change together', [inRange, (vary > columns ? 'Only the first ' + columns + ' from the left of the ' + vary.toLocaleString('en') + ' columns that vary were paired. The others were not looked at. ' : several(columns, 'column that varies was', 'columns that vary were') + ' paired. ') + (sure ? sure + ' of the ' + pairs.length + ' strongest pairs' + (sure === 1 ? ' has' : ' have') + ' p below 0.05.' : 'No pair stands out from shuffled columns.')],
+        part('coupled', 'Columns that change together', [inRange, (vary > columns ? 'Only the first ' + columns + ' from the left of the ' + vary.toLocaleString('en') + ' columns that vary were paired. The others were not looked at. ' : several(columns, 'column that varies was', 'columns that vary were') + ' paired. ') + (sure ? sure + ' of the ' + pairs.length + ' strongest pairs' + (sure === 1 ? ' has' : ' have') + ' p below 0.05.' : 'No pair stands out from shuffled columns.')],
             'Mutual information with the average product correction {dunn}. The letters of each column are shuffled among the rows ' + rounds + ' times, and p asks whether any pair of a shuffled version reaches the value. Related rows change together for that reason alone, which this test does not take out.',
             { name: 'coupled-columns', header: ['first_column', 'second_column', 'corrected_mutual_information', 'p'], array: pairs.map(q => [A + q.a + 1, A + q.b + 1, q.score.toFixed(4), q.p.toFixed(3)]) })
     } else missing.push('Columns that change together. ' + (n < 3 ? 'It takes three rows.' : $('coupledNote').textContent));
 
-    if (motifFor && !motifsStale() && motifFound.length) part('Motifs that give chords', (motifFound.length === MOTIF_MOST ? 'The ' + MOTIF_MOST + ' strongest motifs' : several(motifFound.length, 'motif', 'motifs')) + ' in columns ' + (motifFor[1] + 1) + ' to ' + (motifFor[2] + 1) + '.',
+    if (motifFor && !motifsStale() && motifFound.length) part('motifs', 'Motifs that give chords', (motifFound.length === MOTIF_MOST ? 'The ' + MOTIF_MOST + ' strongest motifs' : several(motifFound.length, 'motif', 'motifs')) + ' in columns ' + (motifFor[1] + 1) + ' to ' + (motifFor[2] + 1) + '.',
         'Three searches: published patterns, words that come back in a row, and blocks of ' + MOTIF_WIDTH + ' conserved columns. For patterns and words, p is the chance of as many matches if the letters came in random order (Poisson) in the row where that is least likely, corrected for the rows and words tried. For blocks, the columns are shuffled 199 times. The finds of all three are ordered by p. One is kept when most of its places are new, and at most ' + MOTIF_MOST + ' are.',
         { name: 'motifs', header: ['kind', 'motif', 'pattern', 'occurrences_in_all_rows', 'expected_in_one_row', 'p', 'places'], array: motifFound.map(m => [m.kind, m.name, m.text, m.count, m.expected?.toFixed(3) ?? '', m.p.toPrecision(3), m.places.map(x => rows[x.row].name + ' ' + (Math.min(...x.columns) + 1) + '-' + (Math.max(...x.columns) + 1)).join('; ')]) });
-    if (known.some(Boolean)) part('Known biology', 'Rows with an entry: ' + known.flatMap((k, j) => k ? [rows[j].name + ' (' + k.accession + ')'] : []).join('; ') + '.', 'Domains, sites and disease variants are from UniProt {uniprot}.' + (known.some(k => k?.effects) ? ' Predicted effects are from AlphaMissense {alphamissense}.' : ''), knownTable());
-    if (likeness && likeness.key === likeKey()) part('Biology against sound', [inRange, likeness.cells.filter(c => c.corrected < SURE).length + ' of ' + likeness.cells.filter(c => c.p !== null).length + ' pairs of measures have p below 0.05.', $('likeSays').textContent, ...likeness.maps ? [$('likeMaps').textContent] : []],
+    if (known.some(Boolean)) part('known', 'Known biology', 'Rows with an entry: ' + known.flatMap((k, j) => k ? [rows[j].name + ' (' + k.accession + ')'] : []).join('; ') + '.', 'Domains, sites and disease variants are from UniProt {uniprot}.' + (known.some(k => k?.effects) ? ' Predicted effects are from AlphaMissense {alphamissense}.' : ''), knownTable());
+    if (likeness && likeness.key === likeKey()) part('likeness', 'Biology against sound', [inRange, likeness.cells.filter(c => c.corrected < SURE).length + ' of ' + likeness.cells.filter(c => c.p !== null).length + ' pairs of measures have p below 0.05.', $('likeSays').textContent, ...likeness.maps ? [$('likeMaps').textContent] : []],
         'Distances between the rows by their letters and by their melodies are compared by the correlation of their ranks. The p values are from the test of Mantel {mantel} with ' + shuffles().toLocaleString('en') + ' shuffled orders of the rows, corrected for the number of pairs of measures ' + correctedWords() + '. Dynamic time warping is after Sakoe and Chiba {sakoe}. The rows are related by descent, which this test does not take out.',
         { name: 'biology-and-sound', header: ['biology', 'sound', 'mantel_r', 'p', 'p_corrected'], array: likeness.cells.map(c => [c.bio, c.sound, c.r?.toFixed(4) ?? '', c.p ?? '', c.corrected ?? '']) });
-    if (ownTracks.length) part('Your own values', ownTracks.map(t => t.name + (t.row < 0 ? ', for the columns' : ', for ' + rows[t.row].name) + ': ' + t.values.filter(v => v !== null).length + ' values').join('. ') + '.', 'Read from a table and placed by position.',
+    if (ownTracks.length) part(null, 'Your own values', ownTracks.map(t => t.name + (t.row < 0 ? ', for the columns' : ', for ' + rows[t.row].name) + ': ' + t.values.filter(v => v !== null).length + ' values').join('. ') + '.', 'Read from a table and placed by position.',
         { name: 'own-values', header: ['column', ...ownTracks.map(t => t.name)], array: cols.map((_, i) => [i + 1, ...ownTracks.map(t => t.values[i] ?? '')]) });
-    if (tracks.length) part('Your own tracks', several(tracks.length, 'feature', 'features') + ' on ' + new Set(tracks.map(t => t.row)).size + ' of ' + several(n, 'row', 'rows') + '.', 'Read from a GFF file and placed by the names of the rows.',
+    if (tracks.length) part(null, 'Your own tracks', several(tracks.length, 'feature', 'features') + ' on ' + new Set(tracks.map(t => t.row)).size + ' of ' + several(n, 'row', 'rows') + '.', 'Read from a GFF file and placed by the names of the rows.',
         { name: 'own-tracks', header: ['row', 'type', 'name', 'strand', 'first_letter', 'last_letter', 'first_column', 'last_column'], array: tracks.map(t => [rows[t.row].name, t.type, t.text, t.strand, t.from + 1, t.to + 1, ...ownColumns(t).map(i => i + 1)]) });
-    if (shapes.some(Boolean)) part('Structures', shapes.flatMap((s, j) => s ? [rows[j].name + ': ' + s.name + ', chain ' + s.chain + ', ' + pct(s.identity) + ' of the letters agree'] : []).join('. ') + '.', 'Placed on the rows by their sequences. Exposure is the area that a ball of 1.4 Å can touch, rolled over the chain alone {shrake}, as a share of the largest area possible for the residue {tien}.' + (shapes.filter(Boolean).length > 1 ? ' Distances are between alpha carbons, after the structures were superposed by least squares.' : ''), tableBehind($('shapeCsv').onclick));
+    if (shapes.some(Boolean)) part('structures', 'Structures', shapes.flatMap((s, j) => s ? [rows[j].name + ': ' + s.name + ', chain ' + s.chain + ', ' + pct(s.identity) + ' of the letters agree'] : []).join('. ') + '.', 'Placed on the rows by their sequences. Exposure is the area that a ball of 1.4 Å can touch, rolled over the chain alone {shrake}, as a share of the largest area possible for the residue {tien}.' + (shapes.filter(Boolean).length > 1 ? ' Distances are between alpha carbons, after the structures were superposed by least squares.' : ''), tableBehind($('shapeCsv').onclick));
     return { out, missing }
 }
 
@@ -163,7 +162,7 @@ function reportHtml({ out, missing }, files, sum, made) {
         { identity, gaps } = SS.alignmentFigures(rows.map(r => r.seq), kind),
         facts = [['Data', label], ['Molecule', kind], ['Sequences', rows.length === 1 ? 'One sequence' : rows.length + ' rows'], ['Columns', L + (A || B < L - 1 ? ', of which ' + (A + 1) + ' to ' + (B + 1) + ' were tested' : '')],
             ...identity === null ? [] : [['Identity', pct(identity) + ', averaged over all pairs of rows']], ['Gaps', pct(gaps) + ' of all places'], ['Reference row', rows[num('ref')].name],
-            ['SHA-256 of alignment.fasta', sum], ['Made', made], ['With', 'Nucleotune ' + APP_VERSION + ', https://nucleotune.org, source code at https://github.com/PavlopoulosLab/Nucleotune']],
+            ['SHA-256 of alignment.fasta', sum], ['Made', made], ['With', 'Nucleotune ' + SS.BUILD.version + ', https://nucleotune.org, source code at https://github.com/PavlopoulosLab/Nucleotune'], ['Build date', SS.buildDay()]],
         body = out.map(p => {
             const shown = p.table && p.table.name !== 'columns' ? p.table.array.slice(0, REPORT_ROWS) : [],
                 file = p.file ?? (p.table && p.table.name + '.csv');
@@ -176,6 +175,9 @@ function reportHtml({ out, missing }, files, sum, made) {
         '<h2>How to read the p values</h2><p>Each part corrects for the tests made inside it, where it says so. Nothing corrects for the parts together, so a single p a little below 0.05 among many parts is weak evidence. Shuffles start from fixed seeds, so the same data and choices give the same numbers again. A result that is unlikely to be chance is not yet a function.</p>' +
         '<h2>Test settings</h2>' + fill(['Setting', 'Value'], [['Shuffled versions', shuffles()], ['Most versions near a limit and for single columns', moreShuffles()], ['Redrawn columns for trees and intervals, at most', draws()], ['Start of the random numbers', testSeed()], ['Correction for many tests', val('testCorrect')]]) +
         '<h2>Sound settings</h2>' + Object.entries(usedParameters()).filter(([k]) => k !== 'Sequence').map(([group, list]) => '<h3>' + esc(group) + '</h3>' + fill(['Setting', 'Value'], Object.entries(list))).join('') +
+        '<h2>Versions</h2><p>Nucleotune ' + SS.BUILD.version + ', built ' + SS.buildDay() + '. The number of an algorithm rises when the same data and settings give another result than before.</p>' +
+        fill(['Algorithm used here', 'Version', 'What it does'], [...new Set([...out.flatMap(p => p.by), ...soundAlgorithms()])].map(id => SS.ALGORITHMS[id]).map(a => [a.name, a.version, a.about])) +
+        '<p class="small">These are the algorithms of the build that made this report. An alignment, a note map, a structure or annotations that came with an older session are used as they were saved.</p>' +
         '<h2>Files</h2><ul>' + files.map(([name, about]) => '<li>' + esc(name) + ': ' + esc(about) + '</li>').join('') + '</ul>' +
         (order.length ? '<h2>References</h2><ol>' + order.map(k => '<li>' + esc(REPORT_WORKS[k][0]) + (!REPORT_WORKS[k][1] ? '' : ' <a href="https://doi.org/' + REPORT_WORKS[k][1] + '">https://doi.org/' + REPORT_WORKS[k][1] + '</a>') + '</li>').join('') + '</ol>' : '') + '</body></html>\n'
 }

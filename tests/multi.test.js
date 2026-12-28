@@ -2,6 +2,7 @@
 // covarying columns, the site-independent energy and the landscape of conserved letters.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import '../js/core/alignment.js';
 import '../js/core/stats.js';
 import '../js/core/motifs.js';
@@ -287,6 +288,28 @@ test('a plot is seen from above, and the depth of the landscape ends where the d
     assert.ok(near[2] < far[2] && near[1] > far[1]);
     assert.deepEqual(run('plotMade.ends[2].map(Number)'), run('[Math.min, Math.max].map(f => +f(...plotMade.grid.flat()).toFixed(1))'));
     assert.ok(run('plotMade.ends[2][1]') < 0)
+});
+
+test('the landscape depends on the order of the rows, and the app says what its depth does not mean', () => {
+    const seqs = ['MKVL', 'MKVL', 'GGGG', 'MKVL'], at = list => SS.landscape(list, 'Protein').deepest;
+    assert.notEqual(at(seqs), at([seqs[2], seqs[0], seqs[1], seqs[3]]));
+    const { $, run, choose } = plots(4), limits = /order of the rows.*smoothing.*neither a physical energy nor a measure of evolution/;
+    choose('Conservation landscape');
+    assert.match($('plotNote').textContent, limits);
+    run('showLandscape()');
+    assert.match($('landNote').textContent, limits);
+    const help = readFileSync(new URL('../js/data/manual.js', import.meta.url), 'utf8');
+    assert.equal(help.includes('order of the rows, on how far the pull of a letter reaches'), true);
+    assert.equal(help.split('neither a physical energy nor a measure of evolution').length, 3, 'in the page and in the search text')
+});
+
+test('the button of the landscape in the Biology tab opens its plot in the Analysis tab', () => {
+    const { $, run } = plots(4);
+    run("setView('science')");
+    $('landPlot').onclick();
+    assert.equal(run('view'), 'stats');
+    assert.equal(run('document.body.dataset.show'), 'plots');
+    assert.match($('plotNote').textContent, /^The alignment as a plane/)
 });
 
 test('turning a plot by hand, by touch and by keys leaves the place in the sequence alone', () => {

@@ -1,0 +1,417 @@
+{
+ "align": {
+  "version": 1,
+  "checks": {
+   "alignment": {
+    "code": "(()=>{const f=(s,k)=>{const g=SS.alignSequences(s.split(' '),k);let x;while(!(x=g.next()).done);return x.value};return JSON.stringify([f('MVLSPADKTNVKAAWGKVGAHAGEYGAEAL MVLSGEDKSNIKAAWGKIGGHGAEYGAEAL MVLTAEEKSAVTALWGKVNVDEVGGEAL MVHLTDAEKAAVSCLWGKVNSDEVGGEAL MGLSDGEWQLVLNVWGKVEADIPGHGQEVL MLSEGEWQLVLHVWAKVEADVAGHGQDIL','Protein'),f('ACGTACGTTAGCCATGCAAGT ACGTACGTAGCCATGCAAGT ACGACGTTAGCCGTGCAAG ACGTATTAGCCATGCAGGT','DNA')])})()",
+    "result": "be0052116b62"
+   }
+  }
+ },
+ "columns": {
+  "version": 1,
+  "checks": {
+   "columnStatistics": {
+    "code": "JSON.stringify([SS.readAlignment(['MKVLNGTAEDGSGIAKLWCPHNRTWYVDEA', 'MKVLNGTAEDGSGLAKLWCPHNRTFYVDEA', 'MKILNGSAEDGSGIARLWC-HNRSWYVEEA', 'MRVIDGTPEKGSGIVKMWCAHKRTWFLDQA', 'MRVIDGTPEKGTGIVKMYCAHKRTFFLDQS', 'MRIIEGSPQKGSGLVRMYX-HKRSWFLEQS'].map((s, j) => '>r' + (j + 1) + '\\n' + s).join('\\n'), 'Protein'), SS.readAlignment(['ACGTTGCA-GCTTGACNATATACCGGTTAA', 'ACGTTGCAAGCTTGACGATATACCGGTTAA', 'ACATTGCAAGTTTGACGATGTACCGGTTGA', 'GCGTCGCA-GCTCGACGACATACTGGTCAA', 'GCGTCGTAAGCTCGATGACATACTGGTCAG', 'GCATCGCAAGTTCGACGACGTACTGGCCAA'].map((s, j) => '>r' + (j + 1) + '\\n' + s).join('\\n'), 'DNA')].map(al => al.columns.map(c => [c.top, c.n, c.share.toFixed(6), c.h.toFixed(6), +c.variable, +c.conserved, SS.agreeing(c, 6, al.kind).toFixed(6)].join(' '))), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "bbef0a63d7d0"
+   },
+   "placedVariants": {
+    "code": "JSON.stringify((al => (SS.numberColumns(al.columns, al.rows[0].seq, 11), SS.placeVariants(al.columns, 'DNA', '#CHROM\\tPOS\\tID\\tREF\\tALT\\nc1\\t11\\ta\\tA\\tG\\nc1\\t13\\tb\\tG\\tA,T\\nc1\\t14\\tc\\tG\\tC\\nc1\\t19\\td\\tG\\tA\\nc1\\t15\\te\\tT\\tTA\\nc1\\t90\\tf\\tA\\tC\\nc2\\t12\\tg\\tC\\tT', 'c1')))(SS.readAlignment(['ACGTTGCA-GCTTGACNATATACCGGTTAA', 'ACGTTGCAAGCTTGACGATATACCGGTTAA', 'ACATTGCAAGTTTGACGATGTACCGGTTGA', 'GCGTCGCA-GCTCGACGACATACTGGTCAA', 'GCGTCGTAAGCTCGATGACATACTGGTCAG', 'GCATCGCAAGTTCGACGACGTACTGGCCAA'].map((s, j) => '>r' + (j + 1) + '\\n' + s).join('\\n'), 'DNA')), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "2804b5811506"
+   },
+   "lowComplexity": {
+    "code": "JSON.stringify(($('type').value = 'DNA', load('>r1\\nGTCACGTAAAA-AAAAAAAACAAAAGTCAGCTGGCTAGC', 'check'), $('win').value = 11, $('threshold').value = 1, variants(), cols.map(c => c.local === null ? null : [c.local, +c.low])), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "f75f811664dc"
+   },
+   "pairIdentity": {
+    "code": "JSON.stringify((s => [SS.alignmentFigures(s, 'Protein'), s.slice(1).map(x => SS.comparePair(s[0], x, 'Protein')), SS.identities(s, 'Protein')[5]])(['MKVLNGTAEDGSGIAKLWCPHNRTWYVDEA', 'MKVLNGTAEDGSGLAKLWCPHNRTFYVDEA', 'MKILNGSAEDGSGIARLWC-HNRSWYVEEA', 'MRVIDGTPEKGSGIVKMWCAHKRTWFLDQA', 'MRVIDGTPEKGTGIVKMYCAHKRTFFLDQS', 'MRIIEGSPQKGSGLVRMYX-HKRSWFLEQS']), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "d312e5577b20"
+   },
+   "chemicalConservation": {
+    "code": "JSON.stringify([SS.conservation({c:{I:3,L:2,V:1},n:6},6),SS.conservation({c:{D:4,E:1},n:5},6),SS.conservation({c:{W:6},n:6},6),SS.conservation({c:{K:3,G:2,X:1},n:6},6)])",
+    "result": "c3bc6c15fc7b"
+   },
+   "conservedRegions": {
+    "code": "JSON.stringify((($('type').value = 'Protein', load('>r1\\nMKVLAAAAAAAAGHKLWC--NRTW\\n>r2\\nMKVLAAAAAAAAGHRLWC--NRSW\\n>r3\\nMKILAAASAAAAGQKXWCP-NKTY', 'check'), $('win').value = 7, $('threshold').value = .7, variants(), $('minSpan').value = 4, $('copies').value = 3, $('fraction').value = 60), [conservedRuns(), [0, 1, 2, 3].map(k => ($('regionType').selectedIndex = k, $('minSpan').value = k === 2 ? 2 : 4, findRuns(), regionsList)), (load('>r1\\nGASGASGASGAPPPQPPPQPPPQKLMMMMVN', 'check'), $('regionType').selectedIndex = 0, $('minSpan').value = 3, findRuns(), regionsList)]), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "603e8d18f1ac"
+   },
+   "regions": {
+    "code": "(()=>{$('type').value='Protein';load('>a\\nMGASGASGASGAKKKKKKKLPQVWHERTYE\\n>b\\nMGASGASGA--AKKKKRKKLPQVWHDRTYE\\n>c\\nMGA--ASGA--AKKKKRKKLPQVWHDRSYE','Check');$('minSpan').value=5;$('fraction').value=80;$('copies').value=2;const out=[0,1,2,3].map(i=>{$('regionType').selectedIndex=i;if(i===2){$('minSpan').value=2;$('fraction').value=60}findRuns();return regionsList});$('regionType').selectedIndex=0;$('minSpan').value=5;return out})()",
+    "result": "50ef8f1bf738"
+   }
+  }
+ },
+ "logo": {
+  "version": 1,
+  "checks": {
+   "sequenceLogo": {
+    "code": "JSON.stringify([[1, 2, 5, 6, 20, 64].map(n => ['DNA', 'Protein'].map(k => SS.fewRows(n, k))), [1, 4, 8].map(i => [false, true].map(few => SS.logo(SS.readAlignment(['ACGTTGCA-GCTTGACNATATACCGGTTAA', 'ACGTTGCAAGCTTGACGATATACCGGTTAA', 'ACATTGCAAGTTTGACGATGTACCGGTTGA', 'GCGTCGCA-GCTCGACGACATACTGGTCAA', 'GCGTCGTAAGCTCGATGACATACTGGTCAG', 'GCATCGCAAGTTCGACGACGTACTGGCCAA'].map((s, j) => '>r' + (j + 1) + '\\n' + s).join('\\n'), 'DNA').columns[i], 'DNA', 6, few)))], (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "afe51b861428"
+   },
+   "matrixRows": {
+    "code": "JSON.stringify((m=>[m,SS.matrixRows(m).text.replace(/>.*\\n/g,''),SS.matrixRows(SS.readMatrix('HMMER3/f\\nNSEQ  12\\nHMM A C G T\\n m->m m->i m->d i->m i->i d->m d->d\\n COMPO 1.3 1.4 1.4 1.4\\n1.4 1.4 1.4 1.4\\n0.1 3 3 0.6 0.8 0 *\\n1 0.2 2.5 2.5 2.5\\n1.4 1.4 1.4 1.4\\n0.2 3 2 0.6 0.8 0.5 1\\n2 2.5 0.3 2.5 2\\n1.4 1.4 1.4 1.4\\n0.1 3 * 0.6 0.8 0 *\\n//'))])(SS.readMatrix('>M\\nA [ 5 0 10 3 ]\\nC [ 2 10 0 3 ]\\nG [ 2 0 0 2 ]\\nT [ 1 0 0 2 ]')),(k,v)=>typeof v=='number'?+v.toFixed(6):v)",
+    "result": "7568444d0548"
+   },
+   "logoSound": {
+    "code": "(()=>{const R=x=>JSON.parse(JSON.stringify(x,(k,v)=>typeof v==='number'?+v.toFixed(6):v));const H=x=>{let h=2166136261;for(const c of JSON.stringify(x,(k,v)=>typeof v==='number'?+v.toFixed(6):v))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16)};const N=()=>plan.flatMap(x=>x.a).map(e=>[e.i,e.src,e.sound,e.p,e.at,e.l,e.v,e.pan,e.bright??0,e.rough??0]);setView('science',false);$('type').value='Protein';load('>a\\nMVLSPADKTNVKAAWGKVGAHAGEYGAEAL\\n>b\\nMVHLTPEEKSAVTALWGK--NVDEVGGEAL\\n>c\\nMGLSDGEWQLVLNVWGKVEADIPGHGQEVL\\n>d\\nMVLSAADKTNVKAAWSKVXGHAGEYGAEAL\\n>e\\n--LTESQAALVKSSWEEFNANIPKHTHRFF\\n>f\\nMVLSGEDKSNIKAAWGKIGGHGAEYGAEBL','Check');preset(13);plainMapping();$('seed').value=47;refresh();$('mode').value='Sequence logo';$('logoClear').checked=true;$('logoFew').checked=false;$('logoPlay').value='Arpeggio';refresh();const heard=[N().length,H(N())];$('logoClear').checked=false;$('logoPlay').selectedIndex=0;$('mode').value='Direct';refresh();const read=SS.readAlignment('>a\\nMVLSPADKTNVKAAWGKVGAHAGEYGAEAL\\n>b\\nMVHLTPEEKSAVTALWGK--NVDEVGGEAL\\n>c\\nMGLSDGEWQLVLNVWGKVEADIPGHGQEVL\\n>d\\nMVLSAADKTNVKAAWSKVXGHAGEYGAEAL\\n>e\\n--LTESQAALVKSSWEEFNANIPKHTHRFF\\n>f\\nMVLSGEDKSNIKAAWGKIGGHGAEYGAEBL','Protein'),columns=[0,2,4,18].map(i=>read.columns[i]);return R(SS.LOGO_WAYS.slice(0,4).map(how=>columns.map(c=>SS.logoNotes(c,'Protein',6,{how}).map(x=>[x.letter,x.loud,x.late,x.long]))).concat([columns.map(c=>SS.logoNotes(c,'Protein',6,{few:true}).map(x=>[x.letter,x.loud])),heard]))})()",
+    "result": "22f9c22f9c08"
+   }
+  }
+ },
+ "patterns": {
+  "version": 1,
+  "checks": {
+   "shuffledSequences": {
+    "code": "JSON.stringify(['ACGTTGCAAGCTTGACGATATACCGGTTAA', 'GASGGASGGTPTQLVWGASGGASKKKLMNP'].map(s => [SS.shuffleLetters, SS.shufflePairs].map(f => (r => [f(s, r), f(s, r), (l => [SS.reach(5, l), distanceFrom(5, l)])(Array.from({ length: 99 }, () => SS.longestRepeat(f(s, r)).length))])(SS.dice(1)))), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "bb1c9cd11568"
+   },
+   "strongestRhythm": {
+    "code": "JSON.stringify(['GASGGASGGTPTGASGLASGKASGPASGGA', 'ACGTTGCAAGCTTGACGATATACCGGTTAA', 'LKKLLKLLKKLLKLGELLKKLLKLLEKLGS'].map(s => (x => [x.power, x.period])(SS.strongestRhythm(s))), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "05a865482576"
+   },
+   "longestRepeat": {
+    "code": "JSON.stringify(['GASGGASGGTPTQLVWGASGGASKKKLMNP', 'ACGTTGCAAGCTTGACGATATACCGGTTAA', 'AAAAAAAAGC'].map(SS.longestRepeat), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "ce33f16edd26"
+   },
+   "motifPattern": {
+    "code": "JSON.stringify([['MNGSA-NPTNQ-TKNVS','N-{P}-[ST]','Protein'],['CAACGTG-CACATG','CANNTG','DNA'],['CAACHAAAC','C-x(2,4)-C','Protein']].map(([seq,m,k])=>SS.findMotif([{seq}],m,k).map(x=>x.columns)))",
+    "result": "1f43e3fd3c6c"
+   }
+  }
+ },
+ "borders": {
+  "version": 1,
+  "checks": {
+   "sequenceBorders": {
+    "code": "(async () => { const had = breathe; breathe = () => Promise.resolve(); try { $('type').value = 'DNA'; load('>r1\\nAATATAATTTAATACGCGGCCGTGCGGCACCGATTCAATTGAACTATTGCCAGTAC', 'check'); analysis(); const out = []; for (const by of ['Letters', 'G and C']) { $('changeBy').value = by; await findBorders(); out.push(parts.map(p => [p.from, p.to, p.p, p.mean, p.says])) } return JSON.stringify([out, SS.biggestChange([...'LIVLFAVILGMAVLKDERNQKSEDPKRTNE'].map(SS.hydropathy), 10)], (k, x) => typeof x === 'number' ? +x.toFixed(6) : x) } finally { breathe = had } })()",
+    "result": "d6938aaa44ac"
+   }
+  }
+ },
+ "spectrum": {
+  "version": 1,
+  "checks": {
+   "periodogram": {
+    "code": "JSON.stringify(($('type').value = 'DNA', load('>r1\\nACGTTGCAAGCTTGACGATATACCGGTTAA', 'check'), fourier(), seqSpec), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "6de9457f8f0c"
+   }
+  }
+ },
+ "tree": {
+  "version": 1,
+  "checks": {
+   "neighborJoiningTree": {
+    "code": "JSON.stringify([[['MKVLNGTAEDGSGIAKLWCPHNRTWYVDEA', 'MKVLNGTAEDGSGLAKLWCPHNRTFYVDEA', 'MKILNGSAEDGSGIARLWC-HNRSWYVEEA', 'MRVIDGTPEKGSGIVKMWCAHKRTWFLDQA', 'MRVIDGTPEKGTGIVKMYCAHKRTFFLDQS', 'MRIIEGSPQKGSGLVRMYX-HKRSWFLEQS'], 'Protein'], [['ACGTTGCA-GCTTGACNATATACCGGTTAA', 'ACGTTGCAAGCTTGACGATATACCGGTTAA', 'ACATTGCAAGTTTGACGATGTACCGGTTGA', 'GCGTCGCA-GCTCGACGACATACTGGTCAA', 'GCGTCGTAAGCTCGATGACATACTGGTCAG', 'GCATCGCAAGTTCGACGACGTACTGGCCAA'], 'DNA']].map(([s, kind]) => SS.newick(SS.neighborJoining(SS.rowDistances(s, kind)), ['a', 'b', 'c', 'd', 'e', 'f'])).concat(SS.newick(SS.neighborJoining([[0, .6, .3, .7], [.6, 0, .7, 1.1], [.3, .7, 0, .6], [.7, 1.1, .6, 0]]), ['a', 'b', 'c', 'd'])), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "e58ecb284686"
+   }
+  }
+ },
+ "branches": {
+  "version": 1,
+  "checks": {
+   "treeSupport": {
+    "code": "JSON.stringify((s => { const t = SS.neighborJoining(SS.rowDistances(s, 'Protein')), x = SS.treeSupport(s, SS.dice(1), 'Protein'); for (let k = 0; k < 100; k++) x.again(); return SS.newick(t, ['a', 'b', 'c', 'd', 'e', 'f'], x.share) })(['MKVLNGTAEDGSGIAKLWCPHNRTWYVDEA', 'MKVLNGTAEDGSGLAKLWCPHNRTFYVDEA', 'MKILNGSAEDGSGIARLWC-HNRSWYVEEA', 'MRVIDGTPEKGSGIVKMWCAHKRTWFLDQA', 'MRVIDGTPEKGTGIVKMYCAHKRTFFLDQS', 'MRIIEGSPQKGSGLVRMYX-HKRSWFLEQS']), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "eab9afba54bc"
+   }
+  }
+ },
+ "groups": {
+  "version": 1,
+  "checks": {
+   "exactGroupTest": {
+    "code": "JSON.stringify([[[3, 0], [0, 3]], [[5, 1, 0], [1, 4, 2]], [[8, 0, 1, 1], [2, 5, 0, 3]], [[1, 6], [7, 9]]].map(([a, b]) => SS.exactSplit(a, b)).concat((s => s[0].split('').map((_, i) => SS.splitColumn(s, [true, true, true, false, false, false], i, 'Protein')).map(c => c && SS.exactSplit(c.a, c.b)))(['MKVLNGTAEDGSGIAKLWCPHNRTWYVDEA', 'MKVLNGTAEDGSGLAKLWCPHNRTFYVDEA', 'MKILNGSAEDGSGIARLWC-HNRSWYVEEA', 'MRVIDGTPEKGSGIVKMWCAHKRTWFLDQA', 'MRVIDGTPEKGTGIVKMYCAHKRTFFLDQS', 'MRIIEGSPQKGSGLVRMYX-HKRSWFLEQS'])), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "9df92b474fce"
+   },
+   "treeGroupTest": {
+    "code": "JSON.stringify((s => { const t = SS.neighborJoining(SS.rowDistances(s, 'Protein')); return [[true, true, true, false, false, false], [false, false, true, false, false, true]].map(g => [1, 2, 6, 24].map(i => (l => [SS.treeChanges(t, l), SS.treeSplit(t, l, g, SS.dice(1 + i), 499, 20)])(s.map(r => SS.isKnown(r[i], 'Protein') ? r[i] : null)))) })(['MKVLNGTAEDGSGIAKLWCPHNRTWYVDEA', 'MKVLNGTAEDGSGLAKLWCPHNRTFYVDEA', 'MKILNGSAEDGSGIARLWC-HNRSWYVEEA', 'MRVIDGTPEKGSGIVKMWCAHKRTWFLDQA', 'MRVIDGTPEKGTGIVKMYCAHKRTFFLDQS', 'MRIIEGSPQKGSGLVRMYX-HKRSWFLEQS']), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "931a24c755c4"
+   },
+   "cramersV": {
+    "code": "JSON.stringify([{ A: [3, 0], G: [0, 3] }, { A: [5, 1], G: [1, 4], S: [0, 2] }, { K: [4, 4], R: [2, 2] }, { K: [8, 3], R: [2, 6], Q: [1, 1] }].map(SS.cramersV), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "6bd95a230ffa"
+   },
+   "multipleTestCorrection": {
+    "code": "JSON.stringify(SS.CORRECTIONS.map(m => [m, SS.adjustP([.001, .04, .012, .03, .5, .012, .2, .9], m)]), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "5f78af7877f9"
+   }
+  }
+ },
+ "rows": {
+  "version": 1,
+  "checks": {
+   "twoRowTest": {
+    "code": "JSON.stringify((() => { const had = [kind, $('duoWindow').value]; kind = 'Protein'; $('duoWindow').value = '10'; try { return [twoRows('MKVLNGTAEDGSGIAKLWCPHNRTWYVDEAMKVLNGTAED', 'MKVLNGTAEDGSGIARMYC-HKRSWFLEQSMKVLNXTAED'), [[3.84, 1], [2.5, 3], [30, 12]].map(([x, d]) => SS.chiSquareP(x, d))] } finally { kind = had[0]; $('duoWindow').value = had[1] } })(), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "ed9f1a873924"
+   },
+   "threeRowTests": {
+    "code": "JSON.stringify((s => [SS.threeRows(s[0], s[1], s[3], 'Protein'), SS.threeRows(s[0], s[4], s[5], 'Protein'), SS.threeRows('A'.repeat(12) + 'C'.repeat(28), 'A'.repeat(8) + 'D'.repeat(4) + 'C'.repeat(20) + 'E'.repeat(8), 'F'.repeat(18) + 'C'.repeat(22), 'Protein')])(['MKVLNGTAEDGSGIAKLWCPHNRTWYVDEA', 'MKVLNGTAEDGSGLAKLWCPHNRTFYVDEA', 'MKILNGSAEDGSGIARLWC-HNRSWYVEEA', 'MRVIDGTPEKGSGIVKMWCAHKRTWFLDQA', 'MRVIDGTPEKGTGIVKMYCAHKRTFFLDQS', 'MRIIEGSPQKGSGLVRMYX-HKRSWFLEQS']), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "ac7b8aa4c826"
+   },
+   "wilsonInterval": {
+    "code": "JSON.stringify([[0, 12], [3, 12], [17, 30], [28, 29], [30, 30], [141, 142]].map(([k, n]) => SS.wilson(k, n)), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "f9e130241365"
+   },
+   "identityGap": {
+    "code": "JSON.stringify((s => [SS.identityGap(s[0], s[2], s[3], SS.dice(1), 200, 'Protein'), SS.identityGap(s[0], s[4], s[5], SS.dice(1), 200, 'Protein')])(['MKVLNGTAEDGSGIAKLWCPHNRTWYVDEA', 'MKVLNGTAEDGSGLAKLWCPHNRTFYVDEA', 'MKILNGSAEDGSGIARLWC-HNRSWYVEEA', 'MRVIDGTPEKGSGIVKMWCAHKRTWFLDQA', 'MRVIDGTPEKGTGIVKMYCAHKRTFFLDQS', 'MRIIEGSPQKGSGLVRMYX-HKRSWFLEQS']), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "18b0632a809e"
+   }
+  }
+ },
+ "family": {
+  "version": 1,
+  "checks": {
+   "rowEnergy": {
+    "code": "JSON.stringify(SS.siteEnergy(['MKVLNGTAEDGSGIAKLWCPHNRTWYVDEA', 'MKVLNGTAEDGSGLAKLWCPHNRTFYVDEA', 'MKILNGSAEDGSGIARLWC-HNRSWYVEEA', 'MRVIDGTPEKGSGIVKMWCAHKRTWFLDQA', 'MRVIDGTPEKGTGIVKMYCAHKRTFFLDQS', 'MRIIEGSPQKGSGLVRMYX-HKRSWFLEQS'], 'Protein'), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "39b57b497f10"
+   }
+  }
+ },
+ "coupled": {
+  "version": 1,
+  "checks": {
+   "coupledColumns": {
+    "code": "JSON.stringify((x => [x.columns, x.vary, x.pairs])(SS.coupledColumns(['ADKLRTGE', 'ADRLRSGE', 'CEKMKTAE', 'CERLKSGD', 'FHKMWTAE', 'FHRLWTGD', 'ADKMRSAD', 'CEKLKTGE', 'FHRMWSAE', 'ADRMRTGD', 'CERLKSAE', 'FHKLWSGD'], 'Protein', { random: SS.dice(1), rounds: 99, most: 15 })), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "c27fa0c5890c"
+   }
+  }
+ },
+ "motifs": {
+  "version": 1,
+  "checks": {
+   "motifFinder": {
+    "code": "JSON.stringify((s => (rows => [[SS.knownMotifs(rows, 'Protein', 0, 55), SS.repeatedWords(rows, 0, 55, 10, 'Protein'), SS.conservedBlocks(rows, 'Protein', 0, 55, 6, SS.dice(1), 199)].map(l => l.map(m => [m.text, m.count, m.expected ?? m.bits, m.p, m.q, m.places.map(x => x.row + ':' + x.columns[0]).join(' ')])), SS.findMotif(rows, 'N-{P}-[ST]-x(0,4)-[AM]', 'Protein').map(h => [h.row, h.from, h.to]), ($('type').value = 'Protein', load(rows.map(r => '>r\\n' + r.seq).join('\\n'), 'check'), findMotifChords([0, 55]), motifFound.map(m => [m.kind, m.text, m.count, m.p])), SS.KNOWN_MOTIFS.map(m => m.kind + ' ' + m.pattern).join(' ')])(s.map(seq => ({ seq }))))(['NGTAPAMYYGPRGKPWHDSKYLLDKFEQEWRYFLCQEWRYFISGEAKNSLMCFKVL', 'NGTAGFQMSERLGKPWHDSSYFSEHKFQEWRYFERQEWRYFNDGAPVFYLMCFKVI', 'NGTARKHQYWQWGKPWHDSTWDAVGVMWREQWDYEIDKHQMMCTVGEHVLMCFKVI', 'NGTAGDQMHDDCGKPWHDSHQQDMMFSGYYVAEAYHRVCGVSSFCDKMGLMCFKVI']), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "35eb8ca25780"
+   }
+  }
+ },
+ "likeness": {
+  "version": 1,
+  "checks": {
+   "biologicalDistances": {
+    "code": "JSON.stringify([SS.bioDistances(['MKVLNGTAEDGSGIAKLWCPHNRTWYVDEA', 'MKVLNGTAEDGSGLAKLWCPHNRTFYVDEA', 'MKILNGSAEDGSGIARLWC-HNRSWYVEEA', 'MRVIDGTPEKGSGIVKMWCAHKRTWFLDQA', 'MRVIDGTPEKGTGIVKMYCAHKRTFFLDQS', 'MRIIEGSPQKGSGLVRMYX-HKRSWFLEQS'], 'Protein'), SS.bioDistances(['ACGTTGCA-GCTTGACNATATACCGGTTAA', 'ACGTTGCAAGCTTGACGATATACCGGTTAA', 'ACATTGCAAGTTTGACGATGTACCGGTTGA', 'GCGTCGCA-GCTCGACGACATACTGGTCAA', 'GCGTCGTAAGCTCGATGACATACTGGTCAG', 'GCATCGCAAGTTCGACGACGTACTGGCCAA'], 'DNA')].map(o => Object.entries(o).map(([k, d]) => [k, d.flatMap((r, i) => r.slice(i + 1))])), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "3f1d1d5ec8e6"
+   },
+   "melodyDistances": {
+    "code": "JSON.stringify(Object.entries(SS.soundDistances(['MKVLNGTAEDGSGIAKLWCPHNRTWYVDEA', 'MKVLNGTAEDGSGLAKLWCPHNRTFYVDEA', 'MKILNGSAEDGSGIARLWC-HNRSWYVEEA', 'MRVIDGTPEKGSGIVKMWCAHKRTWFLDQA', 'MRVIDGTPEKGTGIVKMYCAHKRTFFLDQS', 'MRIIEGSPQKGSGLVRMYX-HKRSWFLEQS'], { A: 60, R: 62, N: 64, D: 65, C: 67, Q: 69, E: 71, G: 72, H: 74, I: 76, L: 77, K: 79, M: 81, F: 83, P: 84, S: 86, T: 88, W: 89, Y: 91, V: -1 })).map(([k, d]) => [k, d.flatMap((r, i) => r.slice(i + 1))]), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "dc4d94dfb4ee"
+   },
+   "mantelTest": {
+    "code": "JSON.stringify((s => { const x = SS.rowDistances(s, 'Protein'), y = SS.soundDistances(s, { A: 60, R: 62, N: 64, D: 65, C: 67, Q: 69, E: 71, G: 72, H: 74, I: 76, L: 77, K: 79, M: 81, F: 83, P: 84, S: 86, T: 88, W: 89, Y: 91, V: -1 }, ['Pitch intervals'])['Pitch intervals'], t = SS.mantel(x, y, SS.dice(1), 199); return [t.r, t.p, SS.distanceFit(x, y), t.shuffled.slice(0, 5)] })(['MKVLNGTAEDGSGIAKLWCPHNRTWYVDEA', 'MKVLNGTAEDGSGLAKLWCPHNRTFYVDEA', 'MKILNGSAEDGSGIARLWC-HNRSWYVEEA', 'MRVIDGTPEKGSGIVKMWCAHKRTWFLDQA', 'MRVIDGTPEKGTGIVKMYCAHKRTFFLDQS', 'MRIIEGSPQKGSGLVRMYX-HKRSWFLEQS']), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "82073daf58da"
+   },
+   "treesFaceToFace": {
+    "code": "JSON.stringify((s => { const [a, b] = [SS.rowDistances(s, 'Protein'), SS.soundDistances(s, { A: 60, R: 62, N: 64, D: 65, C: 67, Q: 69, E: 71, G: 72, H: 74, I: 76, L: 77, K: 79, M: 81, F: 83, P: 84, S: 86, T: 88, W: 89, Y: 91, V: -1 }, ['Melodic contour'])['Melodic contour']].map(SS.upgma); return [a, b, SS.sharedClades(a, b), SS.distanceFit(SS.cophenetic(a, 6), SS.cophenetic(b, 6))] })(['MKVLNGTAEDGSGIAKLWCPHNRTWYVDEA', 'MKVLNGTAEDGSGLAKLWCPHNRTFYVDEA', 'MKILNGSAEDGSGIARLWC-HNRSWYVEEA', 'MRVIDGTPEKGSGIVKMWCAHKRTWFLDQA', 'MRVIDGTPEKGTGIVKMYCAHKRTFFLDQS', 'MRIIEGSPQKGSGLVRMYX-HKRSWFLEQS']), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "193b398009ac"
+   }
+  }
+ },
+ "structures": {
+  "version": 1,
+  "checks": {
+   "chainToRow": {
+    "code": "JSON.stringify((row => [SS.matchChain('NGTAEDGSGIAKLWCPHNRTWY', row), SS.matchChain('MKVLNGTAEDLWCPHNRTWYVDEA', row), SS.matchChain('MKVLNGTAEDGSGIAKLWCAHNRTWYVDEA', row), SS.matchChain('MVLNGTAEDGSGIAKLWCPHNRTWYVDEA', row), SS.matchChain('MRVIDGTPEKGSGIVKMWCAHKRTWFLDQA', row)])('MKVLNGTAEDGSGIAKLWCPHNRTWYVDEA'), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "40a217d9e0be"
+   },
+   "exposedSurface": {
+    "code": "JSON.stringify((atom => SS.exposure({ residues: [...'GAKLF'].map((aa, i) => ({ aa, atoms: [atom('N', i * 3.8, 0, 0), atom('C', i * 3.8 + 1.4, .5, 0), atom('C', i * 3.8 + 2.4, -.6, .3), atom('O', i * 3.8 + 2.3, -1.7, .8), atom(i % 2 ? 'S' : 'C', i * 3.8 + 1.5, 1.6, 1.1)] })) }))((el, x, y, z) => ({ el, x, y, z })), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "9b696dd5e434"
+   },
+   "superposition": {
+    "code": "JSON.stringify(((p, q) => (f => [f.rmsd, p.map(f.move)])(SS.superpose(p, q)))([[0, 0, 0], [3.8, 0, 0], [5, 3.6, 0], [3, 6, 2], [1, 5, 5], [-1, 2, 6]], [[1, 2, 3], [1.1, 5.7, 3], [-2.4, 7.1, 3.2], [-5, 5.2, 4.8], [-4, 2.9, 8.1], [-1.2, 1.2, 9]]), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "deaac8523f26"
+   },
+   "foldFromCarbons": {
+    "code": "JSON.stringify((()=>{const h=Array.from({length:14},(_,i)=>[2.3*Math.cos(i*Math.PI/1.8),2.3*Math.sin(i*Math.PI/1.8),1.5*i]),e=(n,x,z)=>Array.from({length:n},(_,i)=>[3.3*i+x,i%2?.95:-.95,z]);return[h,e(9,0,0),[...h,...e(8,3.5,22)]].map(SS.foldOf)})())",
+    "result": "98b0c7624c6e"
+   },
+   "structureDistanceMaps": {
+    "code": "JSON.stringify((()=>{const a=[[0,0,0],[3.8,0,0],[3.8,3.8,0],[0,3.8,0],[0,3.8,3.8]],b=[[0,0,0],[3.8,0,0],[7.6,0,0],[7.6,3.8,0]],d=SS.distanceDifference(a,b,[0,1,2,-1,3,4],[0,-1,1,2,2,3]);return[[...SS.contactMap(a)],d.columns,[...d.values]]})(),(k,v)=>typeof v=='number'?+v.toFixed(6):v)",
+    "result": "96ede9aecb84"
+   },
+   "structureUncertainty": {
+    "code": "JSON.stringify((()=>{const old=[shapes,shapeMemo],f=plddt=>{shapes=[{trust:[15,60,90],plddt}];shapeMemo={shapes,rows,key:val('ref')+val('shapeFit'),letters:[[0,1,2]]};return[0,1,2].map(i=>shapeValue('Uncertainty',0,i))};try{return[f(false),f(true)]}finally{[shapes,shapeMemo]=old}})(),(k,v)=>typeof v=='number'?+v.toFixed(6):v)",
+    "result": "264fd49fd976"
+   }
+  }
+ },
+ "known": {
+  "version": 1,
+  "checks": {
+   "knownBiology": {
+    "code": "JSON.stringify((e => [SS.fitKnown(e, SS.readMissense('uniprot,x\\nT7V,0.912,LPath\\nE9K,0.335,Amb\\nM1A,0.12,LBen', e.seq), '--VLNGTAEDGSG--IAKLWCPHNRTWYV'), [.1, .339, .34, .564, .565, .9].map(SS.effectClass)])(SS.readUniprot({ primaryAccession: 'P00001', sequence: { value: 'MKVLNGTAEDGSGIAKLWCPHNRTWYVDEA' }, organism: { taxonId: 9606 }, comments: [{ commentType: 'DISEASE', disease: { diseaseId: 'Sample anemia', acronym: 'SA' } }], features: [{ type: 'Domain', location: { start: { value: 3 }, end: { value: 20 } }, description: 'Test' }, { type: 'Disulfide bond', location: { start: { value: 9 }, end: { value: 19 } } }, { type: 'Binding site', location: { start: { value: 21 }, end: { value: 21 } }, ligand: { name: 'heme' } }, { type: 'Natural variant', location: { start: { value: 7 }, end: { value: 7 } }, description: 'in SA; dbSNP:rs1', alternativeSequence: { originalSequence: 'T', alternativeSequences: ['V'] } }, { type: 'Natural variant', location: { start: { value: 9 }, end: { value: 9 } }, description: 'in SA; uncertain significance', alternativeSequence: { originalSequence: 'E', alternativeSequences: ['K'] } }] })), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "35b46ff2aa78"
+   }
+  }
+ },
+ "maps": {
+  "version": 1,
+  "checks": {
+   "rowIdentity": {
+    "code": "JSON.stringify(SS.identities('MVLSPADKTNVKAAWGKVGA MVLTAEEKSXVTALWGKV-- MGLSDGEWQLVLNVWGKVEA M-LSEGEWQLVLHVWAKVEA'.split(' '),'Protein'),(k,v)=>typeof v=='number'?+v.toFixed(6):v)",
+    "result": "e0470882cfb3"
+   },
+   "dotPlot": {
+    "code": "JSON.stringify((d=>[d.n,d.m,d.columnsA,d.columnsB,[...d.values]])(SS.dotPlot('MKTAYIAK-QRQISFVK','AYIAKQRQISF-VKSH',5)),(k,v)=>typeof v=='number'?+v.toFixed(6):v)",
+    "result": "ffaa9f75f353"
+   },
+   "rowsInSpace": {
+    "code": "JSON.stringify((s => [SS.pca(s, 3), SS.mds(SS.identities(s, 'Protein').map(r => r.map(x => x === null ? 1 : 1 - x)), 3), SS.rowPoints(SS.rowDistances(s, 'Protein'))].map(o => [o.explained ?? o.share, (o.coords ?? o.points).map(r => r.map(x => Math.abs(x)))]))(['MKVLNGTAEDGSGIAKLWCPHNRTWYVDEA', 'MKVLNGTAEDGSGLAKLWCPHNRTFYVDEA', 'MKILNGSAEDGSGIARLWC-HNRSWYVEEA', 'MRVIDGTPEKGSGIVKMWCAHKRTWFLDQA', 'MRVIDGTPEKGTGIVKMYCAHKRTFFLDQS', 'MRIIEGSPQKGSGLVRMYX-HKRSWFLEQS']), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "e05554e3e2d4"
+   },
+   "windowDistances": {
+    "code": "JSON.stringify((s => [SS.windowDistances(s, 10, 5, 'Protein').d, SS.threeWindows([s[0], s[2], s[4]], 10, 'Protein')])(['MKVLNGTAEDGSGIAKLWCPHNRTWYVDEA', 'MKVLNGTAEDGSGLAKLWCPHNRTFYVDEA', 'MKILNGSAEDGSGIARLWC-HNRSWYVEEA', 'MRVIDGTPEKGSGIVKMWCAHKRTWFLDQA', 'MRVIDGTPEKGTGIVKMYCAHKRTFFLDQS', 'MRIIEGSPQKGSGLVRMYX-HKRSWFLEQS']), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "75de0f6ff673"
+   },
+   "conservationLandscape": {
+    "code": "JSON.stringify((l => [l.bin, l.deepest, l.conserved, l.depth.map(r => r.filter((_, i) => i % 3 === 0))])(SS.landscape(['MKVLNGTAEDGSGIAKLWCPHNRTWYVDEA', 'MKVLNGTAEDGSGLAKLWCPHNRTFYVDEA', 'MKILNGSAEDGSGIARLWC-HNRSWYVEEA', 'MRVIDGTPEKGSGIVKMWCAHKRTWFLDQA', 'MRVIDGTPEKGTGIVKMYCAHKRTFFLDQS', 'MRIIEGSPQKGSGLVRMYX-HKRSWFLEQS'], 'Protein', { most: 15 })), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "9bd54342262a"
+   },
+   "repeats": {
+    "code": "(()=>{const R=x=>JSON.parse(JSON.stringify(x,(k,v)=>typeof v==='number'?+v.toFixed(6):v));const seq='MGKVAHLEEGKVAHLDDWQPSTMGKVAHLRNGAGAGAGA',m=SS.selfSimilarity(seq,12,8);return R({found:SS.repeats(seq,6,.6),ranked:SS.repeats('ACDEFGHIKLMNPPACQEFSHIRLMTWYVWSTRWCGGWYVWSTRWC',6,.6),size:m.size,cells:m.cells})})()",
+    "result": "a63e515a91f4"
+   },
+   "localRhythm": {
+    "code": "(()=>{const R=x=>JSON.parse(JSON.stringify(x,(k,v)=>typeof v==='number'?+v.toFixed(6):v));const p=SS.localPeriods('ATGGCAGCTGCAGCGGCTGCAACGTTTACGATCGGATATATATATATATACC',[2,3,5,8],12);return R({step:p.step,power:p.power,entropy:p.entropy})})()",
+    "result": "5c3a246c58ba"
+   },
+   "rowMelodies": {
+    "code": "(()=>{const R=x=>JSON.parse(JSON.stringify(x,(k,v)=>typeof v==='number'?+v.toFixed(6):v));const a=[60,62,64,65,67,65,64,62,60],b=[60,60,62,65,65,67,64,62],c=[72,59,61,66,70,58];return R({warp:[SS.warp(a,b),SS.warp(a,c),SS.warp(a,a),SS.warp([60,62,64],[60,60,61,62,62,64,65])],shuffled:shuffled(a,1),beats:Array.from({length:20},(_,k)=>SS.warp(a,shuffled(b,k+1)).distance),notes:[SS.likeness(SS.chroma(a),SS.chroma(b)),SS.likeness(SS.chroma(a),SS.chroma(c))]})})()",
+    "result": "79a444908580"
+   },
+   "wordSignature": {
+    "code": "(()=>{const f=(s,k,both)=>{const x=SS.signature(s,k,both);return x.words.flatMap((w,i)=>x.share[i]?[w+' '+x.share[i].toFixed(6)]:[])};return[f('ATGGCCAA-ATTTGGGTRACCC',2,true),f('AUGGCCAAAUUUGGGUAACCC',3,false)]})()",
+    "result": "16cea71a0caf"
+   }
+  }
+ },
+ "explorer": {
+  "version": 1,
+  "page": "explore.html",
+  "checks": {
+   "explorerSummary": {
+    "code": "JSON.stringify((al => (rule => [SS.setReference(al, 0, 11, 'c1,13,V,I', '').issues, SS.conservedRegions(al, rule), SS.report(al, [SS.finding(al, { from: 3, to: 8, what: 'Conserved region', rule: SS.ruleText(al, rule) }), SS.finding(al, { from: 18, to: 19, what: 'Selection' }), SS.finding(al, { from: 2, to: 2, what: 'Column' })], rule, { made: 'x', hash: '' })])({ share: .66, min: 3 }))(Object.assign(SS.readAlignment(['MKVLNGTAEDGSGIAKLWCPHNRTWYVDEA', 'MKVLNGTAEDGSGLAKLWCPHNRTFYVDEA', 'MKILNGSAEDGSGIARLWC-HNRSWYVEEA', 'MRVIDGTPEKGSGIVKMWCAHKRTWFLDQA', 'MRVIDGTPEKGTGIVKMYCAHKRTFFLDQS', 'MRIIEGSPQKGSGLVRMYX-HKRSWFLEQS'].map((s, j) => '>r' + (j + 1) + '\\n' + s).join('\\n'), 'Protein'), { title: 'check' })), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "d8efe23d277a"
+   }
+  }
+ },
+ "notes": {
+  "version": 1,
+  "checks": {
+   "noteMap": {
+    "code": "(()=>{setView('science',false);$('type').value='Protein';load('>a\\nMVLSPADKTNVKAAWGKVGAHAGEYGAEAL\\n>b\\nMVHLTPEEKSAVTALWGK--NVDEVGGEAL\\n>c\\nMGLSDGEWQLVLNVWGKVEADIPGHGQEVL\\n>d\\nMVLSAADKTNVKAAWSKVXGHAGEYGAEAL\\n>e\\n--LTESQAALVKSSWEEFNANIPKHTHRFF\\n>f\\nMVLSGEDKSNIKAAWGKIGGHGAEYGAEBL','Check');preset(13);plainMapping();$('seed').value=47;refresh();const out={};for(const kindOf of ['Protein','DNA'])for(const order of Object.keys(SS.NOTE_ORDERS[kindOf]))for(const [key,scale] of [['C','Major'],['D','Minor pentatonic']]){$('key').value=key;$('scale').value=scale;out[[kindOf,order,key,scale].join(' ')]=Object.entries(notesFor(SS.NOTE_ORDERS[kindOf][order])).map(x=>x.join('')).join(' ')}preset(13);return out})()",
+    "result": "153302731d81"
+   },
+   "listeningModes": {
+    "code": "(()=>{const H=x=>{let h=2166136261;for(const c of JSON.stringify(x,(k,v)=>typeof v==='number'?+v.toFixed(6):v))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16)};const N=()=>plan.flatMap(x=>x.a).map(e=>[e.i,e.src,e.sound,e.p,e.at,e.l,e.v,e.pan,e.bright??0,e.rough??0]);const out={};setView('science',false);$('type').value='Protein';load('>a\\nMVLSPADKTNVKAAWGKVGAHAGEYGAEAL\\n>b\\nMVHLTPEEKSAVTALWGK--NVDEVGGEAL\\n>c\\nMGLSDGEWQLVLNVWGKVEADIPGHGQEVL\\n>d\\nMVLSAADKTNVKAAWSKVXGHAGEYGAEAL\\n>e\\n--LTESQAALVKSSWEEFNANIPKHTHRFF\\n>f\\nMVLSGEDKSNIKAAWGKIGGHGAEYGAEBL','Check');preset(13);plainMapping();$('seed').value=47;refresh();for(const [id,x] of Object.entries({bright:'Residue size',charge:'Louder',rough:'Rough tone',gapNote:'C3',gapLong:'The whole gap',unsureLoud:70,refTone:'Every bar',consLoud:'Conservation'}))putControl($(id),x);for(const m of ['Direct','Differences','Consensus','Entropy']){$('mode').value=m;refresh();out[m]=[N().length,H(N())]}$('swing').value=40;$('random').value=20;$('breath').value=2;$('human').value=10;$('mode').value='Direct';refresh();out['Swing and rests']=[N().length,H(N())];$('consLoud').selectedIndex=0;setView('science',false);$('type').value='DNA';load('>a\\nATGGCCAAATTTGGGTAACCCATGCGTTGA\\n>b\\nATGGCTAAATTCGGGTAACC-ATGCGATGA\\n>c\\nATGGCCAAGTTTGGA---CCCATGAGATAG\\n>d\\nATGNCCAAATTTGGGTAACCCTTGCGTTGA\\n>e\\nACGGCCAAACTTGGGTAACCCATGCGTTGA\\n>f\\nATGGCCATATTTGGGTRACCCATGCGCTGA','Check');preset(13);plainMapping();$('seed').value=47;refresh();$('variants').value='POS,REF,ALT\\n2,T,C\\n5,C,T';variants();$('mode').value='Imported SNVs';refresh();out.SNV=[N().length,H(N())];return out})()",
+    "result": "8a15b35e4ad0"
+   },
+   "codonsAndHelix": {
+    "code": "(()=>{const H=x=>{let h=2166136261;for(const c of JSON.stringify(x,(k,v)=>typeof v==='number'?+v.toFixed(6):v))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16)};const N=()=>plan.flatMap(x=>x.a).map(e=>[e.i,e.src,e.sound,e.p,e.at,e.l,e.v,e.pan,e.bright??0,e.rough??0]);const out={codons:SS.codons('ATG-GCCNAATAGTT',0).map(x=>[x.i,x.codon,x.aa]),helix:['DNA','RNA'].map(t=>SS.helixSteps('ACGTT-GCAN',t).map(x=>x.strength===null?null:+x.strength.toFixed(6)))};setView('science',false);$('type').value='DNA';load('>a\\nATGGCCAAATTTGGGTAACCCATGCGTTGA\\n>b\\nATGGCTAAATTCGGGTAACC-ATGCGATGA\\n>c\\nATGGCCAAGTTTGGA---CCCATGAGATAG\\n>d\\nATGNCCAAATTTGGGTAACCCTTGCGTTGA\\n>e\\nACGGCCAAACTTGGGTAACCCATGCGTTGA\\n>f\\nATGGCCATATTTGGGTRACCCATGCGCTGA','Check');preset(13);plainMapping();$('seed').value=47;refresh();for(const [name,set] of Object.entries({one:{mode:'Codons',frame:'1',codonUse:'Human',frameStop:'Keep playing'},three:{mode:'Codons',frame:'All three',codonUse:'Ignore',frameStop:'Silent for 10 codons',frameVoices:'Piano, guitar and organ'},steps:{mode:'Helix stability'}})){for(const [id,x] of Object.entries(set))putControl($(id),x);refresh();out[name]=[N().length,H(N())]}plainMapping();return out})()",
+    "result": "b0bc40185380"
+   },
+   "rareCodons": {
+    "code": "JSON.stringify(['Human','Mouse','E. coli','Yeast'].map(k=>['CTG','CUA','AGA','CGT','ATG','GGC'].map(c=>hold(CODON_USE[k],c))),(k,v)=>typeof v=='number'?+v.toFixed(6):v)",
+    "result": "4b079cfe9311"
+   },
+   "helixStability": {
+    "code": "JSON.stringify(['DNA','RNA'].map(t=>SS.helixSteps('AATTACAG-GTCGCCUN',t).map(x=>[x.i,x.step,x.energy,x.strength])),(k,v)=>typeof v=='number'?+v.toFixed(6):v)",
+    "result": "7f6f15d68ec0"
+   },
+   "treeSound": {
+    "code": "(()=>{const R=x=>JSON.parse(JSON.stringify(x,(k,v)=>typeof v==='number'?+v.toFixed(6):v));setView('science',false);$('type').value='Protein';load('>a\\nMVLSPADKTNVKAAWGKVGAHAGEYGAEAL\\n>b\\nMVHLTPEEKSAVTALWGK--NVDEVGGEAL\\n>c\\nMGLSDGEWQLVLNVWGKVEADIPGHGQEVL\\n>d\\nMVLSAADKTNVKAAWSKVXGHAGEYGAEAL\\n>e\\n--LTESQAALVKSSWEEFNANIPKHTHRFF\\n>f\\nMVLSGEDKSNIKAAWGKIGGHGAEYGAEBL','Check');preset(13);plainMapping();$('seed').value=47;refresh();return R({walk:SS.treeMusic({children:[{row:0,length:.2},{length:.1,children:[{row:1,length:.3},{row:2,length:.05}]}]}),notes:treeNotes().map(n=>[n.at,n.l,n.p,n.pan,n.row])})})()",
+    "result": "6e2721e0f050"
+   }
+  }
+ },
+ "arrangement": {
+  "version": 1,
+  "checks": {
+   "arrangement": {
+    "code": "(()=>{const H=x=>{let h=2166136261;for(const c of JSON.stringify(x,(k,v)=>typeof v==='number'?+v.toFixed(6):v))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16)};const N=()=>plan.flatMap(x=>x.a).map(e=>[e.i,e.src,e.sound,e.p,e.at,e.l,e.v,e.pan,e.bright??0,e.rough??0]);setView('music',false);$('type').value='Protein';load('>a\\nMVLSPADKTNVKAAWGKVGAHAGEYGAEAL\\n>b\\nMVHLTPEEKSAVTALWGK--NVDEVGGEAL\\n>c\\nMGLSDGEWQLVLNVWGKVEADIPGHGQEVL\\n>d\\nMVLSAADKTNVKAAWSKVXGHAGEYGAEAL\\n>e\\n--LTESQAALVKSSWEEFNANIPKHTHRFF\\n>f\\nMVLSGEDKSNIKAAWGKIGGHGAEYGAEBL','Check');preset(0);putSound(usualSound('Arranged',0));plainMapping();$('seed').value=47;refresh();return styles.slice(0,35).map((s,i)=>{preset(i);return s[0]+' '+N().length+' '+H(N())})})()",
+    "result": "8c2e52424075"
+   },
+   "songForm": {
+    "code": "(()=>{const H=x=>{let h=2166136261;for(const c of JSON.stringify(x,(k,v)=>typeof v==='number'?+v.toFixed(6):v))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16)};const N=()=>plan.flatMap(x=>x.a).map(e=>[e.i,e.src,e.sound,e.p,e.at,e.l,e.v,e.pan,e.bright??0,e.rough??0]);const chord=[48,52,55],parts=SS.readSong('Intro 2, Verse 4, Chorus 4, Outro 2').parts,out={chords:SS.readChords('Am F#dim G7:2 Dsus4:1/2 X').chords.map(c=>[c.root,...c.steps,c.bars]),at:[0,1.5,3,4.2,5].map(b=>SS.chordAt(SS.readChords('Am F#dim G7:2 Dsus4:1/2').chords,b).name),arp:SS.ARP_PATTERNS.slice(0,7).map(pattern=>Array.from({length:8},(_,k)=>SS.arpNote(chord,k,{pattern,octaves:2,steps:'1 3 - 4',seed:47}))),steps:[0,1,2,3].map(s=>SS.arpSteps(s,8,12)),fit:SS.writeSong(SS.fitSong(parts,9)),bars:SS.songBars(parts,14).map(x=>x.kind[0]).join(''),suggest:SS.writeSong(SS.suggestSong([.5,.5,.6,.9,.9,.8,.2,.3,.2,.7,.9,.9,.5,.4,.5,.6],2))};setView('music',false);$('type').value='Protein';load('>a\\nMVLSPADKTNVKAAWGKVGAHAGEYGAEAL\\n>b\\nMVHLTPEEKSAVTALWGK--NVDEVGGEAL\\n>c\\nMGLSDGEWQLVLNVWGKVEADIPGHGQEVL\\n>d\\nMVLSAADKTNVKAAWSKVXGHAGEYGAEAL\\n>e\\n--LTESQAALVKSSWEEFNANIPKHTHRFF\\n>f\\nMVLSGEDKSNIKAAWGKIGGHGAEYGAEBL','Check');preset(0);putSound(usualSound('Arranged',0));plainMapping();$('seed').value=47;refresh();for(const [id,x] of Object.entries({ownChords:'Am F C G7',prog:OWN_CHORDS,arp:'Up and down',songText:'Verse 2, Chorus 2',songOn:true}))putControl($(id),x);refresh();out.plan=[N().length,H(N())];songRest();refresh();return out})()",
+    "result": "3c9816a9c6b5"
+   }
+  }
+ },
+ "chords": {
+  "version": 1,
+  "checks": {
+   "motifChords": {
+    "code": "(()=>{const texts=['GKVGA','GKVEA','NVKAA','WQLVL','HAGEY','KV'],homes=SS.motifHomes(texts);return{homes,minor:SS.motifHomes(texts,[1]),cadences:[1,2,3,4,7].map(n=>SS.motifCadence(1,n)).concat([SS.motifCadence(2,4),SS.motifCadence(3,4,[1])]),map:[...SS.motifChordMap([{places:[{row:0,columns:[3,4,5,6,7]},{row:1,columns:[12,13,14]}]},{places:[{row:0,columns:[6,7,8,9]}]}],homes)].map(([i,x])=>[i,x.degree,x.motif])}})()",
+    "result": "d802e62a8af6"
+   }
+  }
+ },
+ "properties": {
+  "version": 1,
+  "checks": {
+   "researchMappings": {
+    "code": "(()=>{setView('science',false);$('type').value='Protein';load('>a\\nMVLSPADKTNVKAAWGKVGAHAGEYGAEAL\\n>b\\nMVHLTPEEKSAVTALWGK--NVDEVGGEAL\\n>c\\nMGLSDGEWQLVLNVWGKVEADIPGHGQEVL\\n>d\\nMVLSAADKTNVKAAWSKVXGHAGEYGAEAL\\n>e\\n--LTESQAALVKSSWEEFNANIPKHTHRFF\\n>f\\nMVLSGEDKSNIKAAWGKIGGHGAEYGAEBL','Check');preset(13);plainMapping();$('seed').value=47;refresh();for(const id of ['polarity','gapRule','bioTone'])$(id).selectedIndex=0;$('stretch').value=100;$('bioSpeed').value=5;$('rough').value='Rough tone';const out=[0,1,2,3,4].map(i=>{chooseBio(i);return plan.map(x=>x.a.map(e=>[e.p,e.sound[0]+(+e.v.toFixed(6))+(e.rough?'r':'')].join(' ')).join('+')).join(' ')});chooseBio(3);$('gapRule').selectedIndex=1;refresh();out.push(plan.map(x=>x.a.map(e=>e.p).join()).join(' '));$('gapRule').selectedIndex=0;$('mode').value='Direct';refresh();return out})()",
+    "result": "95182dbdebbd"
+   },
+   "biologySound": {
+    "code": "(()=>{const R=x=>JSON.parse(JSON.stringify(x,(k,v)=>typeof v==='number'?+v.toFixed(6):v));setView('science',false);$('type').value='Protein';load('>a\\nMVLSPADKTNVKAAWGKVGAHAGEYGAEAL\\n>b\\nMVHLTPEEKSAVTALWGK--NVDEVGGEAL\\n>c\\nMGLSDGEWQLVLNVWGKVEADIPGHGQEVL\\n>d\\nMVLSAADKTNVKAAWSKVXGHAGEYGAEAL\\n>e\\n--LTESQAALVKSSWEEFNANIPKHTHRFF\\n>f\\nMVLSGEDKSNIKAAWGKIGGHGAEYGAEBL','Check');preset(13);plainMapping();$('seed').value=47;refresh();const n=30,wave=k=>Array.from({length:n},(_,i)=>+((1+Math.sin(i*k))/2).toFixed(3)),line=(x,z)=>Array.from({length:n},(_,i)=>[i*1.5+x,Math.round(20*Math.sin(i))/10,z*(i%3)]);shapes=[{name:'one',chain:'A',identity:1,exposure:wave(.7),ca:line(0,1),trust:wave(.3).map(x=>x*60)},null,{name:'two',chain:'A',identity:1,exposure:wave(.5),ca:line(1,1.2),trust:wave(.4).map(x=>x*100),plddt:true},null,null,null];known=[{accession:'X',name:'X',numbers:Array.from({length:n},(_,i)=>i+1),features:[{type:'Helix',lane:'Fold',from:3,to:12,text:''},{type:'Beta strand',lane:'Fold',from:15,to:20,text:''},{type:'Active site',lane:'Sites',from:8,to:8,text:''},{type:'Domain',lane:'Domains',from:5,to:25,text:''}],variants:[{at:4,from:'P',to:'L',start:5,text:'',disease:''}],effects:Array.from({length:n},(_,i)=>Array.from({length:20},(_,k)=>(i*37+k*91)%1000))},null,null,null,null,null];const out={},hear=(name,set)=>{for(const [id,x] of Object.entries(set))putControl($(id),x);refresh();out[name]=R(plan.map(x=>x.a.filter(e=>['Row 1','Row 3','Marker'].includes(e.src)).map(e=>[e.p,e.l,e.v,e.rough??0].map(v=>+v.toFixed(3)).join('/')).join(' ')));for(const id in set)$(id).selectedIndex=0};hear('exposure',{shapePitch:'Exposure',shapeLoud:'Distance from reference',shapeRough:'Uncertainty'});hear('annotations',{markAt:'Both',domainLoud:'Louder',effectRough:'Predicted effect of a change',foldRhythm:$('foldRhythm').options[1].value});shapes=[];known=[];refresh();return out})()",
+    "result": "9254aafcd906"
+   },
+   "ownValues": {
+    "code": "(()=>{setView('science',false);$('type').value='Protein';load('>a\\nMVLSPADKTNVKAAWGKVGAHAGEYGAEAL\\n>b\\nMVHLTPEEKSAVTALWGK--NVDEVGGEAL\\n>c\\nMGLSDGEWQLVLNVWGKVEADIPGHGQEVL\\n>d\\nMVLSAADKTNVKAAWSKVXGHAGEYGAEAL\\n>e\\n--LTESQAALVKSSWEEFNANIPKHTHRFF\\n>f\\nMVLSGEDKSNIKAAWGKIGGHGAEYGAEBL','Check');preset(13);plainMapping();$('seed').value=47;refresh();ownTracks=[{name:'x',row:-1,values:Array.from({length:30},(_,i)=>i%7===3?null:(i*13)%11)}];ownTimes++;const before=ownScaled;for(const use of Object.keys(OWN_USES)){$('own'+use).innerHTML='<option value=\"\"></option><option value=\"0\"></option>';$('own'+use).value=use==='Color'?'':'0'}$('ownWindow').value=3;$('ownTurn').selectedIndex=0;ownScaled=new Map;ownMemoFor='';const out=Array.from({length:12},(_,i)=>Object.values(ownValues(0,i)).map(v=>typeof v==='number'?+v.toFixed(6):v??null));ownTracks=[];$('ownWindow').value=1;for(const use of Object.keys(OWN_USES))$('own'+use).value='';refresh();return out})()",
+    "result": "8589de6d8585"
+   }
+  }
+ },
+ "fit": {
+  "version": 1,
+  "checks": {
+   "fitScore": {
+    "code": "(()=>{const R=x=>JSON.parse(JSON.stringify(x,(k,v)=>typeof v==='number'?+v.toFixed(6):v));const map=Object.fromEntries([...'ARNDCQEGHILKMFPSTWYV'].map((x,i)=>[x,48+(i*7)%25])),short=f=>f&&[f.fit,f.p,f.far.length,f.far[0].pair,f.far[0].step];return R({schemes:Object.keys(SS.FIT_SCHEMES).slice(0,10).map(scheme=>short(SS.proteinFit(map,{scheme,shuffles:0}))),tested:short(SS.proteinFit(map,{shuffles:199})),size:short(SS.proteinFit(map,{size:true,shuffles:0})),name:short(SS.proteinFit(map,{sound:'name',shuffles:0})),fifths:short(SS.proteinFit(map,{sound:'fifths',linear:true,shuffles:0})),bases:Object.keys(SS.BASE_SCHEMES).slice(0,3).map(s=>SS.nucleotideFit({A:60,C:64,G:62,T:69},s))})})()",
+    "result": "c915b6a4528d"
+   },
+   "forecast": {
+    "code": "(()=>{const R=x=>JSON.parse(JSON.stringify(x,(k,v)=>typeof v==='number'?+v.toFixed(6):v));const notes=Array.from({length:40},(_,i)=>({at:Math.floor(i/2)*.25,l:.3+.1*(i%3),p:55+(i*i*7)%23,v:.5+.1*(i%4),part:i%2?'Row 1':'Row 2',band:false,letter:'ACDE'[i%4]})).concat(Array.from({length:5},(_,i)=>({at:i,l:1,p:48+[0,5,7,9,1][i],v:.4,part:'Bass',band:true})));return R({all:SS.forecast(notes),one:SS.forecast(notes.filter(n=>n.part==='Row 1'))})})()",
+    "result": "dd6a7c853685"
+   },
+   "bestNotes": {
+    "code": "(()=>{const R=x=>JSON.parse(JSON.stringify(x,(k,v)=>typeof v==='number'?+v.toFixed(6):v));const start={A:60,C:61,D:63,E:66,F:68,G:71,H:72,I:58},line='ACDEFGHIHGACEDFIACGA',rate=m=>SS.forecast([...line].map((x,i)=>({at:i*.25,l:.4,p:m[x],v:1,part:'Row '+(1+i%2),band:false,letter:x})))?.slope??null,run=(from,f,most)=>{const work=SS.tuneMap(from,f,most);let step=work.next(),trials=1;while(!step.done){step=work.next();trials++}return{...step.value,trials}},out={smooth:run(start,rate),short:run(start,rate,20),front:SS.paretoFront([[50,.2],[60,.1],[40,.5],[45,.4],[60,.05],[30,null]].map(([score,fit])=>({score,fit})))};const ask={trials:0,enough:true},search=()=>withNotes(true,forecast=>{ask.rate=(scale,m,prog)=>(ask.trials++,forecast(scale,m,prog));const work=searchSchemes(ask);let step=work.next();while(!step.done)step=work.next();return step.value.map(s=>[s.scale,s.order,s.about??'',s.prog,s.score,Object.values(s.map).join(' ')])});setView('science',false);$('type').value='Protein';load('>a\\nMVLSPADKTNVKAAWGKVGAHAGEYGAEAL\\n>b\\nMVHLTPEEKSAVTALWGK--NVDEVGGEAL\\n>c\\nMGLSDGEWQLVLNVWGKVEADIPGHGQEVL\\n>d\\nMVLSAADKTNVKAAWSKVXGHAGEYGAEAL\\n>e\\n--LTESQAALVKSSWEEFNANIPKHTHRFF\\n>f\\nMVLSGEDKSNIKAAWGKIGGHGAEYGAEBL','Check');preset(13);plainMapping();$('seed').value=47;refresh();out.direct=search();setView('music',false);$('type').value='Protein';load('>a\\nMVLSPADKTNVKAAWGKVGAHAGEYGAEAL\\n>b\\nMVHLTPEEKSAVTALWGK--NVDEVGGEAL\\n>c\\nMGLSDGEWQLVLNVWGKVEADIPGHGQEVL\\n>d\\nMVLSAADKTNVKAAWSKVXGHAGEYGAEAL\\n>e\\n--LTESQAALVKSSWEEFNANIPKHTHRFF\\n>f\\nMVLSGEDKSNIKAAWGKIGGHGAEYGAEBL','Check');preset(0);putSound(usualSound('Arranged',0));plainMapping();$('seed').value=47;refresh();out.arranged=search();out.trials=ask.trials;return R(out)})()",
+    "result": "cbbcadf5c33b"
+   }
+  }
+ },
+ "tune": {
+  "version": 1,
+  "checks": {
+   "musicToSequence": {
+    "code": "(()=>{const R=x=>JSON.parse(JSON.stringify(x,(k,v)=>typeof v==='number'?+v.toFixed(6):v));const notes=[[0,1,64],[1,.5,67],[1,.5,60],[1.5,.5,69],[2.25,.75,62],[3,1/3,72],[4,2,55]].map(([at,length,p])=>({at,length,p})),out={names:SS.readNotes('C4 Eb4 f#5 G B♭3 Cat 7'),near:SS.lettersFromNotes([60,63,78,67,58],{A:60,C:62,G:67,T:69})};for(const kindOf of ['DNA','Protein']){const letters=SS.TUNE_LETTERS[kindOf],map=Object.fromEntries([...letters].map((x,i)=>[x,48+i*2+(i>2)]));for(const way of SS.TUNE_WAYS.slice(0,4))for(const grid of [0,.5]){if(grid&&!way.startsWith('Nearest'))continue;const tune=SS.oneVoice(notes,way.startsWith('Code')?'Every note in turn':'Highest note'),plan={way,letters,map,grid,from:0,steps:12},text=SS.lettersFromTrack(tune,plan),back=SS.trackFromLetters(text,{...plan,start:tune[0].p,each:.5});out[[kindOf,way,grid].join(' ')]=[text,back.map(n=>[n.at,n.length,n.p].join('/')).join(' '),SS.compareTunes(tune,back)]}}return R(out)})()",
+    "result": "e67d4de66a5f"
+   }
+  }
+ },
+ "trials": {
+  "version": 1,
+  "checks": {
+   "listeningTrials": {
+    "code": "JSON.stringify([[7, 0, 1], [22, 1, 2]].map(x => sampleTrial(...x)), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "5ce6694be249"
+   }
+  }
+ },
+ "sound": {
+  "version": 1,
+  "checks": {
+   "instruments": {
+    "code": "(()=>{const H=x=>{let h=2166136261;for(const c of JSON.stringify(x,(k,v)=>typeof v==='number'?+v.toFixed(6):v))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16)};const S=d=>{let h=2166136261;for(let i=0;i<d.length;i+=7)h=Math.imul(h^Math.round(d[i]*1e6),16777619)>>>0;return d.length+':'+h.toString(16)},log=[],ids=new Map,say=x=>typeof x==='number'?+x.toFixed(6):ids.has(x)?ids.get(x):ArrayBuffer.isView(x)?S(x):x?.getChannelData?[0,1].slice(0,x.channels).map(k=>S(x.getChannelData(k))).join():typeof x==='object'&&x?JSON.stringify(x):x,node=name=>{const kept={},p=new Proxy(function(){},{get:(_,k)=>kept[k]??=node(name+'.'+String(k)),set:(_,k,v)=>(kept[k]=v,log.push([name,k,say(v)]),true),apply:(_,o,a)=>(log.push([name,...a.map(say)]),a[0])});ids.set(p,name);return p};let made=0;const c=new Proxy({},{get:(_,k)=>k==='sampleRate'?44100:k==='currentTime'?0:k==='destination'?dest:k==='createBuffer'?(channels,length,sampleRate)=>{const d=Array.from({length:channels},()=>new Float32Array(length));return{channels,length,sampleRate,getChannelData:i=>d[i]}}:(...a)=>{const n=node(String(k).slice(6)+ ++made);if(a.length)log.push([String(k),...a.map(say)]);return n}}),dest=node('out');const rest=val('sound2');$('sound2').value='Studio kit';const o=routing(c,false,true),out={},play=(name,list)=>{const from=log.length;made=0;for(const e of list)sound(o,{v:.8,pan:.2,...e},1);out[name]=H(log.slice(from))};for(const x of [...instruments.filter(x=>x!=='Drums').slice(0,40),'Sine','Saw','Acid'])play(x,[{sound:x,p:60,l:.4},{sound:x,p:43,l:1.2,bright:.8,rough:.6}]);for(const kit of KITS.slice(0,8)){$('sound2').value=kit;play(kit,[36,37,38,40,42,45,46,49,52,53].map(p=>({sound:'Drums',p,l:.13})))}$('sound2').value=rest;return out})()",
+    "result": "cfb83c890935"
+   },
+   "effects": {
+    "code": "(()=>{const H=x=>{let h=2166136261;for(const c of JSON.stringify(x,(k,v)=>typeof v==='number'?+v.toFixed(6):v))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16)};setView('music',false);$('type').value='Protein';load('>a\\nMVLSPADKTNVKAAWGKVGAHAGEYGAEAL\\n>b\\nMVHLTPEEKSAVTALWGK--NVDEVGGEAL\\n>c\\nMGLSDGEWQLVLNVWGKVEADIPGHGQEVL\\n>d\\nMVLSAADKTNVKAAWSKVXGHAGEYGAEAL\\n>e\\n--LTESQAALVKSSWEEFNANIPKHTHRFF\\n>f\\nMVLSGEDKSNIKAAWGKIGGHGAEYGAEBL','Check');preset(0);putSound(usualSound('Arranged',0));plainMapping();$('seed').value=47;refresh();const S=d=>{let h=2166136261;for(let i=0;i<d.length;i+=7)h=Math.imul(h^Math.round(d[i]*1e6),16777619)>>>0;return d.length+':'+h.toString(16)},log=[],ids=new Map,say=x=>typeof x==='number'?+x.toFixed(6):ids.has(x)?ids.get(x):ArrayBuffer.isView(x)?S(x):x?.getChannelData?[0,1].slice(0,x.channels).map(k=>S(x.getChannelData(k))).join():typeof x==='object'&&x?JSON.stringify(x):x,node=name=>{const kept={},p=new Proxy(function(){},{get:(_,k)=>kept[k]??=node(name+'.'+String(k)),set:(_,k,v)=>(kept[k]=v,log.push([name,k,say(v)]),true),apply:(_,o,a)=>(log.push([name,...a.map(say)]),a[0])});ids.set(p,name);return p};let made=0;const c=new Proxy({},{get:(_,k)=>k==='sampleRate'?44100:k==='currentTime'?0:k==='destination'?dest:k==='createBuffer'?(channels,length,sampleRate)=>{const d=Array.from({length:channels},()=>new Float32Array(length));return{channels,length,sampleRate,getChannelData:i=>d[i]}}:(...a)=>{const n=node(String(k).slice(6)+ ++made);if(a.length)log.push([String(k),...a.map(say)]);return n}}),dest=node('out');const out={},hear=(name,set)=>{for(const id of FX)$(id).value=0;for(const [id,x] of Object.entries({fxRoom:'Hall',fxEchoTime:'Dotted eighth',fxRepeats:0,...set}))$(id).value=x;log.length=0;made=0;const o=routing(c);fade(o,0,0,20,true);stripIn(o,0);stripIn(o,'band0');out[name]=[H(log),+soundTail().toFixed(6)]};$('tempo').value=100;$('lo').value=100;$('hi').value=9000;hear('none',{});for(const [name,set] of FX_SETS.slice(1,6))hear(name,set);hear('fades',{fadeIn:2,fadeOut:3});Object.assign(rows[0],{high:-4,low:3,echo:30,reverb:20});hear('strip',{fxRepeats:40});Object.assign(rows[0],{high:0,low:0,echo:0,reverb:0});for(const id of FX)$(id).value=0;$('lo').value=20;$('hi').value=20000;refresh();return out})()",
+    "result": "cd23b8208b46"
+   },
+   "spectrogram": {
+    "code": "JSON.stringify((g=>[g.cols,g.rows,g.hz,[...g.db]])(SS.spectrogram(Float32Array.from({length:12000},(_,i)=>.6*Math.sin(2*Math.PI*440*i/8000)+(i>6000?.3*Math.sin(2*Math.PI*1500*i/8000):0)),8000,{cols:6,rows:24})),(k,v)=>typeof v=='number'?+v.toFixed(3):v)",
+    "result": "0f79eaa88313"
+   }
+  }
+ }
+}
