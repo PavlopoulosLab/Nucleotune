@@ -10,6 +10,7 @@
         ['(?:NC|NM|NR|NG|NT|NW|XM|XR)_\\d{6,12}(?:\\.\\d+)?', 'NCBI Nucleotide', id => 'https://www.ncbi.nlm.nih.gov/nuccore/' + id],
         ['(?:NP|XP|YP|WP)_\\d{6,12}(?:\\.\\d+)?', 'NCBI Protein', id => 'https://www.ncbi.nlm.nih.gov/protein/' + id],
         ['PF\\d{5}', 'Pfam', id => 'https://www.ebi.ac.uk/interpro/entry/pfam/' + id + '/'],
+        ['RF\\d{5}', 'Rfam', id => 'https://rfam.org/family/' + id],
         // The accession pattern that UniProt publishes.
         ['[OPQ][0-9][A-Z0-9]{3}[0-9]|[A-NR-Z][0-9](?:[A-Z][A-Z0-9]{2}[0-9]){1,2}', 'UniProt', id => 'https://www.uniprot.org/uniprotkb/' + id + '/entry']
     ];

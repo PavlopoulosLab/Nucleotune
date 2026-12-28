@@ -253,11 +253,12 @@ test('stopping the overview silences its reference tones and variant ticks too',
     assert.equal($('play').textContent, 'Stop here', 'the end of the old one does not stop the new one')
 });
 
-test('the family that comes with variants opens with them placed, and the Pfam families are listed', async () => {
+test('the family that comes with variants opens with them placed, and only listed examples are offered', async () => {
     const { run, $ } = open(),
         options = run("Array.from($('example').options, o => o.textContent)"),
         i = options.findIndex(t => t.startsWith('Beta globin with disease variants'));
-    assert.ok(i >= 0 && options.some(t => t.startsWith('Globin family, protein, 40 rows')));
+    assert.ok(i >= 0 && options.some(t => t.startsWith('Rhodopsins, protein, 16 rows')));
+    assert.ok(!options.some(t => t.startsWith('Globin family')), 'a retired example');
     run(`($('example').value = '${i}', $('openExample').onclick(), 1)`);
     for (let k = 0; k < 20; k++) await new Promise(r => setTimeout(r, 1));
     assert.equal($('variants').value.split('\n').length - 1, 187);

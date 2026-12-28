@@ -7,8 +7,8 @@ const shelfBadges = ([, , ids]) => {
         found = shelfVariants[ids]?.text.split('\n').length - 1;
     return '<span class="badges"><span>' + (n > 1 ? 'Aligned, ' + n + ' rows' : 'One sequence') + '</span>' + (codes ? '<span class="has3d">3D: ' + codes.join(', ') + '</span>' : '') + (found ? '<span class="hasVariants">' + found + ' variants</span>' : '') + '</span>'
 };
-// What an example brings, for its place in a list: variants and structures first, then structures, then the order of the list.
-const shelfRank = ([, , ids]) => (shelfVariants[ids] ? 2 : 0) + (shelfStructures[ids] ? 1 : 0);
+// What an example brings, for its place in a list: variants first, then structures, then many rows, then the order of the list.
+const shelfRank = ([, , ids]) => (shelfVariants[ids] ? 4 : 0) + (shelfStructures[ids] ? 2 : 0) + (families[ids]?.split('>').length > 6 ? 1 : 0);
 const shelfChoices = wanted => '<div class="choices">' + shelf.map((x, i) => [x, i]).filter(([x]) => wanted(x) && !shelfRetired.has(x[0]))
     .sort(([a, i], [b, j]) => shelfRank(b) - shelfRank(a) || i - j)
     .map(([x, i]) => '<button ' + act('pick', i) + '>' + x[0] + '<small>' + x[4] + '</small>' + shelfBadges(x) + '</button>').join('') + '</div>';
@@ -34,7 +34,7 @@ const SHELVES = [
 ];
 $('shelves').innerHTML = SHELVES.map(([name, id]) => '<button ' + act('shelf', id) + ' aria-pressed="false">' + name + '</button>').join('');
 $('shelves').insertAdjacentHTML('afterend', SHELVES.slice(0, -1).map(([, id, about, choices]) => '<div id="' + id + '" hidden>' + (about && '<p>' + about + ' Choose one, then press Play.</p>') + choices + '</div>').join(''));
-$('library').insertAdjacentHTML('beforeend', '<details><summary>Where the examples come from</summary><p>They are stored with the app and work offline. Protein records are from <a target="_blank" rel="noopener" href="https://www.uniprot.org/help/license">UniProtKB (CC BY 4.0)</a>, DNA and messenger RNA from NCBI Nucleotide, and short RNA from RNAcentral. Alpha and beta globins were aligned with FAMSA2 and Sixteen globins by global alignment. The histones and cytochromes have equal lengths and need no gaps. The five Pfam families are seed alignments from <a target="_blank" rel="noopener" href="https://www.ebi.ac.uk/interpro/">InterPro (Pfam, CC0)</a>, with insert columns in capitals. The variants of beta globin are from UniProtKB, with their dbSNP numbers, and are those that <a target="_blank" rel="noopener" href="https://www.ncbi.nlm.nih.gov/clinvar/">ClinVar</a> calls pathogenic. The accessions are kept in the names.</p></details>');
+$('library').insertAdjacentHTML('beforeend', '<details><summary>Where the examples come from</summary><p>They are stored with the app and work offline. Protein records are from <a target="_blank" rel="noopener" href="https://www.uniprot.org/help/license">UniProtKB (CC BY 4.0)</a>, DNA and messenger RNA from NCBI Nucleotide, and short RNA from RNAcentral. Alpha and beta globins were aligned with FAMSA2 and Sixteen globins by global alignment. The histones have equal lengths and need no gaps. The families of 11 or more species were aligned for this app, step by step with BLOSUM62, and cut to the part that all members share. U6 and 5S RNA are members of the seed alignments of <a target="_blank" rel="noopener" href="https://rfam.org/">Rfam (CC0)</a>. The variants of beta globin are from UniProtKB, with their dbSNP numbers, and are those that <a target="_blank" rel="noopener" href="https://www.ncbi.nlm.nih.gov/clinvar/">ClinVar</a> calls pathogenic. The accessions are kept in the names.</p></details>');
 ACTIONS.shelf = id => {
     SHELVES.forEach(([, other], k) => {
         $(other).hidden = other !== id;

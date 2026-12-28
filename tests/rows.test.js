@@ -85,7 +85,37 @@ test('a retired example still opens from an old link but is not listed', () => {
     assert.equal(run("Array.from(document.querySelectorAll('#library button')).filter(b => b.textContent.startsWith('Leptin')).length"), 0)
 });
 
-test('the Pfam families come aligned, with structures, and link to InterPro', () => {
+// The rows of an example, its share of gaps and the share of columns where one letter fills at least 80% of the rows.
+const measure = (run, i) => {
+    run('pick(' + i + ')');
+    const seqs = run('rows.map(r => r.seq)'),
+        columns = [...seqs[0]].map((_, c) => seqs.map(s => s[c])),
+        top = column => Math.max(...[...new Set(column)].filter(x => x !== '-').map(x => column.filter(y => y === x).length));
+    return { rows: seqs.length, gaps: columns.flat().filter(x => x === '-').length / columns.flat().length, conserved: columns.filter(c => top(c) >= seqs.length * .8).length / columns.length, empty: columns.filter(c => c.every(x => x === '-')).length }
+};
+
+test('every listed alignment is well conserved and has few gaps', () => {
+    const { run } = openStudio(),
+        listed = run("$('alignments').querySelectorAll('button').map(b => +b.dataset.do.split(' ')[1])");
+    let large = 0;
+    for (const i of listed) {
+        const name = run('shelf[' + i + '][0]'),
+            m = measure(run, i);
+        assert.equal(m.empty, 0, name);
+        assert.ok(m.gaps <= .04, name + ' has ' + m.gaps + ' gaps');
+        assert.ok(m.conserved >= .35, name + ' is conserved in ' + m.conserved);
+        large += m.rows > 10
+    }
+    assert.ok(large >= 12, large + ' alignments of more than ten rows')
+});
+
+test('among examples with structures, alignments of many species are listed before those of two or three', () => {
+    const { run } = openStudio(),
+        many = run("$('alignments').querySelectorAll('button').map(b => families[shelf[+b.dataset.do.split(' ')[1]][2]].split('>').length - 1 > 5)");
+    assert.equal(many.indexOf(false), 11)
+});
+
+test('the Pfam families of older links still come aligned, with structures, and link to InterPro', () => {
     const { run } = openStudio();
     for (const pf of ['PF00042', 'PF00034', 'PF00240', 'PF00125', 'PF00595']) {
         const i = run("shelf.findIndex(x => x[2] === '" + pf + "')");
