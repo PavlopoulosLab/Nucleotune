@@ -37,6 +37,8 @@ test('one press runs the tests and gathers everything in one archive', async () 
     assert.match(html, /&lt;b&gt;first/);
     // Each part says how it was worked out, and the works it rests on are listed with their addresses.
     for (const say of ['Benjamini', 'Saitou', 'Felsenstein', 'https://doi.org/', 'SHA-256']) assert.ok(html.includes(say), say);
+    // The limit for a border is p below 0.01, as Help says, so at most 1% would say too much.
+    assert.match(html, /A border stays when fewer than 1% of 999 shuffled versions/);
     // Cited numbers and listed works match.
     const cited = new Set([...html.matchAll(/\[(\d+)\]/g)].map(m => +m[1])),
         listed = html.split('References</h2>')[1].match(/<li>/g).length;

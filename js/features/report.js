@@ -93,7 +93,7 @@ function reportParts() {
     else missing.push('Patterns in one sequence against shuffled versions. ' + $('chanceNote').textContent);
 
     if (bordersFor === changeKey() && $('changeNote').textContent) part('Borders in one sequence', [rows[num('changeRow')].name + ', columns ' + (A + 1) + ' to ' + (B + 1) + ', looking at ' + val('changeBy') + '.', $('changeNote').textContent.split('. ')[0].replace(/\.?$/, '.'), ...parts.map((p, k) => 'Part ' + (k + 1) + ', columns ' + (p.from + 1) + ' to ' + (p.to + 1) + ': ' + p.says + '.' + (p.p ? ' p of the border after it: ' + p.p.toFixed(4) + '.' : ''))],
-        'The sequence is cut where the two sides differ most, and each side again {bernaola}. A border stays when at most ' + BORDER_SURE * 100 + '% of ' + shuffles().toLocaleString('en') + ' shuffled versions of the stretch have one as strong; near that limit there are ' + moreShuffles().toLocaleString('en') + ' versions. This limit holds for each cut, not for all together.', parts.length ? tableBehind($('changeCsv').onclick) : null);
+        'The sequence is cut where the two sides differ most, and each side again {bernaola}. A border stays when fewer than ' + BORDER_SURE * 100 + '% of ' + shuffles().toLocaleString('en') + ' shuffled versions of the stretch have one as strong; near that limit there are ' + moreShuffles().toLocaleString('en') + ' versions. This limit holds for each cut, not for all together.', parts.length ? tableBehind($('changeCsv').onclick) : null);
     else missing.push('Borders in one sequence. ' + (partsFor === changeKey() ? 'The search had not ended.' : $('changeNote').textContent));
 
     const tree = rowTree();

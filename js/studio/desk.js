@@ -60,7 +60,9 @@ ACTIONS.more = ch => {
 const channelOf = i => 'band' + i,
     channels = () => [...rows.keys(), ...PLAYERS.map((_, i) => channelOf(i))],
     onBand = ch => typeof ch === 'string' ? +ch.slice(4) : null,
-    toneOf = (ch, k) => onBand(ch) === null ? rows[ch]?.[k] || 0 : num(bandId(k, onBand(ch))),
+    // Biology and Analysis play the data itself: there the strips are at rest, and their values wait for the music.
+    stripsRest = () => soundOf(view) !== 'music' && val('mode') !== 'Arranged',
+    toneOf = (ch, k) => stripsRest() ? 0 : onBand(ch) === null ? rows[ch]?.[k] || 0 : num(bandId(k, onBand(ch))),
     levelOf = ch => onBand(ch) === null ? rows[ch]?.level ?? 0 : num('back' + onBand(ch)),
     sends = k => channels().some(ch => toneOf(ch, k)),
     // Whether strips add sound, so that the sum has to be held back.

@@ -16,7 +16,7 @@ const now = () => {
         rests: num('random') > 0,
         // Strips of the mixer send to one echo and one room, which go by the settings for the whole mix.
         // The research mappings leave the strips out.
-        sent: k => bio < 0 && (rows.some(r => r[k]) || arranged && PLAYERS.some((_, i) => num(bandId(k, i)))),
+        sent: k => bio < 0 && !stripsRest() && (rows.some(r => r[k]) || arranged && PLAYERS.some((_, i) => num(bandId(k, i)))),
         drums: arranged || codons || rows.some(r => r.sound === 'Drums')
     }
 };
@@ -165,7 +165,7 @@ const unusedParameters = () => {
 };
 
 function rowText(r) {
-    return r.sound + (r.octave ? ', octave ' + (r.octave > 0 ? '+' : '') + r.octave : '') + (val('mode') === 'Arranged' ? ', ' + r.role : '') + ', level ' + r.level + ', pan ' + r.pan + Object.keys(TONE).filter(k => r[k]).map(k => ', ' + k + ' ' + stripText(k, r[k])).join('')
+    return r.sound + (r.octave ? ', octave ' + (r.octave > 0 ? '+' : '') + r.octave : '') + (val('mode') === 'Arranged' ? ', ' + r.role : '') + ', level ' + r.level + ', pan ' + r.pan + Object.keys(TONE).filter(k => !stripsRest() && r[k]).map(k => ', ' + k + ' ' + stripText(k, r[k])).join('')
 }
 
 // { group: { label: value } } for everything the current sound depends on.

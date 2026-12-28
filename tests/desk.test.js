@@ -257,3 +257,25 @@ test('without a tune to judge, the forecast says what does sound', () => {
     assert.ok(run('events().length') > 0);
     assert.match(line(), /^Only the reference tone plays/)
 });
+
+test('Biology and Analysis play the data without the tone and effects of the strips, which wait in Music', () => {
+    const page = open(), { run, $ } = page;
+    run("Object.assign(rows[0], { echo: 50, reverb: 30, low: 6, high: 4 }); $('bandReverb0').value = 40; refresh(); 1");
+    const wet = run('soundTail()');
+    for (const name of ['science', 'stats']) {
+        run(`setView('${name}'); 1`);
+        assert.equal($('mode').value, 'Direct');
+        assert.deepEqual(run("Object.keys(TONE).map(k => toneOf(0, k))"), [0, 0, 0, 0], name);
+        assert.equal(run("sends('echo') || sends('reverb') || deskAdds()"), false, name);
+        assert.ok(run('soundTail()') < wet, name);
+        const used = JSON.stringify(run('usedParameters()'));
+        assert.doesNotMatch(used, /echo 50%|Echo every|Reverb space|bass|low \+6/, name)
+    }
+    // Someone who asks for the music there hears it as it was made.
+    run("$('mode').value = 'Arranged'; $('mode').onchange(); 1");
+    assert.equal(run("toneOf(0, 'echo')"), 50);
+    run("setView('music'); 1");
+    assert.equal(run("toneOf(0, 'echo')"), 50);
+    assert.equal(run('soundTail()'), wet);
+    assert.match(JSON.stringify(run('usedParameters()')), /echo 50%/)
+});

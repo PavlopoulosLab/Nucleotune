@@ -67,7 +67,7 @@ The Studio has four workspaces at the top. One set of sequences goes through all
 - **Data** (import and organize): examples, your files, public databases, rows and range
 - **Music** (compose and perform): style, notes, harmony, rhythm, the mixer and effects. It shows the **Score**, the **Sheet music**, the **Piano roll**, the **Piano** and the **Waves**
 - **Biology** (explore and interpret): variants, conservation, annotations, logos, structures and property mappings. It shows the **Alignment**, the **Structure**, the **Logo** and the **Maps**
-- **Analysis** (measure and compare): tests, signal processing, comparisons and experiments. It shows the **Plots** and the **Results**, a list of every test you ran that you can hear again, tick and save
+- **Analysis** (measure and compare): tests, signal processing, comparisons and experiments. It shows the **Plots** and the **Results**, a list of what the tests found that you can hear again, tick and save
 
 Around them:
 
@@ -122,7 +122,7 @@ Around them:
 
 **In the Analysis tab**
 - Opens on the Plots, with the alignment under them. It hears the data as the Biology tab does
-- Results keeps every test you ran, with its settings and range, to hear, tick and save as CSV or as a page
+- Results keeps what the tests found (patterns, borders, groups, branches, coupled columns and biology against sound), with settings and range, to hear, tick and save as CSV or as a page
 - Statistics: could a rhythm, repeat or motif be chance, where a sequence changes, whether two groups of rows differ by more than their family tree explains, the periodicity spectrum, and whether one row is closer to the reference than another
 - Two or three rows: identity with its 95% Wilson interval, whether the differences cluster (chi-square test over windows), the most common letter changes, and with a third row the relative rate test of Tajima (1993) and an odd-one-out test
 - An analysis report in one archive, to keep or to deposit with a paper: a page that says what was tested, how and with what result, the alignment, a session that opens again and a table for every result
