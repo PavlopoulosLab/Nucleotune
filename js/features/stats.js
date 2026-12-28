@@ -44,6 +44,7 @@ async function testChance() {
             showFindings([]);
             $('chanceNote').textContent = why
         };
+    if (madeUp()) return stop(NO_SEQUENCES);
     if (letters.length < CHANCE_LEAST) return stop('The range needs ' + CHANCE_LEAST + ' letters or more.');
     if (letters.length > CHANCE_MOST) return stop('The range has ' + letters.length.toLocaleString('en') + ' letters. Choose ' + CHANCE_MOST.toLocaleString('en') + ' or fewer with From and To.');
     if (new Set(letters).size < 2) return stop('The range has only one kind of letter, so every shuffled version is the same.');

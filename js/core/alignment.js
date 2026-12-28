@@ -17,8 +17,25 @@
     // The share of all rows that have the most common known letter. A gap counts against it. Everything that calls a column conserved goes by this.
     SS.agreeing = (c, rows, kind) => Math.max(0, ...Object.keys(c.c).filter(x => known(x, kind)).map(x => c.c[x])) / rows;
 
+    // A matrix or profile as columns. They hold the probabilities where an alignment has counts, so together they weigh as
+    // much as one row. The row itself is the consensus. No sequences are made up. `sites` marks such a column.
+    function profileColumns({ text, format, note, profile }, type) {
+        const all = [...new Set(profile.positions.flatMap(p => Object.keys(p.c)))].join(''),
+            kind = type !== 'Auto' ? type : /[^ACGTUN]/.test(all) ? 'Protein' : all.includes('U') ? 'RNA' : 'DNA',
+            length = profile.positions.length;
+        if (length > 20000) throw Error('Limit is 20,000 columns.');
+        const columns = profile.positions.map(({ c, n, sites }, index) => {
+            const letters = Object.keys(c).sort((a, b) => c[b] - c[a] || a.localeCompare(b)),
+                top = letters[0] || '-';
+            return { index, c, n, top, share: n ? c[top] / n : 0, h: SS.entropy(Object.values(c)), sites, variable: letters.length > 1, conserved: n === 1 && letters.length === 1 && known(top, kind) }
+        });
+        return { text, format, note, profile: { format, sites: profile.sites }, rows: [{ name: SS.CONSENSUS_ROW, seq: columns.map(c => c.top).join('') }], length, kind, padded: false, columns }
+    }
+
     SS.readAlignment = (source, type = 'Auto') => {
-        const { text, format, note } = SS.toFasta(source),
+        const made = SS.toFasta(source);
+        if (made.profile) return profileColumns(made, type);
+        const { text, format, note } = made,
             rows = [],
             lines = text.trim().split(/\r\n?|\n/),
             // A remark may stand above the first record.

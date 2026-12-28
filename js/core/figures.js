@@ -376,7 +376,8 @@
         if (lines * BLOCK + 40 > MOST) throw Error('This figure is too long. Choose a range of up to ' + Math.floor((MOST - 40) / BLOCK) * per + ' columns.');
         let y = 6;
         for (let start = from; start <= to; start += per, y += BLOCK) c.items.push(...SS.logoLine({ cols, kind, rows, from: start, to: Math.min(to, start + per - 1), at: i => LEFT + (i - start) * cell, cell, top: y, H, scale, heights, few, color }));
-        const says = (heights === SS.LOGO_HEIGHTS[2] ? 'Height: share of the ' + rows + ' rows' : 'Height: information in bits, out of ' + SS.logoTop(kind).toFixed(2) + (few ? ', corrected for few rows' : '')) + (cols.slice(from, to + 1).some(x => x.n < rows) ? '. Gray bars: share of gaps' : '') + (colors ? '. Colors: ' + colors : '');
+        const sites = cols[from].sites,
+            says = (heights === SS.LOGO_HEIGHTS[2] ? sites === undefined ? 'Height: share of the ' + rows + ' rows' : 'Height: probability' : 'Height: information in bits, out of ' + SS.logoTop(kind).toFixed(2) + (!few || sites === 0 ? '' : sites === undefined ? ', corrected for few rows' : ', corrected for the number of sites')) + (cols.slice(from, to + 1).some(x => x.n < rows) ? '. Gray bars: share of gaps' : '') + (colors ? '. Colors: ' + colors : '');
         c.text(shorten(says, 8, WIDTH), 0, y + 6, { size: 8 });
         return c.page(y + 14)
     };

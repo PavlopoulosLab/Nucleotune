@@ -110,6 +110,7 @@ const inWords = list => list.length < 2 ? list.join('') : list.slice(0, -1).join
 // What the data are.
 function dataWords() {
     const same = cols.filter(c => c.conserved).length;
+    if (profile) return [label + ' is a ' + (kind === 'Protein' ? 'protein' : kind) + ' profile of ' + L.toLocaleString('en') + ' positions, with the probability of each letter at each of them. It holds no sequences.' + (A || B < L - 1 ? ' You hear positions ' + (A + 1) + ' to ' + (B + 1) + '.' : '')];
     return [label + ' has ' + rows.length + ' ' + (kind === 'Protein' ? 'protein' : kind) + (rows.length === 1 ? ' sequence' : ' sequences') + ' in ' + L.toLocaleString('en') + ' columns.' +
         (rows.length > 1 ? ' In ' + same.toLocaleString('en') + ' of them every row has the same letter.' : '') + (A || B < L - 1 ? ' You hear columns ' + (A + 1) + ' to ' + (B + 1) + '.' : '')]
 }
@@ -128,7 +129,7 @@ function soundWords() {
             return clip(rows[j].name.split(/\s/)[0]) + ' has ' + rows[j].seq[pos] + ' and plays ' + (e.sound === 'Drums' ? 'a drum' : pitch(e.p) + ' on ' + e.sound)
         }),
         c = cols[pos];
-    out.push('Now at column ' + (pos + 1) + ': ' + (at.length ? inWords(at) + '.' : 'no row plays a note of its own.') + (rows.length > 1 && c?.n ? ' ' + Math.round(100 * keptShare(c)) + '% of the rows agree here.' : ''));
+    out.push('Now at column ' + (pos + 1) + ': ' + (at.length ? inWords(at) + '.' : 'no row plays a note of its own.') + (profile && c?.n ? ' The profile has ' + likelyLetters(c, 3) + ' here.' : rows.length > 1 && c?.n ? ' ' + Math.round(100 * keptShare(c)) + '% of the rows agree here.' : ''));
     const also = PARAMETERS.filter(p => ['consLoud', 'shapePitch', 'shapeLoud', 'shapeRough', 'domainLoud', 'effectRough', 'foldRhythm', 'markAt', 'bright', 'charge', 'lcMode', 'site'].includes(p.id) && p.uses(m) && val(p.id) !== String(SCIENCE_REST[p.id])).map(p => p.label.toLowerCase() + ': ' + String(valueOf(p)).toLowerCase()),
         mine = ROW_MODES.includes(mode) && !m.arranged ? Object.entries(OWN_USES).filter(([use]) => ownChosen(use)).map(([use, name]) => name.toLowerCase() + ' follows your ' + ownChosen(use).name) : [];
     if (also.length || mine.length) out.push('Also at work: ' + [...also, ...mine].join('; ') + '.');

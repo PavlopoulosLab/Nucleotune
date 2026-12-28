@@ -11,7 +11,8 @@
         variantText = v => v.r + ' to ' + v.a,
         // A stop is silent like a gap, but it is not one.
         letterText = x => x === '*' ? 'stop' : SS.isGap(x) ? 'gap' : x,
-        gapsIn = (al, c) => c.n === al.rows.length ? 0 : al.rows.filter(r => letterText(r.seq[c.index]) === 'gap').length;
+        // In a profile, the chance of a gap.
+        gapsIn = (al, c) => al.profile ? 1 - c.n : c.n === al.rows.length ? 0 : al.rows.filter(r => letterText(r.seq[c.index]) === 'gap').length;
     SS.spanText = span;
 
     SS.setReference = (al, row, first, variants = '', contig = '') => {
@@ -35,12 +36,13 @@
         });
         return out
     }
-    SS.conservedRegions = (al, { share, min }) => al.rows.length < 2 ? [] :
+    SS.conservedRegions = (al, { share, min }) => al.rows.length < 2 && !al.profile ? [] :
         runs(al, c => SS.conservation(al, c) >= share - 1e-9).filter(r => r.to - r.from + 1 >= min);
-    SS.places = (al, kind) => kind === 'gap' ? runs(al, c => gapsIn(al, c)) :
+    // Every letter of a profile may stand at every position, so no column of it is a difference.
+    SS.places = (al, kind) => al.profile && kind === 'difference' ? [] : kind === 'gap' ? runs(al, c => gapsIn(al, c)) :
         al.columns.filter(c => kind === 'variant' ? c.v.length : c.variable && !unknown(al, c)).map(c => ({ from: c.index, to: c.index }));
 
-    SS.ruleText = (al, { share, min }) => (share === 1 ? 'All sequences agree' : 'At least ' + pct(share) + ' of the sequences agree') + ' in at least ' + count(min, 'column') + ' in a row.';
+    SS.ruleText = (al, { share, min }) => (al.profile ? 'One letter has ' + (share === 1 ? 'all' : 'at least ' + pct(share)) + ' of the probability' : share === 1 ? 'All sequences agree' : 'At least ' + pct(share) + ' of the sequences agree') + ' in at least ' + count(min, 'column') + ' in a row.';
 
     // The stretch where sequences agree least. Of equal ones, the first. Null when none is free of columns that nobody knows.
     function leastConserved(al, width) {
@@ -60,7 +62,27 @@
         return best < Infinity ? { from: at, to: at + width - 1, mean: best / width } : null
     }
 
+    // The letters of a column of a profile, the most probable first.
+    const likely = (c, most) => {
+        const list = Object.entries(c.c).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])),
+            shown = list.slice(0, most).map(([x, p]) => x + ' ' + pct(p));
+        if (list.length > most) shown.push(list.length - most + ' more');
+        if (c.n < 1) shown.push('gap ' + pct(1 - c.n));
+        return shown.join(', ')
+    };
+    function profileSummary(al, rule) {
+        const regions = SS.conservedRegions(al, rule),
+            longest = regions.reduce((a, r) => a && a.to - a.from >= r.to - r.from ? a : r, null),
+            gapped = al.columns.filter(c => c.n < 1).length;
+        return ['One ' + (al.kind === 'Protein' ? 'protein' : al.kind) + ' profile, ' + count(al.length, 'column') + '. It gives the probability of each letter and holds no sequences.',
+            gapped ? 'A chance of gaps in ' + count(gapped, 'column') + '.' : 'No gaps.',
+            !longest ? 'No conserved region with these settings. Try a lower share or a shorter length.' :
+            regions.length === 1 ? '1 conserved region: ' + span(longest.from, longest.to) + '.' :
+            regions.length + ' conserved regions. The longest is ' + span(longest.from, longest.to) + ', ' + count(longest.to - longest.from + 1, 'column') + '.',
+            ...al.variants.length ? [count(al.variants.length, 'variant') + ' in ' + count(SS.places(al, 'variant').length, 'column') + '.'] : []]
+    }
     SS.summary = (al, rule) => {
+        if (al.profile) return profileSummary(al, rule);
         const n = al.rows.length,
             molecule = al.kind === 'Protein' ? 'protein' : al.kind,
             lines = [(n === 1 ? 'One ' + molecule + ' sequence' : n + ' ' + molecule + ' sequences') + ', ' + count(al.length, 'column') + '.'];
@@ -97,6 +119,7 @@
 
     // Up to six sequences are read in order. More are counted, most common letter first.
     function letters(al, c) {
+        if (al.profile) return likely(c, 4);
         const n = al.rows.length;
         if (!c.variable && c.n === n && n > 1) return c.top + ' in all ' + n;
         if (n <= 6) return al.rows.map(r => letterText(r.seq[c.index])).join(', ');
@@ -110,7 +133,7 @@
         const c = al.columns[i],
             name = full && Object.keys(c.c).length === 1 && c.n === al.rows.length && SS.residueName(c.top, al.kind),
             parts = ['Column ' + (i + 1), letters(al, c) + (name ? ', ' + name : '')];
-        if (full) parts.push(c.coord === null ? (c.ref === '*' ? 'Stop' : 'Gap') + ' in the reference' : 'Reference position ' + c.coord, ...unknown(al, c) ? ['No known residue, so no conservation'] : al.rows.length > 1 ? ['Conservation ' + pct(SS.conservation(al, c))] : []);
+        if (full) parts.push(c.coord === null ? (c.ref === '*' ? 'Stop' : 'Gap') + ' in the reference' : 'Reference position ' + c.coord, ...unknown(al, c) ? ['No known residue, so no conservation'] : al.rows.length > 1 || al.profile ? ['Conservation ' + pct(SS.conservation(al, c))] : []);
         if (c.v.length) parts.push((c.v.length > 1 ? 'Variants ' : 'Variant ') + c.v.map(variantText).join(', '));
         return parts.join('. ') + '.'
     };
@@ -126,7 +149,7 @@
             from,
             to,
             lines: [...al.rows.map(r => line(r.seq.slice(from, to + 1), r.name)),
-                line(al.columns.slice(from, to + 1).map(c => c.conserved ? '*' : '.').join(''), '* all agree')
+                line(al.columns.slice(from, to + 1).map(c => c.conserved ? '*' : '.').join(''), al.profile ? '* one letter only' : '* all agree')
             ]
         }
     };
@@ -142,10 +165,11 @@
             none = cols.filter(c => unknown(al, c)).length,
             one = from === to,
             // One sequence agrees with nothing.
-            alone = al.rows.length < 2,
-            evidence = [...one ? [letters(al, cols[0])] : alone ? [] : [identical + ' of ' + cols.length + ' columns have the same letter in every sequence'],
+            alone = al.rows.length < 2 && !al.profile,
+            evidence = [...one ? [letters(al, cols[0])] : alone ? [] : [identical + ' of ' + cols.length + ' columns have ' + (al.profile ? 'one letter only' : 'the same letter in every sequence')],
                 ...one && none ? ['No known residue, so no conservation'] : alone ? [] : [(one ? 'Conservation ' : 'Mean conservation ') + pct(conservation)],
-                gapColumns ? (one ? count(gapsIn(al, cols[0]), 'gap') : 'Gaps in ' + count(gapColumns, 'column')) : 'No gaps'
+                // The letters of one column of a profile already tell the chance of a gap.
+                ...al.profile && one ? [] : [gapColumns ? (one ? count(gapsIn(al, cols[0]), 'gap') : 'Gaps in ' + count(gapColumns, 'column')) : 'No gaps']
             ];
         if (none && !one) evidence.push(unknownText(none));
         if (variants.length) evidence.push('Variants: ' + variants.join(', '));
@@ -164,7 +188,7 @@
     SS.report = (al, findings, rule, { made, hash, build = '', algorithms = {} }) => {
         const lines = ['Nucleotune findings', '', 'Alignment: ' + al.title, 'Made: ' + made, 'Reference: ' + al.rows[al.reference].name + ', first position ' + al.first];
         if (build) lines.push('Made with: ' + build);
-        if (hash) lines.push('SHA-256 of the sequences: ' + hash);
+        if (hash) lines.push('SHA-256 of the ' + (al.profile ? 'profile' : 'sequences') + ': ' + hash);
         lines.push('', 'Summary', ...SS.summary(al, rule), 'Conserved region: ' + SS.ruleText(al, rule), '', 'Findings');
         if (!findings.length) lines.push('No findings saved.');
         findings.forEach((f, i) => {
@@ -176,7 +200,7 @@
             lines.push('Note: ' + (f.note || 'none'))
         });
         lines.push('', 'Sequences', ...al.rows.map((r, i) => i + 1 + '. ' + r.name), '', 'Method',
-            'Conservation is the share of all sequences that have the most common letter in a column. Gaps count against it, and uncertain letters, such as N or X, are not counted.',
+            al.profile ? 'Conservation is the probability of the most probable letter of a column, as the profile gives it. The chance of a gap counts against it.' : 'Conservation is the share of all sequences that have the most common letter in a column. Gaps count against it, and uncertain letters, such as N or X, are not counted.',
             'Column numbers count every column of the alignment. Reference positions skip gaps in the reference.',
             'A finding records what was noticed. Confirm it with an established method.',
             ...Object.keys(algorithms).length ? ['Algorithm versions: ' + Object.entries(algorithms).map(([name, n]) => name + ' ' + n).join(', ') + '.'] : [], '');

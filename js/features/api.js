@@ -36,6 +36,7 @@ let readState = () => ({
     title: label,
     alphabet: kind,
     columns: L,
+    profile: profile && { ...profile },
     range: { from: A + 1, to: B + 1 },
     column: place() + 1,
     playing: soundsNow(),
@@ -207,7 +208,7 @@ const API_CHANGES = {
     API_READS = {
         about: () => ({ app: 'Nucleotune', api: 1, ...SS.BUILD }),
         sequences: () => rows.map(({ name, seq }) => ({ name, letters: seq })),
-        columns: () => cols.map((c, i) => ({ column: i + 1, position: c.coord, reference: c.ref, consensus: c.top, share: c.n ? c.share : null, missing: rows.length - c.n, entropy: c.n ? c.h : null, conserved: !!c.conserved, variable: !!c.variable, lowComplexity: !!c.low, variants: c.v.map(v => v.r + '>' + v.a) })),
+        columns: () => cols.map((c, i) => ({ column: i + 1, position: c.coord, reference: c.ref, consensus: c.top, share: c.n ? c.share : null, missing: rows.length - c.n, entropy: c.n ? c.h : null, conserved: profile ? null : !!c.conserved, variable: profile ? null : !!c.variable, lowComplexity: !!c.low, variants: c.v.map(v => v.r + '>' + v.a), ...profile ? { probabilities: { ...c.c } } : {} })),
         examples: () => [...shelf.filter(x => !shelfRetired.has(x[0])).map(([name, alphabet, , , about]) => ({ name, alphabet, about })), ...demos.map(([name, alphabet]) => ({ name, alphabet, about: 'Made-up test pattern' }))],
         settings: () => settable().map(id => {
             const e = $(id),

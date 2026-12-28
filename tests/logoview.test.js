@@ -93,11 +93,11 @@ test('the logo opens as a drawing, and its numbers save as a matrix', () => {
     assert.match(page.downloads.at(-1).text, /^>.*\nA +\[ +2 +0 \]\nC +\[ +0 +1 \]/)
 });
 
-test('a matrix opened as data says that its rows are not real', () => {
+test('a matrix opened as data says that it is no alignment', () => {
     const { $, run } = openStudio();
     run("load('>MA1\\nA [ 10 0 ]\\nC [ 0 5 ]\\nG [ 0 5 ]\\nT [ 0 0 ]', 'x'); refresh(); 1");
     assert.equal($('madeRows').hidden, false);
-    assert.match($('madeRows').textContent, /made from a matrix/);
+    assert.match($('madeRows').textContent, /is a matrix and not an alignment/);
     run("load('>a\\nACGT'); refresh(); 1");
     assert.equal($('madeRows').hidden, true)
 });

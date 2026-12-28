@@ -131,7 +131,7 @@ Around them:
 - Plots that turn in three dimensions: rows by principal components or by distance, every two rows along the alignment as a surface, three rows window by window, three rows in a triangle, and the landscape. Each saves a picture and its numbers as CSV, and shows where the music is
 
 **In the Biology tab**
-- Sequence logos that you see and hear: every column plays the notes of its letters, each as loud as the letter is tall, from an alignment, from a JASPAR, MEME or TRANSFAC matrix, or from an HMMER3 profile such as those of Pfam, which are fetched by number
+- Sequence logos that you see and hear: every column plays the notes of its letters, each as loud as the letter is tall, from an alignment, from a JASPAR, MEME or TRANSFAC matrix, or from an HMMER3 profile such as those of Pfam, which are fetched by number. Matrices and profiles keep their exact probabilities. No sequences are made up from them, and statistical tests are off
 - Plays in the Direct listening mode: all sequences sound together, every letter plays its own note, in its own column, with no band or effects
 - A preview of the whole alignment in 8 seconds, as one tone for the rows you hear, then its conserved stretches one by one
 - Choice of the rows you hear, and a neighbor joining tree beside the alignment, shown with one button, to hear one branch against another

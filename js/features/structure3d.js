@@ -137,7 +137,7 @@ function residueColors(j) {
         const c = colorOf(rows[j].seq[i], i, false, j);
         return c && rgb(c)
     });
-    else if (what === 'Conservation') paint(i => rows.length > 1 && SS.hasKnown(cols[i], kind) ? ramp(SS.conservation(cols[i], rows.length).score / 11) : null);
+    else if (what === 'Conservation') paint(i => profile ? cols[i].n ? ramp(SS.agreeing(cols[i], 1, kind)) : null : rows.length > 1 && SS.hasKnown(cols[i], kind) ? ramp(SS.conservation(cols[i], rows.length).score / 11) : null);
     else if (what !== 'Rows') paint(i => ramp(shapeShare(what, shapeValue(what, j, i))));
     return dyes[key] = out
 }
@@ -323,7 +323,7 @@ function shapeKey() {
     const style = val('shapeStyle');
     $('shapeCutLabel').hidden = !solidOnes();
     $('shapeUnder').textContent = !solidOnes() ? 'This browser cannot draw solid shapes, so you see the plain chain.' :
-        what === 'Conservation' && rows.length < 2 ? 'Conservation needs two rows or more.' :
+        what === 'Conservation' && rows.length < 2 && !profile ? 'Conservation needs two rows or more.' :
         style === 'Putty' ? (spreads() ? 'Thicker where the structures lie farther apart.' : shapes.find(Boolean).plddt ? 'Thicker where pLDDT is lower.' : 'Thicker where the B-factor is higher.') :
         !onSurface() ? '' : (shapes.filter(Boolean).length > 1 ? 'One surface at a time. Choose the row under Show. ' : '') + 'A ring in place of a disc means that the residue is buried below.' + (shapes[leadRow()].atoms ? '' : ' This project was saved without atoms, so the surface is rough. Add the file again for the full one.')
 }

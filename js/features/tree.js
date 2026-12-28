@@ -10,7 +10,7 @@ const TREE_LETTERS = 2e8;
 function rowTree() {
     if (treeFor === rows) return treeNow;
     treeFor = rows;
-    treeNow = rows.length < 3 || rows.length > 300 || rows.length ** 2 / 2 * L > TREE_LETTERS ? null : SS.neighborJoining(SS.rowDistances(rows.map(r => r.seq), kind));
+    treeNow = rows.length < 3 || madeUp() || rows.length > 300 || rows.length ** 2 / 2 * L > TREE_LETTERS ? null : SS.neighborJoining(SS.rowDistances(rows.map(r => r.seq), kind));
     branches = [];
     const collect = node => {
         if (!node.children) return;
@@ -140,7 +140,7 @@ function fillBranches() {
     const tree = rowTree();
     $('treeBox').hidden = rows.length < 3;
     $('fewRows').hidden = rows.length > 2;
-    $('treeNote').textContent = tree ? '' : 'This alignment is too large to compare every pair of rows here.';
+    $('treeNote').textContent = tree ? '' : madeUp() ? NO_SEQUENCES : 'This alignment is too large to compare every pair of rows here.';
     $('treeWorks').hidden = !tree;
     $('treeHear').disabled = !tree;
     $('branch').replaceChildren(...branches.map((b, k) => new Option(b.list.length + ' rows' + (shareOf(b.node) === null ? '' : ', support ' + Math.round(100 * shareOf(b.node))) + ': ' + shortNames(b.list), k)));
@@ -211,7 +211,7 @@ $('treeShow').onclick = $('treeToggle').onclick = () => {
     draw()
 };
 const showTreeButton = () => {
-    const none = rows.length < 3 ? 'A tree needs three sequences or more.' : rowTree() ? '' : 'This alignment is too large for a tree here.';
+    const none = madeUp() ? NO_SEQUENCES : rows.length < 3 ? 'A tree needs three sequences or more.' : rowTree() ? '' : 'This alignment is too large for a tree here.';
     $('treeShow').textContent = treeShown() ? 'Hide the tree' : 'Show beside the alignment';
     $('treeToggle').setAttribute('aria-pressed', String(treeShown()));
     $('treeToggle').disabled = !!none;

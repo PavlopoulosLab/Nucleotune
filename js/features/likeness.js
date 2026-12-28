@@ -23,6 +23,7 @@ async function compareLikeness() {
         seqs = likeRows();
     likeness = null;
     showLikeness();
+    if (madeUp()) return say(NO_SEQUENCES);
     if (rows.length < LIKE_LEAST) return say('This takes four rows or more. With fewer, too few orders of the rows are left to compare with.');
     const key = likeKey(),
         still = () => run === likeRuns && likeKey() === key,

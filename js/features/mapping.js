@@ -58,7 +58,7 @@ function showFit() {
     $('fitBases').parentElement.hidden = kind === 'Protein';
     const unsure = Object.keys(counts).filter(x => counts[x] && SS.uncertain(x, kind)).sort(),
         many = unsure.reduce((s, x) => s + counts[x], 0);
-    $('roughNote').textContent = many ? many + ' uncertain letter' + (many > 1 ? 's' : '') + ': ' + unsure.map(x => x + ' ' + counts[x]).join(', ') : 'No uncertain letters in this sequence.';
+    $('roughNote').textContent = many && profile ? 'Uncertain letters: ' + unsure.join(', ') : many ? many + ' uncertain letter' + (many > 1 ? 's' : '') + ': ' + unsure.map(x => x + ' ' + counts[x]).join(', ') : 'No uncertain letters in this sequence.';
     $('proteinSound').hidden = $('chargeSound').hidden = kind !== 'Protein' && val('mode') !== 'Codons';
     $('codonSettings').hidden = kind === 'Protein' || val('mode') !== 'Codons';
     $('orderNote').hidden = val('mapBy') === 'Alphabetical';

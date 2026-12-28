@@ -42,15 +42,15 @@
   }
  },
  "logo": {
-  "version": 1,
+  "version": 2,
   "checks": {
    "sequenceLogo": {
     "code": "JSON.stringify([[1, 2, 5, 6, 20, 64].map(n => ['DNA', 'Protein'].map(k => SS.fewRows(n, k))), [1, 4, 8].map(i => [false, true].map(few => SS.logo(SS.readAlignment(['ACGTTGCA-GCTTGACNATATACCGGTTAA', 'ACGTTGCAAGCTTGACGATATACCGGTTAA', 'ACATTGCAAGTTTGACGATGTACCGGTTGA', 'GCGTCGCA-GCTCGACGACATACTGGTCAA', 'GCGTCGTAAGCTCGATGACATACTGGTCAG', 'GCATCGCAAGTTCGACGACGTACTGGCCAA'].map((s, j) => '>r' + (j + 1) + '\\n' + s).join('\\n'), 'DNA').columns[i], 'DNA', 6, few)))], (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
     "result": "afe51b861428"
    },
-   "matrixRows": {
-    "code": "JSON.stringify((m=>[m,SS.matrixRows(m).text.replace(/>.*\\n/g,''),SS.matrixRows(SS.readMatrix('HMMER3/f\\nNSEQ  12\\nHMM A C G T\\n m->m m->i m->d i->m i->i d->m d->d\\n COMPO 1.3 1.4 1.4 1.4\\n1.4 1.4 1.4 1.4\\n0.1 3 3 0.6 0.8 0 *\\n1 0.2 2.5 2.5 2.5\\n1.4 1.4 1.4 1.4\\n0.2 3 2 0.6 0.8 0.5 1\\n2 2.5 0.3 2.5 2\\n1.4 1.4 1.4 1.4\\n0.1 3 * 0.6 0.8 0 *\\n//'))])(SS.readMatrix('>M\\nA [ 5 0 10 3 ]\\nC [ 2 10 0 3 ]\\nG [ 2 0 0 2 ]\\nT [ 1 0 0 2 ]')),(k,v)=>typeof v=='number'?+v.toFixed(6):v)",
-    "result": "7568444d0548"
+   "matrixProfile": {
+    "code": "JSON.stringify((m=>[m,SS.matrixProfile(m),SS.matrixProfile(SS.readMatrix('HMMER3/f\\nNSEQ  12\\nHMM A C G T\\n m->m m->i m->d i->m i->i d->m d->d\\n COMPO 1.3 1.4 1.4 1.4\\n1.4 1.4 1.4 1.4\\n0.1 3 3 0.6 0.8 0 *\\n1 0.2 2.5 2.5 2.5\\n1.4 1.4 1.4 1.4\\n0.2 3 2 0.6 0.8 0.5 1\\n2 2.5 0.3 2.5 2\\n1.4 1.4 1.4 1.4\\n0.1 3 * 0.6 0.8 0 *\\n//'))])(SS.readMatrix('>M\\nA [ 5 0 10 3 ]\\nC [ 2 10 0 3 ]\\nG [ 2 0 0 2 ]\\nT [ 1 0 0 2 ]')),(k,v)=>typeof v=='number'?+v.toFixed(6):v)",
+    "result": "a7c41913c9cd"
    },
    "logoSound": {
     "code": "(()=>{const R=x=>JSON.parse(JSON.stringify(x,(k,v)=>typeof v==='number'?+v.toFixed(6):v));const H=x=>{let h=2166136261;for(const c of JSON.stringify(x,(k,v)=>typeof v==='number'?+v.toFixed(6):v))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16)};const N=()=>plan.flatMap(x=>x.a).map(e=>[e.i,e.src,e.sound,e.p,e.at,e.l,e.v,e.pan,e.bright??0,e.rough??0]);setView('science',false);$('type').value='Protein';load('>a\\nMVLSPADKTNVKAAWGKVGAHAGEYGAEAL\\n>b\\nMVHLTPEEKSAVTALWGK--NVDEVGGEAL\\n>c\\nMGLSDGEWQLVLNVWGKVEADIPGHGQEVL\\n>d\\nMVLSAADKTNVKAAWSKVXGHAGEYGAEAL\\n>e\\n--LTESQAALVKSSWEEFNANIPKHTHRFF\\n>f\\nMVLSGEDKSNIKAAWGKIGGHGAEYGAEBL','Check');preset(13);plainMapping();$('seed').value=47;refresh();$('mode').value='Sequence logo';$('logoClear').checked=true;$('logoFew').checked=false;$('logoPlay').value='Arpeggio';refresh();const heard=[N().length,H(N())];$('logoClear').checked=false;$('logoPlay').selectedIndex=0;$('mode').value='Direct';refresh();const read=SS.readAlignment('>a\\nMVLSPADKTNVKAAWGKVGAHAGEYGAEAL\\n>b\\nMVHLTPEEKSAVTALWGK--NVDEVGGEAL\\n>c\\nMGLSDGEWQLVLNVWGKVEADIPGHGQEVL\\n>d\\nMVLSAADKTNVKAAWSKVXGHAGEYGAEAL\\n>e\\n--LTESQAALVKSSWEEFNANIPKHTHRFF\\n>f\\nMVLSGEDKSNIKAAWGKIGGHGAEYGAEBL','Protein'),columns=[0,2,4,18].map(i=>read.columns[i]);return R(SS.LOGO_WAYS.slice(0,4).map(how=>columns.map(c=>SS.logoNotes(c,'Protein',6,{how}).map(x=>[x.letter,x.loud,x.late,x.long]))).concat([columns.map(c=>SS.logoNotes(c,'Protein',6,{few:true}).map(x=>[x.letter,x.loud])),heard]))})()",

@@ -17,7 +17,8 @@ function timing() {
         d
     }
 }
-const test = (c, t) => t === 'Variable' ? c.variable : t === 'Conserved' ? c.conserved : t === 'SNV' ? c.v.length : t === 'Motif' ? c.motif : t === 'Low complexity' ? c.low : t === 'Gaps' || t === 'With gaps' ? c.n < rows.length : true;
+// In a profile every letter may stand at every position, so columns are neither variable nor conserved.
+const test = (c, t) => profile && (t === 'Variable' || t === 'Conserved') ? true : t === 'Variable' ? c.variable : t === 'Conserved' ? c.conserved : t === 'SNV' ? c.v.length : t === 'Motif' ? c.motif : t === 'Low complexity' ? c.low : t === 'Gaps' || t === 'With gaps' ? c.n < rows.length : true;
 
 // Listening modes that read bases together, so they need DNA or RNA.
 const BASE_MODES = ['Codons', 'Helix stability'];
@@ -27,7 +28,7 @@ const brightness = x => val('bright') === 'Residue size' ? SS.size(x) : undefine
 // How rough an uncertain letter sounds, or undefined for a plain note.
 const roughness = x => val('rough') === 'Rough tone' ? SS.uncertain(x, kind)?.depth : undefined;
 // How much of its loudness a column keeps when conservation is heard. Gaps count against it.
-const agreement = c => val('consLoud') === 'Conservation' && rows.length > 1 ? .12 + .88 * SS.agreeing(c, rows.length, kind) ** 2 : 1;
+const agreement = c => val('consLoud') === 'Conservation' && (profile || rows.length > 1) ? .12 + .88 * SS.agreeing(c, rows.length, kind) ** 2 : 1;
 const ownSound = id => instruments.includes(val(id)) ? val(id) : null;
 // The MIDI number of a name such as C#4, or -1 for anything else.
 const pitchNamed = name => {
@@ -149,6 +150,7 @@ function makePlan() {
     if (kind === 'Protein' && BASE_MODES.includes(val('mode'))) $('mode').value = 'Direct';
     for (const o of $('mode').options)
         if (BASE_MODES.includes(o.value)) o.disabled = kind === 'Protein';
+    for (const o of $('site').options) if (['Variable', 'Conserved'].includes(o.value)) o.disabled = !!profile;
     let studyID = bioID();
     let {
         ticks,
@@ -183,7 +185,7 @@ function makePlan() {
         },
         arp = arr && val('arp') !== 'Off' ? { pattern: val('arp'), octaves: num('arpOct'), steps: val('arpOwn'), perBar: n * 4 / d * ARP_RATES[val('arpRate')], long: num('arpLong') / 100 } : null,
         chordsUnder = !arp || $('arpUnder').checked;
-    const inShare = x => (counts[x] || 0) * 100 / Math.max(1, total) >= rare && (counts[x] || 0) * 100 / Math.max(1, total) <= common,
+    const inShare = x => (counts[x] || 0) * 100 / (total || 1) >= rare && (counts[x] || 0) * 100 / (total || 1) <= common,
         voices = letterVoices(),
         allowed = x => !gap(x) && voices[x]?.p >= 0 && inShare(x);
     // A gap may have a note of its own. `runs` says where the gaps of a row begin and end.
@@ -291,7 +293,7 @@ function makePlan() {
             if (!r) continue;
             lane = selected[0][1];
             const letters = logoColumnNotes(i),
-                mixed = $('logoClear').checked ? 1 - letters.reduce((s, x) => s + x.loud, 0) * rows.length / Math.max(1, c.n) : 0;
+                mixed = $('logoClear').checked ? 1 - letters.reduce((s, x) => s + x.loud, 0) * rows.length / (c.n || 1) : 0;
             for (const { letter: x, loud, late, long } of letters) if (allowed(x)) {
                 const { p, l, v, sound } = voices[x],
                     heard = sound ?? r.sound,

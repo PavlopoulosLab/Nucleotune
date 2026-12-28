@@ -81,7 +81,10 @@ function reportParts() {
         inRange = 'Columns ' + (A + 1) + ' to ' + (B + 1) + '.';
     const alike = cols.filter(c => c.conserved).length,
         runs = n > 1 ? conservedRuns() : [];
-    if (n > 1) {
+    if (profile) part(['columns', 'logo'], 'Profile', ['A ' + profile.format + ' with ' + L + ' positions' + (profile.sites ? ', counted in ' + profile.sites.toLocaleString('en') + ' sites' : '') + '. ' + NO_SEQUENCES,
+        'Mean information ' + (cols.reduce((s, c) => s + SS.logo(c, kind, 1).reduce((t, x) => t + x.bits, 0), 0) / L).toFixed(2) + ' bits out of ' + SS.logoTop(kind).toFixed(2) + ', not corrected for the number of sites.'],
+        'The probabilities of the file are used as they are. The file has the most probable letter of every position, its share, the chance of a gap and the Shannon entropy.', tableBehind($('colcsv').onclick));
+    else if (n > 1) {
         part('columns', 'Columns', [alike + ' of ' + L + ' columns have the same letter in every row, and ' + several(cols.filter(c => c.variable).length, 'has', 'have') + ' two letters or more.',
             runs.length ? runs.length + (runs.length === 1 ? ' stretch' : ' stretches') + ' of ' + keptLeast() + ' or more columns where at least ' + num('fraction') + '% of the rows agree. The longest: columns ' + runs.slice(0, 8).map(([a, b]) => a + 1 + ' to ' + (b + 1)).join(', ') + '.' : 'No stretch of ' + keptLeast() + ' or more columns where at least ' + num('fraction') + '% of the rows agree.'],
             'Whole alignment. The file has the consensus letter, its share, the missing letters, the Shannon entropy and the variants of every column.', tableBehind($('colcsv').onclick))
@@ -158,8 +161,8 @@ function reportHtml({ out, missing }, files, sum, made) {
             return '[' + (order.indexOf(k) + 1) + ']'
         }),
         fill = (header, list) => '<div class="wide"><table><thead><tr>' + header.map(h => '<th>' + esc(String(h).replaceAll('_', ' ')) + '</th>').join('') + '</tr></thead><tbody>' + list.map(r => '<tr>' + r.map(x => '<td>' + esc(String(x ?? '')) + '</td>').join('') + '</tr>').join('') + '</tbody></table></div>',
-        { identity, gaps } = SS.alignmentFigures(rows.map(r => r.seq), kind),
-        facts = [['Data', label], ['Molecule', kind], ['Sequences', rows.length === 1 ? 'One sequence' : rows.length + ' rows'], ['Columns', L + (A || B < L - 1 ? ', of which ' + (A + 1) + ' to ' + (B + 1) + ' were tested' : '')],
+        { identity, gaps } = profile ? { identity: null, gaps: 1 - total / L } : SS.alignmentFigures(rows.map(r => r.seq), kind),
+        facts = [['Data', label], ['Molecule', kind], ['Sequences', profile ? 'None, a profile' : rows.length === 1 ? 'One sequence' : rows.length + ' rows'], ['Columns', L + (A || B < L - 1 ? ', of which ' + (A + 1) + ' to ' + (B + 1) + ' were tested' : '')],
             ...identity === null ? [] : [['Identity', pct(identity) + ', averaged over all pairs of rows']], ['Gaps', pct(gaps) + ' of all places'], ['Reference row', rows[num('ref')].name],
             ['SHA-256 of alignment.fasta', sum], ['Made', made], ['With', 'Nucleotune ' + SS.BUILD.version + ', https://nucleotune.org, source code at https://github.com/PavlopoulosLab/Nucleotune'], ['Build date', SS.buildDay()]],
         body = out.map(p => {
@@ -198,7 +201,8 @@ async function reportFiles(run = true, say = () => {}) {
         sum = await sha256(fasta);
     if (!same()) return null;
     const files = [
-        ['alignment.fasta', 'the rows as they were analyzed, with their gaps', fasta],
+        ['alignment.fasta', profile ? 'the consensus of the profile, which is no real sequence' : 'the rows as they were analyzed, with their gaps', fasta],
+        ...profile ? [['profile.txt', 'the matrix or profile as it was opened', raw]] : [],
         ['session.json', bytesOf(saved) > SESSION_MOST ? 'larger than 20 MB, so Load session will not open it. Remove some annotations, structures or variants for one that opens' : 'opens in Nucleotune with Load session: data, settings, sound and annotations', saved],
         ...parts.out.flatMap(p => p.table ? [[p.table.name + '.csv', p.title.toLowerCase(), SS.csv([p.table.header, ...p.table.array])]] : []),
         ...rowTree() ? [['rows.nwk', 'the tree in Newick format' + (supportOf() ? ', with the support of its branches' : ''), SS.newick(rowTree(), rows.map(r => r.name), shareOf)]] : [],

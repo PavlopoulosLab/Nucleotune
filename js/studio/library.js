@@ -31,7 +31,7 @@ const NCBI_FASTA = id => 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.f
         'AlphaFold DB · protein and model': { example: 'P69905', about: 'One UniProt accession. The predicted structure comes with the sequence.', get: 'model' },
         'miRBase · microRNA': { example: 'hsa-miR-21-5p', about: 'A name such as hsa-miR-21-5p, several names, a family such as hsa-let-7, or a name without the species to compare species. The list is inside the app, so nothing is sent.', get: 'microRNA' },
         'Pfam · protein family': { example: 'PF00034', about: 'A Pfam family, such as PF00034. InterPro sends its seed alignment, and you choose the members to import.', get: 'pfam' },
-        'Pfam · profile': { example: 'PF00018', about: 'A Pfam family, such as PF00018. InterPro sends its profile (HMM). Its shares of letters open as a logo.', get: 'profile' },
+        'Pfam · profile': { example: 'PF00018', about: 'A Pfam family, such as PF00018. InterPro sends its profile (HMM). Its probabilities open as a logo.', get: 'profile' },
         'PDB · structure': { example: '1A3N', about: 'One PDB code, such as 1A3N. It opens in the Biology tab, under Structure.', get: 'structure' }
     };
 $('example').innerHTML = opts(demos.map((d, i) => d[0] + ' · ' + d[1] + ' · ' + figuresOf(demoRows(i), d[1]).join(', ').replace('No', 'no')));
@@ -178,7 +178,7 @@ $('fetchBtn').onclick = async function() {
 };
 // A Pfam family from InterPro. Its members are shown first, and those you tick are imported aligned.
 const PFAM_MOST = 64;
-// The profile of a Pfam family. Only the shares of letters in its match states are used.
+// The profile of a Pfam family. Only the probabilities in its match states are used.
 async function getProfile(id, button) {
     if (!SS.PFAM_ID.test(id)) return tell('Enter a Pfam family, such as PF00018.');
     const previous = rows;

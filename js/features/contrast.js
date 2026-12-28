@@ -61,6 +61,7 @@ async function findBorders() {
             showTracts([]);
             $('changeNote').textContent = why
         };
+    if (madeUp()) return stop(NO_SEQUENCES);
     if (values.length < 2 * SHORTEST_PART) return stop('The range needs ' + 2 * SHORTEST_PART + ' letters or more.');
     if (values.length > CHANCE_MOST) return stop('The range has ' + values.length.toLocaleString('en') + ' letters. Choose ' + CHANCE_MOST.toLocaleString('en') + ' or fewer with From and To.');
     if (new Set(values).size < 2) return stop('Everything in this range is the same, so there is no border.');
@@ -172,11 +173,11 @@ const LEAST_ROWS = 4,
             return list.length === sizes[+first] && list.every(j => firstGroup.has(j) === first)
         })
     },
-    groupsReady = () => contrastRows === rows && rows.length >= LEAST_ROWS && firstGroup.size > 0 && firstGroup.size < rows.length;
+    groupsReady = () => contrastRows === rows && !madeUp() && rows.length >= LEAST_ROWS && firstGroup.size > 0 && firstGroup.size < rows.length;
 
 function fillSplit() {
-    const enough = rows.length >= LEAST_ROWS;
-    $('splitFew').textContent = enough ? '' : 'This needs four rows or more. Try Sixteen globins, in the Data tab, under Import, Examples.';
+    const enough = rows.length >= LEAST_ROWS && !madeUp();
+    $('splitFew').textContent = enough ? '' : madeUp() ? NO_SEQUENCES : 'This needs four rows or more. Try Sixteen globins, in the Data tab, under Import, Examples.';
     $('splitWorks').hidden = !enough;
     if (!enough) return firstGroup = new Set;
     rowTree();

@@ -52,6 +52,8 @@ window.addEventListener('keydown', e => {
 const needsProtein = () => kind === 'Protein' ? '' : 'needs protein sequences',
     needsBases = () => kind === 'Protein' ? 'needs DNA or RNA' : '',
     needsRows = () => rows.length > 1 ? '' : 'needs two rows or more',
+    // A profile is one row, but its columns hold many letters.
+    needsColumns = () => profile ? '' : needsRows(),
     inScience = () => soundOf(view) === 'science' ? '' : 'in Biology and Analysis',
     needsShape = () => !shapes.some(Boolean) ? 'needs a protein structure' : inScience(),
     needsTree = () => rows.length > 2 ? '' : 'needs three rows or more',
@@ -59,8 +61,8 @@ const needsProtein = () => kind === 'Protein' ? '' : 'needs protein sequences',
     asButton = (id, why, on) => ({ button: id, why, on }),
     direct = () => val('mode') === 'Direct',
     LISTENING = {
-        Sequence: { Direct: asMode('Direct'), Consensus: asMode('Consensus', needsRows), Differences: asMode('Differences', needsRows), Codons: asMode('Codons', needsBases), 'Helix stability': asMode('Helix stability', needsBases) },
-        Conservation: { Entropy: asMode('Entropy', needsRows), 'Sequence logo': asMode('Sequence logo', needsRows), 'Alignment entropy': asMode(bioModes[3], needsRows) },
+        Sequence: { Direct: asMode('Direct'), Consensus: asMode('Consensus', needsColumns), Differences: asMode('Differences', needsRows), Codons: asMode('Codons', needsBases), 'Helix stability': asMode('Helix stability', needsBases) },
+        Conservation: { Entropy: asMode('Entropy', needsColumns), 'Sequence logo': asMode('Sequence logo', needsColumns), 'Alignment entropy': asMode(bioModes[3], needsColumns) },
         Properties: {
             Hydrophobicity: asMode(bioModes[0], needsProtein), 'Four groups': asMode(bioModes[1], needsProtein), 'Group timbres': asMode(bioModes[2], needsProtein), 'Simultaneous rows': asMode(bioModes[4], needsProtein),
             'Custom values': { go: () => tab(pages.indexOf('Your own values'), true), why: () => ownTracks.length ? '' : 'add them under Your own values', on: () => direct() && ownTracks.length > 0 && ['Pitch', 'Loud', 'Long', 'Voice', 'Pan', 'Rough'].some(ownChosen) }

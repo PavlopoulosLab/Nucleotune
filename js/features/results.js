@@ -10,7 +10,7 @@ $('resultStage').innerHTML = '<div class="row compact"><p id="resultCount" role=
 // The same rows give the same number, so that a result knows whether its sequences are open.
 const rowsKey = () => {
     let h = 2166136261;
-    for (const x of kind + rows.map(r => '>' + r.seq).join('')) h = Math.imul(h ^ x.charCodeAt(0), 16777619);
+    for (const x of kind + (profile ? raw : rows.map(r => '>' + r.seq).join(''))) h = Math.imul(h ^ x.charCodeAt(0), 16777619);
     return (h >>> 0).toString(36)
 };
 const testWords = () => shuffles().toLocaleString('en') + ' shuffled versions, start number ' + testSeed() + ', correction ' + val('testCorrect');

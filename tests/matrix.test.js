@@ -10,15 +10,21 @@ import '../js/core/logosound.js';
 const SS = globalThis.SS,
     JASPAR = '>MA0000.1\tDEMO\nA  [ 10 0 5 ]\nC  [ 0 0 5 ]\nG  [ 0 8 5 ]\nT  [ 0 2 5 ]\n';
 
-test('a JASPAR matrix becomes rows with the same letters in every column', () => {
+// Six digits are enough: the shares come from divisions.
+const shares = read => read.columns.map(c => Object.fromEntries(Object.entries(c.c).map(([x, v]) => [x, +v.toFixed(6)])));
+
+test('a JASPAR matrix keeps its probabilities, and no sequences are made up', () => {
     const read = SS.readAlignment(JASPAR);
     assert.equal(read.format, 'JASPAR matrix');
     assert.equal(read.kind, 'DNA');
-    assert.equal(read.rows.length, 20);
-    assert.deepEqual(read.columns.map(c => c.c), [{ A: 10 }, { G: 8, T: 2 }, { A: 5, C: 5, G: 5, T: 5 }].map(c => c));
-    // The first two columns have 10 of the 20 sites. The rest is gaps.
-    assert.deepEqual(read.columns.map(c => c.n), [10, 10, 20]);
-    assert.match(read.note, /not real sequences/)
+    assert.deepEqual(read.rows, [{ name: SS.CONSENSUS_ROW, seq: 'AGA' }]);
+    assert.deepEqual(shares(read), [{ A: 1 }, { G: .8, T: .2 }, { A: .25, C: .25, G: .25, T: .25 }]);
+    assert.deepEqual(read.columns.map(c => c.n), [1, 1, 1]);
+    // Each position was counted in its own number of sites.
+    assert.deepEqual(read.columns.map(c => c.sites), [10, 10, 20]);
+    assert.deepEqual(read.profile, { format: 'JASPAR matrix', sites: 20 });
+    assert.equal(read.text.trim(), JASPAR.trim());
+    assert.match(read.note, /no real sequence/)
 });
 
 test('the older JASPAR form without letters is read too', () => {
@@ -30,22 +36,25 @@ test('the older JASPAR form without letters is read too', () => {
 test('a MEME file gives its first motif', () => {
     const meme = 'MEME version 4\n\nALPHABET= ACGT\n\nMOTIF one\nletter-probability matrix: alength= 4 w= 2 nsites= 40 E= 0\n0.5 0.5 0 0\n0 0 0.25 0.75\n\nMOTIF two\nletter-probability matrix: alength= 4 w= 1 nsites= 4 E= 0\n1 0 0 0\n';
     const read = SS.readAlignment(meme);
-    assert.deepEqual(read.columns.map(c => c.c), [{ A: 20, C: 20 }, { G: 10, T: 30 }]);
+    assert.deepEqual(read.columns.map(c => c.c), [{ A: .5, C: .5 }, { G: .25, T: .75 }]);
+    assert.deepEqual(read.columns.map(c => c.sites), [40, 40]);
+    assert.doesNotMatch(read.text, /MOTIF two/);
     assert.match(read.note, /Only the first/)
 });
 
 test('a TRANSFAC matrix is read', () => {
     const read = SS.readAlignment('ID demo\nXX\nP0      A      C      G      T\n01      4      0      0      0      A\n02      0      1      3      0      G\nXX\n//\n');
-    assert.deepEqual(read.columns.map(c => c.c), [{ A: 4 }, { G: 3, C: 1 }])
+    assert.deepEqual(read.columns.map(c => c.c), [{ A: 1 }, { C: .25, G: .75 }])
 });
 
 test('a table with a letter over each column is read, with shares or counts', () => {
     const read = SS.readAlignment('position,A,G,L,W\n1,1,0,0,0\n2,0.2,0.8,0,0\n3,0,0,0.05,0.05\n');
     assert.equal(read.kind, 'Protein');
-    assert.equal(read.rows.length, 64);
-    assert.deepEqual(read.columns[1].c, { G: 51, A: 13 });
-    // Nine tenths of the last column are gaps.
-    assert.equal(read.columns[2].n, 6)
+    assert.equal(read.rows.length, 1);
+    assert.deepEqual(shares(read)[1], { A: .2, G: .8 });
+    // Nine tenths of the last column are gaps. How many sites there were, a table of shares does not say.
+    assert.ok(Math.abs(read.columns[2].n - .1) < 1e-9);
+    assert.equal(read.profile.sites, 0)
 });
 
 test('a HMMER3 profile gives its match states, and gaps where rows skip them', () => {
@@ -57,7 +66,9 @@ test('a HMMER3 profile gives its match states, and gaps where rows skip them', (
             '      2   ' + line([0, .5, .5, 0]) + '      2 c - - -', line([.25, .25, .25, .25]), line([1, 0, 0, 1, 0, 1, 0]), '//'].join('\n');
     const read = SS.readAlignment(hmm);
     assert.equal(read.format, 'HMMER profile');
-    assert.deepEqual(read.columns.map(c => c.c), [{ A: 32 }, { C: 32, G: 32 }]);
+    assert.deepEqual(read.columns.map(c => Object.fromEntries(Object.entries(c.c).map(([x, v]) => [x, +v.toFixed(5)]))), [{ A: .5 }, { C: .5, G: .5 }]);
+    assert.deepEqual(read.columns.map(c => +c.n.toFixed(5)), [.5, 1]);
+    assert.equal(read.profile.sites, 0);
     assert.match(read.note, /insertions/)
 });
 
@@ -67,8 +78,25 @@ test('sequences are never taken for a matrix, and broken matrices say what is wr
     assert.throws(() => SS.readAlignment('>MA1\nA [ 1 -2 ]\nC [ 1 2 ]\nG [ 1 2 ]\nT [ 1 2 ]\n'), /below 0/)
 });
 
-test('the same matrix always gives the same rows', () => {
-    assert.equal(SS.readAlignment(JASPAR).text, SS.readAlignment(JASPAR).text)
+test('the text that is kept opens again as the same profile', () => {
+    const read = SS.readAlignment(JASPAR + '>MA2\nA [ 1 ]\nC [ 1 ]\nG [ 1 ]\nT [ 1 ]\n');
+    assert.deepEqual(shares(SS.readAlignment(read.text, read.kind)), shares(read));
+    assert.equal(read.length, 3);
+    assert.doesNotMatch(read.text, /MA2/)
+});
+
+test('the alphabet comes from all letters of a matrix and not from its consensus', () => {
+    assert.equal(SS.readAlignment('>x\nA [ 9 0 ]\nC [ 0 9 ]\nG [ 1 0 ]\nU [ 0 1 ]\n').kind, 'RNA');
+    // The consensus GAT looks like DNA.
+    assert.equal(SS.readAlignment('position,A,G,T,W\n1,0,0.9,0,0.1\n2,1,0,0,0\n3,0,0,1,0\n').kind, 'Protein')
+});
+
+test('the correction of a logo uses the number of sites and not the one row', () => {
+    const [sure] = SS.readAlignment('>x\nA [ 1000 ]\nC [ 0 ]\nG [ 0 ]\nT [ 0 ]\n').columns,
+        [unknown] = SS.readAlignment('position,A,C,G,T\n1,1,0,0,0\n').columns,
+        bits = (c, few) => SS.logo(c, 'DNA', 1, few).reduce((s, x) => s + x.bits, 0);
+    assert.ok(Math.abs(2 - bits(sure, true) - SS.fewRows(1000, 'DNA')) < 1e-9);
+    assert.equal(bits(unknown, true), 2)
 });
 
 const column = c => ({ c, n: Object.values(c).reduce((a, b) => a + b, 0), h: SS.entropy(Object.values(c)) }),
@@ -116,20 +144,20 @@ test('the matrix examples open as logos with the letters everyone knows', () => 
         read = i => run(`(pick(${i}), refresh(), { kind, rows: rows.length, says: cols.map(c => c.c && c.top).join(''), made: !$('madeRows').hidden })`),
         all = run(matrices).map(read);
     assert.equal(all.length, 8);
-    assert.ok(all.every(x => x.made && x.rows > 40));
+    assert.ok(all.every(x => x.made && x.rows === 1));
     const says = all.map(x => x.says).join(' ');
     // The CTCF core, the E box, the GATA box, the TATA box, and the zinc finger with its two cysteines and histidines.
-    for (const known of [/CCA[CG]/, /CACGTG/, /TTATCT/, /TATAAA/, /^.*\bF.C..CGK.F.....L..H...H/, /WFQNRRAK/, /ALYDY/]) assert.match(says, known)
+    for (const known of [/CCA[CG]/, /CACGTG/, /TTATCT/, /TATAAA/, /^.*\b[FY].C..CGK.F.....L..H...H/, /WFQNRRAK/, /ALYDY/]) assert.match(says, known)
 });
 
-test('a table of frequencies in a CSV file opens as sequences, not as variants', async () => {
+test('a table of frequencies in a CSV file opens as a profile, not as variants', async () => {
     const page = openStudio();
     const file = (name, text) => ({ name, size: text.length, text: () => Promise.resolve(text) });
     page.give?.({});
     page.run('1');
     const csv = 'position,A,C,G,T\n1,1,0,0,0\n2,0,1,0,0\n';
     await page.wait(`openFile({ name: 'motif.csv', size: 50, text: () => Promise.resolve(${JSON.stringify(csv)}) })`);
-    assert.deepEqual(page.run('[rows.length, L, kind]'), [64, 2, 'DNA'])
+    assert.deepEqual(page.run('[rows.length, L, kind]'), [1, 2, 'DNA'])
 });
 
 test('Pfam sends the profile of a family, which opens with its name', async () => {
@@ -137,5 +165,71 @@ test('Pfam sends the profile of a family, which opens with its name', async () =
     page.run("globalThis.fetch = async url => ({ ok: true, status: 200, arrayBuffer: async () => new TextEncoder().encode('HMMER3/f\\nNAME  Demo\\nHMM A C G T\\nm\\n  0 0 0 0\\n  0 * * 0 0 0 *\\n  1 0 * * * 1 a\\n  0 0 0 0\\n  0 * * 0 0 0 *\\n//').buffer, url }); $('db').value = 'Pfam · profile'; $('accession').value = 'PF00018'; 1");
     await page.wait("getProfile('PF00018', $('fetchBtn'))");
     assert.match(page.$('remote').textContent, /Loaded the profile of Demo/);
-    assert.equal(page.run('SS.fromMatrix(rows)'), true)
+    assert.equal(page.run('profile.format'), 'HMMER profile')
+});
+
+const HMM_LIKE = 'position,A,G,L,W\n' + Array.from({ length: 30 }, (_, i) => i + 1 + (i % 3 ? ',0.1,0.2,0.6,0.1' : ',0.5,0.3,0.1,0')).join('\n') + '\n',
+    // What version 1.0.0 made of a matrix, and what its sessions still hold.
+    OLD_ROWS = Array.from({ length: 64 }, (_, i) => `>Matrix row ${i + 1}\n${'ACDEFGHIKLMNPQRSTVWY'.slice(i % 20) + 'ACDEFGHIKLMNPQRSTVWY'.slice(0, i % 20)}`).join('\n');
+for (const [name, text] of [['a profile', HMM_LIKE], ['the rows an earlier version made from a matrix', OLD_ROWS]]) test('no test runs on ' + name, async () => {
+    const page = openStudio(),
+        { run, $ } = page;
+    run(`load(${JSON.stringify(text)}, 'x'); refresh(); analysis(); 1`);
+    await page.wait('Promise.all([testChance(), findBorders(), compareLikeness(), shuffleMaps(), compareGroups(), testBranches()])');
+    run('findMotifChords(); findCoupled(); showDuo(); showMany(); showLandscape(); fillSplit(); 1');
+    for (const id of ['chanceNote', 'changeNote', 'likeNote', 'motifChordNote', 'landNote', 'splitFew', 'duoOut', 'manyOut']) assert.match($(id).textContent, /not from sequences/, id);
+    assert.deepEqual(run('[findings.length, motifFound.length, energies.length, branches.length, foundResults.length, !!likeness, !!coupledFound, !!rowTree(), groupsReady()]'), [0, 0, 0, 0, 0, false, false, false, false]);
+    assert.equal($('coupledGo').disabled, true);
+    const report = await page.wait('reportFiles(true)');
+    assert.doesNotMatch(report[0].text, /p = |p &lt; /);
+    assert.match(report[0].text, /not from sequences/)
+});
+
+test('a profile sounds and shows its probabilities', () => {
+    const { run, $, downloads } = openStudio();
+    run(`load(${JSON.stringify(HMM_LIKE)}, 'x'); refresh(); 1`);
+    assert.match($('stats').innerHTML, /Mean information/);
+    assert.match($('info').textContent, /A 50\.0%, G 30\.0%/);
+    // Loudness of the letters in a chord follows their share.
+    run("$('mode').value = 'Sequence logo'; refresh(); 1");
+    const [a, g] = run("events().filter(e => e.i === 0).map(e => [e.p, e.v])");
+    assert.ok(a[1] > g[1]);
+    run("chooseBio(4); 1");
+    assert.ok(run("events().filter(e => e.i === 1).length") >= 4);
+    $('colcsv').onclick();
+    assert.match(downloads.at(-1).text, /\n1,1,A,A,0\.5556,0\.1000/);
+    $('logoTable').onclick();
+    assert.deepEqual(run(`SS.readAlignment(${JSON.stringify(downloads.at(-1).text)}).columns.map(c => c.c)`), run('cols.map(c => c.c)'))
+});
+
+test('a profile comes back from a session and from undo, and an old session keeps its rows', async () => {
+    const page = openStudio(),
+        { run, $ } = page;
+    run(`load(${JSON.stringify(HMM_LIKE)}, 'x'); refresh(); 1`);
+    const before = run('cols.map(c => c.c)');
+    $('project').click();
+    const saved = page.downloads.at(-1).text,
+        other = openStudio();
+    await other.$('restore').onchange.call({ files: [{ text: async () => saved }], value: '' });
+    assert.deepEqual(other.run('cols.map(c => c.c)'), before);
+    assert.equal(other.run('rows.length + profile.format'), 1 + run('profile.format'));
+    other.run("remember(); load('>a\\nACGT\\n>b\\nACGA', 'y'); refresh(); 1");
+    assert.equal(other.run('profile'), null);
+    other.run('undo(); 1');
+    assert.deepEqual(other.run('cols.map(c => c.c)'), before);
+    const old = openStudio();
+    old.run(`load(${JSON.stringify(OLD_ROWS)}, 'old'); refresh(); 1`);
+    old.$('project').click();
+    await other.$('restore').onchange.call({ files: [{ text: async () => old.downloads.at(-1).text }], value: '' });
+    assert.deepEqual(other.run('[rows.length, profile, madeUp()]'), [64, null, true]);
+    assert.match(other.$('madeRows').textContent, /earlier version/)
+});
+
+test('the Explorer reads a profile as probabilities', () => {
+    const { run, $ } = openStudio({ file: 'explore.html' });
+    run(`open({ text: ${JSON.stringify(HMM_LIKE)}, title: 'x', type: 'Auto' }); 1`);
+    assert.match($('summary').textContent, /One protein profile, 30 columns/);
+    assert.match(run('SS.describe(al, 1)'), /L 60%, G 20%/);
+    run("jump('difference', 1); 1");
+    assert.match($('say').textContent, /holds no sequences/)
 });

@@ -1,7 +1,7 @@
 'use strict';
 // CSV, FASTA, MIDI, WAV and session files.
 const chdr = ['Column', 'Ref pos', 'Ref', 'Consensus', 'Share', 'Missing', 'H bits', 'Local H', 'Low', 'Variable', 'SNVs'],
-    colrow = (c, i) => [i + 1, c.coord, c.ref, c.top, c.n ? c.share.toFixed(4) : '', rows.length - c.n, c.n ? c.h.toFixed(4) : '', c.local?.toFixed(4), +c.low, +c.variable, c.v.map(v => v.r + '>' + v.a).join('|')];
+    colrow = (c, i) => [i + 1, c.coord, c.ref, c.top, c.n ? c.share.toFixed(4) : '', profile ? (1 - c.n).toFixed(4) : rows.length - c.n, c.n ? c.h.toFixed(4) : '', c.local?.toFixed(4), +c.low, profile ? '' : +c.variable, c.v.map(v => v.r + '>' + v.a).join('|')];
 
 const download = SS.download;
 
@@ -14,7 +14,7 @@ $('fftCsv').onclick = () => {
     fourier();
     csv('sequence-spectrum', ['cycles_per_residue', 'period', 'power'], seqSpec)
 };
-$('fastasave').onclick = () => download('alignment.fasta', rows.map(r => '>' + r.name + '\n' + r.seq).join('\n'));
+$('fastasave').onclick = () => download(profile ? 'profile-consensus.fasta' : 'alignment.fasta', rows.map(r => '>' + r.name + '\n' + r.seq).join('\n'));
 $('events').onclick = () => csv('note-events', ['column', 'onset_s', 'duration_s', 'source', 'instrument', 'MIDI', 'Hz', 'gain', 'pan', 'brightness', 'roughness', 'edited'], events().map(e => [e.i + 1, e.at, e.l, e.src, e.sound, e.p, e.sound === 'Drums' ? '' : hz(e.p), e.v, e.pan, e.bright?.toFixed(3), e.rough?.toFixed(2), e.hand ? 'yes' : '']));
 
 function controls() {

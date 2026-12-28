@@ -84,7 +84,7 @@ function draw() {
     let c = cols[pos],
         cur = plan[pos - A];
     $('now').textContent = cur?.name || '';
-    $('info').textContent = 'Ref ' + (c.coord ?? (c.ref === '*' ? 'stop' : 'gap')) + ' · ' + (kind !== 'Protein' ? '' : SS.hasKnown(c, kind) ? 'conservation ' + SS.conservation(c, rows.length).score + ' of 11 · ' : 'no conservation score · ') + Object.entries(c.c).map(([k, v]) => k + '×' + v).join(' ') + ' · H ' + c.h.toFixed(2) + ' bits · ' + (c.low ? 'low complexity · ' : '') + c.v.map(x => x.r + '→' + x.a + ' · ').join('') + (cur?.a.filter(e => e.sound !== 'Drums').slice(0, 5).map(e => pitch(e.p) + ' ' + hz(e.p).toFixed(0) + ' Hz').join(' / ') || 'No pitched onset');
+    $('info').textContent = 'Ref ' + (c.coord ?? (c.ref === '*' ? 'stop' : 'gap')) + ' · ' + (kind !== 'Protein' || profile ? '' : SS.hasKnown(c, kind) ? 'conservation ' + SS.conservation(c, rows.length).score + ' of 11 · ' : 'no conservation score · ') + (profile ? likelyLetters(c, 5) : Object.entries(c.c).map(([k, v]) => k + '×' + v).join(' ')) + ' · H ' + c.h.toFixed(2) + ' bits · ' + (c.low ? 'low complexity · ' : '') + c.v.map(x => x.r + '→' + x.a + ' · ').join('') + (cur?.a.filter(e => e.sound !== 'Drums').slice(0, 5).map(e => pitch(e.p) + ' ' + hz(e.p).toFixed(0) + ' Hz').join(' / ') || 'No pitched onset');
     if (editorShown()) followEditor();
     if (page === 8) labDraw()
 }
@@ -219,8 +219,8 @@ function analysis() {
         else regions.at(-1)[1] = i
     });
     $('regions').innerHTML = regions.length + ' highlighted runs' + (regions.length > 50 ? ', the first 50 shown' : '') + ' · ' + regions.slice(0, 50).map(([a, b]) => '<button ' + act('seek', a) + '>' + (a + 1) + '…' + (b + 1) + '</button>').join(' ');
-    $('freq').innerHTML = table(['Letter', 'Count', 'Share', 'Distribution', 'Note', 'Hz'], Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, x]) => [k, x, pct(x / total), '<div class="meter"><div style="width:' + pct(x / total) + '"></div></div>', map[k] < 0 ? 'Rest' : pitch(map[k]), map[k] < 0 ? '' : hz(map[k]).toFixed(2)]));
-    $('pairs').innerHTML = table(['Row', ...rows.map((r, j) => j + 1)], rows.map((r, j) => [(j + 1) + ' ' + esc(r.name), ...rows.map(t => {
+    $('freq').innerHTML = table(['Letter', profile ? 'Expected number' : 'Count', 'Share', 'Distribution', 'Note', 'Hz'], Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([k, x]) => [k, profile ? x.toFixed(2) : x, pct(x / total), '<div class="meter"><div style="width:' + pct(x / total) + '"></div></div>', map[k] < 0 ? 'Rest' : pitch(map[k]), map[k] < 0 ? '' : hz(map[k]).toFixed(2)]));
+    $('pairs').innerHTML = profile ? NO_SEQUENCES : table(['Row', ...rows.map((r, j) => j + 1)], rows.map((r, j) => [(j + 1) + ' ' + esc(r.name), ...rows.map(t => {
         let m = 0,
             k = 0;
         for (let i = 0; i < L; i++)

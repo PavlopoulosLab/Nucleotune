@@ -58,7 +58,7 @@ Every call returns a promise. Columns and rows count from 1. Calls in the first 
 
 | Call | What it does |
 | --- | --- |
-| `load(text, options)` * | Opens sequences: FASTA, Clustal, Stockholm, or one sequence per line, up to 64 sequences, 20,000 columns and 500,000 cells in all. Options: `title`, `alphabet` (`'Auto'`, `'DNA'`, `'RNA'`, `'Protein'`), `reference` (a row) and `first` (the number of its first residue, by default 1) |
+| `load(text, options)` * | Opens sequences: FASTA, Clustal, Stockholm, or one sequence per line, or a matrix or profile (JASPAR, MEME, TRANSFAC, HMMER3), up to 64 sequences, 20,000 columns and 500,000 cells in all. Options: `title`, `alphabet` (`'Auto'`, `'DNA'`, `'RNA'`, `'Protein'`), `reference` (a row) and `first` (the number of its first residue, by default 1) |
 | `example(name)` * | Opens an example of the library |
 | `set(settings)` * | Changes settings by name, such as `{ tempo: 90, key: 'D', loop: true }`. If one of them is wrong, or they cannot hold together, none is changed. Numbers go to the nearest `step` |
 | `workspace(name)` * | Shows `'data'`, `'music'`, `'biology'` or `'analysis'`. As on the screen, Music and Biology each keep a sound of their own |
@@ -79,7 +79,7 @@ These read, and change nothing:
 | `examples()` | A list of `{ name, alphabet, about }` |
 | `settings()` | A list of `{ name, label, type, value }`, with `min`, `max` and `step` for numbers and `options` for choices. A few choices need another alphabet or workspace, and `set` says so |
 | `sequences()` | A list of `{ name, letters }` |
-| `columns()` | For each column `column`, `position` (in the reference), `reference`, `consensus`, `share` (of the consensus letter), `missing`, `entropy` (bits), `conserved`, `variable`, `lowComplexity`, `variants`. `position` is `null` at a gap of the reference, `share` and `entropy` where no row has a letter |
+| `columns()` | For each column `column`, `position` (in the reference), `reference`, `consensus`, `share` (of the consensus letter), `missing`, `entropy` (bits), `conserved`, `variable`, `lowComplexity`, `variants`. For a matrix or profile, each also has `probabilities`, such as `{ A: 0.8, G: 0.2 }`, `missing` is the chance of a gap, and `conserved` and `variable` are `null`. `position` is `null` at a gap of the reference, `share` and `entropy` where no row has a letter |
 | `notes()` | The notes of the range, as played: `column`, `source`, `instrument`, `midi`, `hz`, `start` and `seconds` (in seconds), `volume`, `pan`. `hz` is `null` for drums |
 | `agreement()` | How well the note map keeps similar letters close in sound: `{ compared, score, p }`. For proteins, `score` is a rank correlation. For DNA and RNA it is the share of comparisons that fit, from 0 to 1, and `p` is `null`. All is `null` when there is nothing to compare, such as fewer than four letters with notes, or one note for all |
 | `session()` | The whole work as an object that `open` accepts and that can be saved as JSON. It holds the sequences |
@@ -96,6 +96,7 @@ To save a file: `new Blob([await tune.midi()], { type: 'audio/midi' })`.
 | Part | Holds |
 | --- | --- |
 | `title`, `alphabet`, `columns` | What is open |
+| `profile` | `null` for sequences. For a matrix or profile, `{ format, sites }`, with 0 sites if the file does not tell them. Its one row is the consensus |
 | `range`, `reference` | `{ from, to }` and `{ row, first }` |
 | `column`, `playing`, `seconds` | Where the music is, whether it plays, and how long the range takes |
 | `sounding` | The notes of the present column while it plays, as in `notes()` |

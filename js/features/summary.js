@@ -24,7 +24,7 @@ const LANES = {
     Occupancy: { color: () => P.text, height: c => c.n / rows.length }
 };
 // Nucleotides do not have the properties that conservation counts.
-const summaryLanes = () => Object.keys(LANES).filter(name => name !== 'Conservation' || kind === 'Protein').map(name => ({ name, ...LANES[name] }));
+const summaryLanes = () => Object.keys(LANES).filter(name => name !== 'Conservation' || kind === 'Protein' && !profile).map(name => ({ name, ...LANES[name] }));
 
 function drawSummary(end) {
     const shown = look('summary') && document.body.dataset.show !== 'structure';
@@ -57,9 +57,16 @@ function drawSummary(end) {
     }
 }
 
+// The letters of a column of a profile, the most probable first.
+const likelyLetters = (c, most) => {
+    const all = Object.entries(c.c).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1));
+    return all.slice(0, most).map(([x, p]) => x + ' ' + pct(p)).join(', ') + (all.length > most ? ' and ' + (all.length - most) + ' more' : '')
+};
 // The same in words, for the pointer.
 function columnFacts(i) {
-    const c = cols[i],
+    const c = cols[i];
+    if (profile) return (c.n ? likelyLetters(c, 4) + '. ' : '') + (c.n < 1 ? pct(1 - c.n) + ' gaps' : 'No gaps') + '.';
+    const
         n = rows.length,
         stops = rows.filter(r => r.seq[i] === '*').length,
         gaps = n - c.n - stops,

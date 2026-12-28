@@ -130,7 +130,7 @@ function drawGrid(o, w) {
     o.strokeRect(w * first / L + .5, .5, Math.max(3, w * (end - first) / L - 1), 52);
     $('logoFixLabel').hidden = !logo;
     // One letter alone tells nothing, so nothing is left of it after the correction.
-    if (logo) text(head, rows.length < 2 && $('logoFix').checked ? 'Logo needs 2 rows' : 'Logo, ' + SS.logoTop(kind).toFixed(1) + ' bits', 0, base - 4, P.label);
+    if (logo) text(head, rows.length < 2 && !profile && $('logoFix').checked ? 'Logo needs 2 rows' : 'Logo, ' + SS.logoTop(kind).toFixed(1) + ' bits', 0, base - 4, P.label);
     g.font = nameFont + 'px Arial, Helvetica, sans-serif';
     names.forEach((j, line) => {
         const color = j === reference ? teal : P.label;

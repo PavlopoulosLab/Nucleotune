@@ -45,6 +45,12 @@ const motifsStale = () => !motifFor || motifFor[0] !== rows || A < motifFor[1] |
 
 // Known motifs, words that come back and conserved blocks, the strongest of all of them first.
 function findMotifChords([from, to] = [A, B]) {
+    if (madeUp()) {
+        motifFound = [];
+        motifFor = [rows, from, to];
+        mapMotifs();
+        return showMotifChords()
+    }
     let k = 1;
     const random = () => rnd(k++ * 7919),
         known = SS.knownMotifs(rows, kind, from, to).map(m => ({ ...m, kind: 'Known motif' })),
@@ -69,7 +75,7 @@ function showMotifChords() {
     $('motifNet').hidden = !motifFound.length;
     if (!motifFound.length) {
         $('motifChordList').innerHTML = motifHtml = '';
-        $('motifChordNote').textContent = motifFor ? 'No motif stands out in this range: the chord journey plays throughout.' : '';
+        $('motifChordNote').textContent = motifFor && madeUp() ? NO_SEQUENCES : motifFor ? 'No motif stands out in this range: the chord journey plays throughout.' : '';
         return
     }
     const avoid = motifAvoid(),

@@ -13,7 +13,7 @@
         ...list('Analysis', {
             align: ['Align sequences', 1, 'progressive alignment along a guide tree, then refined'],
             columns: ['Columns of the alignment', 1, 'consensus, conservation, entropy, low complexity, variants'],
-            logo: ['Sequence logo', 1, 'information in bits, with the correction for few rows, and rows made from a matrix'],
+            logo: ['Sequence logo', 2, 'information in bits, with the correction for few rows, and the probabilities of a matrix or profile'],
             patterns: ['Patterns in one sequence', 1, 'strongest rhythm, longest repeat and motif against shuffled versions'],
             borders: ['Borders in one sequence', 1, 'cuts where the two sides differ most, against shuffled versions'],
             spectrum: ['Sequence spectrum', 1, 'Fourier transform of the letters'],

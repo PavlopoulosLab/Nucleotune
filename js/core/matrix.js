@@ -1,5 +1,5 @@
 'use strict';
-// Position frequency matrices and profiles as sequences: JASPAR, MEME, TRANSFAC, HMMER3 and plain tables.
+// Position frequency matrices and profiles as probabilities: JASPAR, MEME, TRANSFAC, HMMER3 and plain tables.
 (() => {
     const SS = globalThis.SS ||= {};
     const NUMBER = /^-?\d*\.?\d+(?:e[-+]?\d+)?$/i,
@@ -80,7 +80,10 @@
             const v = lines[i].split(/\s+/);
             if (+v[0] !== positions.length + 1) fail('position ' + (positions.length + 1) + ' is missing.');
             const share = Math.min(1, there);
-            positions.push(Object.fromEntries(letters.map((x, k) => [x, share * chance(v[k + 1])])));
+            // The file rounds its numbers, so the shares of the letters are brought back to a sum of 1.
+            const shares = letters.map((_, k) => chance(v[k + 1])),
+                sum = shares.reduce((a, b) => a + b, 0) || 1;
+            positions.push(Object.fromEntries(letters.map((x, k) => [x, share * shares[k] / sum])));
             [mm, mi, , , , dm] = moves(lines[i + 2]);
             there = share * (mm + mi) + (1 - share) * dm
         }
@@ -110,49 +113,46 @@
         return made
     };
 
-    // Rows whose columns hold the letters of the matrix in its proportions. Letters are put into the rows at random, so
-    // only what is said about a column is true. Where a position adds up to less than the others, the rest is gaps.
-    SS.matrixRows = ({ positions, whole, sites = 0 }) => {
+    // The probability of each letter at each position. Counts are divided by their sum. Shares are taken as they are, and
+    // where they add up to less than 1, the rest is the chance of a gap. `sites` says how many sequences a position was
+    // counted in, for the correction of few rows, and is 0 where the file does not tell or has corrected its numbers itself.
+    SS.matrixProfile = ({ format, positions, whole, sites = 0, more }) => {
         const sums = positions.map(p => Object.values(p).reduce((a, b) => a + b, 0)),
-            most = whole ?? Math.max(...sums);
+            most = Math.max(...sums),
+            counted = !whole && most > 1.02;
         if (!(most > 0)) fail('all numbers are 0.');
-        const counted = !whole && positions.every(p => Object.values(p).every(Number.isInteger)) && most > 1,
-            wanted = counted ? most : sites,
-            // The rounding of shares leaves sums a little under 1. That is no gap.
-            full = s => s >= most * .98 ? s : most,
-            n = wanted >= 2 && wanted <= ROWS ? wanted : ROWS,
-            seed = positions.length * 7919 + n;
-        let state = seed,
-            worst = 0;
-        const random = () => (state = Math.imul(state ^ state >>> 15, 1 | state) + 0x6D2B79F5 | 0, ((state ^ state >>> 14) >>> 0) / 4294967296),
-            rows = Array.from({ length: n }, () => []);
-        positions.forEach((p, i) => {
-            const all = full(sums[i]),
-                exact = [...Object.entries(p), ['-', Math.max(0, all - sums[i])]].filter(x => x[1] > 0).map(([x, v]) => ({ x, v: v / all * n, k: Math.floor(v / all * n + 1e-9) }));
-            let left = n - exact.reduce((s, e) => s + e.k, 0);
-            for (const e of [...exact].sort((a, b) => b.v - b.k - (a.v - a.k) || (a.x < b.x ? -1 : 1))) if (left-- > 0) e.k++;
-            for (const e of exact) worst = Math.max(worst, Math.abs(e.v - e.k) / n);
-            const letters = exact.flatMap(e => Array(e.k).fill(e.x));
-            for (let k = letters.length - 1; k > 0; k--) {
-                const j = Math.floor(random() * (k + 1));
-                [letters[k], letters[j]] = [letters[j], letters[k]]
-            }
-            letters.forEach((x, k) => rows[k].push(x))
-        });
-        return { n, worst, sites: wanted, text: rows.map((r, k) => '>' + SS.MATRIX_ROW + (k + 1) + '\n' + r.join('')).join('\n') }
+        return {
+            format, more: !!more,
+            sites: counted ? Math.round(most) : whole ? 0 : sites,
+            positions: positions.map((p, i) => {
+                // The rounding of shares leaves sums a little under or over 1.
+                const n = !sums[i] ? 0 : counted || sums[i] >= (whole ? .9995 : .98) ? 1 : sums[i],
+                    c = {};
+                for (const [x, v] of Object.entries(p)) if (v > 0) c[x.toUpperCase()] = v / sums[i] * n;
+                return { n, c, sites: counted ? Math.round(sums[i]) : whole ? 0 : Math.round(sites * n) }
+            })
+        }
     };
-    // How the rows made from a matrix are called. By this name they are known again after a session is opened.
+    // Files hold up to thousands of matrices, and only the first is read, so only that is kept.
+    const firstOnly = (text, m) => {
+        if (!m.more) return text;
+        const lines = text.split(/\r\n?|\n/),
+            nth = (test, k) => lines.findIndex(l => test.test(l.trim()) && !k--),
+            motif = nth(/^MOTIF\b/i, 1),
+            end = m.format === 'JASPAR matrix' ? nth(/^>/, 1) : m.format === 'MEME motif' ? motif < 0 ? nth(/^letter-probability matrix/i, 1) : motif : nth(/^\/\/$/, 0) + 1;
+        return end > 0 ? lines.slice(0, end).join('\n') + '\n' : text
+    };
+    // The one row that stands for a profile in the alignment.
+    SS.CONSENSUS_ROW = 'Consensus of the profile';
+    // Until version 1.0.0 a matrix became rows with this name, and sessions saved then still hold them.
     SS.MATRIX_ROW = 'Matrix row ';
     SS.fromMatrix = rows => rows.length > 1 && rows.every(r => r.name.startsWith(SS.MATRIX_ROW));
-    // The matrix as FASTA, with what the visitor has to know, or null.
-    SS.matrixFasta = text => {
+    // The matrix with its own text and what the visitor has to know, or null.
+    SS.readProfile = text => {
         const m = SS.readMatrix(text);
-        if (!m) return null;
-        const { text: fasta, n, worst } = SS.matrixRows(m),
-            points = worst * 100;
-        return {
-            text: fasta, format: m.format,
-            note: 'The ' + n + ' rows are made from the matrix and are not real sequences. Each column has the letters of its position' + (points < .05 ? '' : ', at most ' + points.toFixed(1) + ' percentage points off') + '. Tests that compare rows mean nothing here.' +
+        return m && {
+            text: firstOnly(text, m), format: m.format, profile: SS.matrixProfile(m),
+            note: 'Its probabilities are used as they are. The row shows the most probable letter of each position and is no real sequence.' +
                 (m.format === 'HMMER profile' ? ' The insertions of the profile are left out.' : '') + (m.more ? ' The file holds several matrices. Only the first was read.' : '')
         }
     }

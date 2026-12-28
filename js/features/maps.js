@@ -51,7 +51,8 @@ function makeMap() {
             ends: [pct(least), '100%'],
             note: 'How many letters every two rows have in common.' + (rows.length > 200 ? ' The first 200 rows are shown.' : '') + ' Click a square to compare those two rows and hear them one in each ear.'
         })
-    } else if (what === 'Rows as points') {
+    } else if (madeUp() && what === 'Rows as points') out.note = NO_SEQUENCES;
+    else if (what === 'Rows as points') {
         const D = SS.rowDistances(rows.map(r => r.seq), kind),
             // Without one group chosen from several rows, all points look alike.
             grouped = groupsReady();

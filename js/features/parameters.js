@@ -74,7 +74,7 @@ const PARAMETERS = [
     ['Notes', 'logoPlay', 'Letters of the logo', null, m => m.mode === 'Sequence logo'],
     ['Notes', 'logoClear', 'Rough where the rows differ', () => $('logoClear').checked ? 'On' : 'Off', m => m.mode === 'Sequence logo'],
     ['Notes', 'logoFew', 'Logo corrected for few rows', () => $('logoFew').checked ? 'On' : 'Off', m => m.mode === 'Sequence logo'],
-    ['Notes', 'consLoud', 'Loudness of columns', null, m => ROW_MODES.includes(m.mode) && rows.length > 1],
+    ['Notes', 'consLoud', 'Loudness of columns', null, m => ROW_MODES.includes(m.mode) && (profile || rows.length > 1)],
     ['Notes', 'oct', 'Overall pitch', unit('octaves'), m => m.plain],
     ['Notes', 'polarity', 'Pitch direction', null, m => !m.plain],
     ['Notes', 'stretch', 'Pitch spacing', percent, m => !m.plain],
@@ -175,7 +175,7 @@ function usedParameters() {
             Sequence: {
                 Name: label,
                 Alphabet: kind,
-                Sequences: String(rows.length),
+                ...profile ? { Source: profile.format + (profile.sites ? ', ' + profile.sites.toLocaleString('en') + ' sites' : '') } : { Sequences: String(rows.length) },
                 Columns: A + 1 + ' to ' + (B + 1) + ' of ' + L,
                 'Reference row': rows[num('ref')]?.name ?? ''
             },

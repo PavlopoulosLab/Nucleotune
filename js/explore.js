@@ -77,6 +77,7 @@ function announce(kind, p, i, n) {
         range = SS.spanText(p.from, p.to);
     if (kind === 'conserved') return head + '. ' + range[0].toUpperCase() + range.slice(1) + ', ' + size + ' columns. ' + SS.spell(al.columns.slice(p.from, p.to + 1).map(c => c.top).join('')) + '.';
     if (kind === 'finding') return head + '. ' + SS.placeText(p) + '.' + (p.note ? ' ' + p.note : '');
+    if (kind === 'gap' && al.profile) return head + ', ' + range + '. ' + speak();
     if (kind === 'gap') {
         const rows = al.rows.filter(r => r.seq[p.from] !== '*' && SS.isGap(r.seq[p.from]));
         return head + ', ' + range + '. Starts in ' + (rows.length <= 3 ? rows.map(r => r.name).join(', ') : rows.length + ' of ' + al.rows.length + ' sequences') + '.'
@@ -93,7 +94,7 @@ function jump(kind, step) {
     }
     const list = placesOf(kind),
         [one, many] = KINDS[kind];
-    if (!list.length) return say(EMPTY[kind] ?? 'No ' + many + ' in this alignment.');
+    if (!list.length) return say(al.profile && kind === 'difference' ? 'A profile holds no sequences that could differ.' : EMPTY[kind] ?? 'No ' + many + ' in this alignment.');
     // Findings may share a column, so the way goes on from the one reached last. Without one, those of this column come first.
     // Saving a range leaves the position at its end, so there the position counts.
     const at = reached?.from === pos ? list.indexOf(reached) : -1,
@@ -119,6 +120,7 @@ function where() {
 
 // Everyone when there are few. In a deep alignment, only those that differ.
 function readRows() {
+    if (al.profile) return say(SS.describe(al, pos, true));
     const reference = al.rows[al.reference],
         letter = r => r.seq[pos] === '*' ? 'stop' : SS.isGap(r.seq[pos]) ? 'gap' : r.seq[pos],
         differ = al.rows.filter(r => letter(r) !== letter(reference)),
@@ -377,7 +379,7 @@ function listFindings() {
 
 async function fingerprint() {
     if (!globalThis.crypto?.subtle) return null;
-    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(al.rows.map(r => r.seq).join('\n')));
+    const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(al.profile ? al.text : al.rows.map(r => r.seq).join('\n')));
     return Array.from(new Uint8Array(bytes), b => b.toString(16).padStart(2, '0')).join('')
 }
 const report = async () => SS.report(al, findings, rule(), { made: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', hash: await fingerprint(), build: 'Nucleotune ' + SS.BUILD.version + ', built ' + SS.buildDay(), algorithms: SS.algorithmVersions(['explorer']) }),
@@ -450,7 +452,7 @@ function renew() {
     regions = SS.conservedRegions(al, rule());
     if (target?.what === 'Conserved region') target = null;
     $('summary').replaceChildren(...SS.summary(al, rule()).map(line => el('li', line)));
-    $('regionsRule').textContent = regions.length ? SS.ruleText(al, rule()) + (regions.length > 200 ? ' The first 200 of ' + regions.length + ' are listed.' : '') : al.rows.length < 2 ? 'Needs two or more sequences.' : EMPTY.conserved + ' ' + SS.ruleText(al, rule());
+    $('regionsRule').textContent = regions.length ? SS.ruleText(al, rule()) + (regions.length > 200 ? ' The first 200 of ' + regions.length + ' are listed.' : '') : al.rows.length < 2 && !al.profile ? 'Needs two or more sequences.' : EMPTY.conserved + ' ' + SS.ruleText(al, rule());
     const head = el('thead'),
         names = el('tr'),
         body = el('tbody');

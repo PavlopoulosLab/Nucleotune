@@ -45,6 +45,7 @@ function makePlot(name) {
     const seqs = rangeSeqs(),
         width = num('plotWindow'),
         n = seqs.length;
+    if (madeUp()) return { empty: NO_SEQUENCES };
     if (n < 2) return { empty: 'Plots compare rows, so they need two rows or more.' };
     if (name === 'Rows by principal components' || name === 'Rows by distance') {
         if (n < 3) return { empty: 'Three rows or more are needed to place rows in space.' };

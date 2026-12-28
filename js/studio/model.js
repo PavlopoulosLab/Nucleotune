@@ -75,6 +75,11 @@ function demo(i) {
 }
 
 const entropy = SS.entropy;
+// What the matrix or profile was that is open, { format, sites }, or null for sequences.
+let profile = null;
+// Also true for the rows that earlier versions made up from a matrix. There is nothing to test in either.
+const madeUp = () => !!profile || SS.fromMatrix(rows),
+    NO_SEQUENCES = 'This comes from a matrix or profile and not from sequences, so there is nothing to test or to compare. Open the alignment it was made from.';
 
 function load(src, title) {
     const read = SS.readAlignment(src, val('type'));
@@ -87,11 +92,12 @@ function load(src, title) {
     rows = read.rows;
     L = read.length;
     kind = read.kind;
+    profile = read.profile ?? null;
     const pad = read.padded;
     raw = src;
     label = title;
     $('input').value = src;
-    $('msg').textContent = pad ? 'Unequal lengths. Shorter rows padded at the right.' : 'Loaded ' + rows.length + (rows.length === 1 ? ' row' : ' rows') + (read.format ? ' from ' + read.format + ' format' : '') + '.' + (read.note ? ' ' + read.note : '');
+    $('msg').textContent = pad ? 'Unequal lengths. Shorter rows padded at the right.' : 'Loaded ' + (profile ? 'a profile of ' + L + (L === 1 ? ' position' : ' positions') : rows.length + (rows.length === 1 ? ' row' : ' rows')) + (read.format ? ' from ' + read.format + ' format' : '') + '.' + (read.note ? ' ' + read.note : '');
     $('dataLabel').innerHTML = SS.sourceHtml(title + (pad ? ' · right padded' : ''));
     $('alphabet').textContent = kind;
     $('ref').innerHTML = rows.map((r, j) => '<option value="' + j + '">' + (j + 1) + ' · ' + esc(r.name) + '</option>').join('');
@@ -150,16 +156,23 @@ function variants() {
     const { found, issues } = SS.placeVariants(cols, kind, variantText, val('contig').trim());
     hits = found;
     $('report').textContent = [hits.length + (hits.length === 1 ? ' mapped alternate allele' : ' mapped alternate alleles'), ...Object.entries(issues).map(([k, n]) => k + ' (' + n + ')')].join(' · ');
-    $('variantTable').innerHTML = hits.length ? table(['Contig', 'Position', 'REF', 'ALT', 'ID', 'Column', 'ALT in rows'], hits.slice(0, 500).map(x => [esc(x.chr), x.p, x.r, x.a, esc(x.id), jumpLink(x.i), rows.filter(r => SS.asDna(r.seq[x.i], kind) === SS.asDna(x.a, kind)).length])) : '';
+    $('variantTable').innerHTML = hits.length ? table(['Contig', 'Position', 'REF', 'ALT', 'ID', 'Column', profile ? 'Probability of ALT' : 'ALT in rows'], hits.slice(0, 500).map(x => [esc(x.chr), x.p, x.r, x.a, esc(x.id), jumpLink(x.i), profile ? pct(Object.entries(cols[x.i].c).reduce((s, [y, v]) => s + (SS.asDna(y, kind) === SS.asDna(x.a, kind) ? v : 0), 0)) : rows.filter(r => SS.asDna(r.seq[x.i], kind) === SS.asDna(x.a, kind)).length])) : '';
     // A musician sees how much there is to play. The rest is for the scientist view.
-    $('stats').innerHTML = [
+    $('stats').innerHTML = (profile ? [
+        ['Profile', 1],
+        [L === 1 ? 'Position' : 'Positions', L],
+        ['Mean information', (cols.reduce((s, c) => s + SS.logo(c, kind, 1).reduce((t, x) => t + x.bits, 0), 0) / L).toFixed(2) + ' bits'],
+        ['Mean occupancy', pct(total / L)],
+        ['Sites counted', profile.sites ? profile.sites.toLocaleString('en') : 'Not given'],
+        [kind === 'Protein' ? 'Variant sites' : 'SNV sites', cols.filter(c => c.v.length).length]
+    ] : [
         [rows.length === 1 ? 'Sequence' : 'Sequences', rows.length],
         [L === 1 ? 'Column' : 'Columns', L],
         ['Conserved', cols.filter(c => c.conserved).length],
         ['Variable', cols.filter(c => c.variable).length],
         ['Missing', pct(1 - total / (L * rows.length))],
         [kind === 'Protein' ? 'Variant sites' : 'SNV sites', cols.filter(c => c.v.length).length]
-    ].map(([k, v], i) => '<div class="stat' + (i > 1 ? ' science-only' : '') + '"><strong>' + v + '</strong><small>' + k + '</small></div>').join('')
+    ]).map(([k, v], i) => '<div class="stat' + (i > 1 ? ' science-only' : '') + '"><strong>' + v + '</strong><small>' + k + '</small></div>').join('')
 }
 
 function table(h, r) {

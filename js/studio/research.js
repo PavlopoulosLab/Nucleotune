@@ -145,10 +145,8 @@ function researchNotes(c, id, selected, add, du) {
     if (kind !== 'Protein') return;
     if (id === 4) {
         let tally = {};
-        for (let [r] of selected) {
-            let x = r.seq[c.index];
-            if (GESletters.includes(x) || roughness(x)) tally[x] = (tally[x] || 0) + 1
-        }
+        const letters = profile ? selected.length ? Object.entries(c.c) : [] : selected.map(([r]) => [r.seq[c.index], 1]);
+        for (let [x, n] of letters) if (GESletters.includes(x) || roughness(x)) tally[x] = (tally[x] || 0) + n;
         for (let [x, v] of Object.entries(tally)) add(tone, mapped(residuePitch(x), 63.5), len, .92 * v / selected.length, 0, 'V ' + x, undefined, roughness(x));
         return
     }
@@ -188,7 +186,7 @@ function labDraw() {
     for (let y of [46, 97, 148]) rect(g, P.grid, 0, y, w, 1);
     let n = B - A + 1,
         m = Math.min(Math.floor(w), n),
-        max = Math.max(1, Math.log2(rows.length));
+        max = profile ? Math.log2((kind === 'Protein' ? 20 : 4) + 1) : Math.max(1, Math.log2(rows.length));
     for (let j = 0; j < m; j++) {
         let v = cols[A + Math.floor(j * n / m)],
             k = GESletters.indexOf(v.ref),

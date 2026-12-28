@@ -81,8 +81,9 @@ function showDuo() {
         [a, b] = ['duoA', 'duoB'].map(num),
         c = val('duoC') === '' ? null : num('duoC');
     duoResult = null;
-    $('duoCsv').disabled = $('duoPlot').disabled = rows.length < 2 || a === b || c === a || c === b;
+    $('duoCsv').disabled = $('duoPlot').disabled = madeUp() || rows.length < 2 || a === b || c === a || c === b;
     $('duoTriangle').disabled = c === null || $('duoPlot').disabled;
+    if (madeUp()) return $('duoOut').innerHTML = '<p>' + NO_SEQUENCES + '</p>';
     if (rows.length < 2) return $('duoOut').innerHTML = '<p>Load two rows or more.</p>';
     if (a === b || c === a || c === b) return $('duoOut').innerHTML = '<p>Choose different rows.</p>';
     const two = twoRows(seqs[a], seqs[b]),
@@ -151,8 +152,9 @@ function showMany() {
         $('coupledNote').textContent = $('coupledOut').innerHTML = ''
     }
     $('manyOut').innerHTML = '<p>' + n + (n === 1 ? ' row' : ' rows') + ', columns ' + (A + 1) + ' to ' + (B + 1) + '.</p>';
-    if (n < 3) {
-        $('manySpace').textContent = 'Three rows or more are needed to place rows in space.';
+    if (n < 3 || madeUp()) {
+        if (madeUp()) $('manyOut').innerHTML = '<p>' + NO_SEQUENCES + '</p>';
+        $('manySpace').textContent = madeUp() ? '' : 'Three rows or more are needed to place rows in space.';
         $('energyTable').innerHTML = '';
         energies = [];
         $('manyPca').disabled = $('manyMds').disabled = $('coupledGo').disabled = $('energyCsv').disabled = true;
@@ -170,7 +172,8 @@ function showLandscape() {
     if (!rows.length) return;
     const seqs = rangeRows(),
         n = seqs.length;
-    $('landPlot').disabled = n < 3;
+    $('landPlot').disabled = n < 3 || madeUp();
+    if (madeUp()) return void ($('landNote').textContent = NO_SEQUENCES);
     if (n < 3) return void ($('landNote').textContent = 'Three rows or more are needed for a landscape.');
     const land = SS.landscape(seqs, kind, { most: 160 }),
         mean = land.depth[0].map((_, x) => land.depth.reduce((t, r) => t + r[x], 0) / n),
@@ -182,6 +185,7 @@ $('manyMds').onclick = () => showPlot('Rows by distance');
 $('landPlot').onclick = () => showPlot('Conservation landscape');
 $('energyCsv').onclick = () => csv('site-energy', ['row', 'name', 'energy', 'letters', 'energy_per_letter'], energies.map(e => [e.j + 1, rows[e.j].name, e.energy.toFixed(4), e.sites, e.perSite?.toFixed(4) ?? '']));
 function findCoupled() {
+    if (madeUp()) return;
     const { columns, vary, pairs } = SS.coupledColumns(rangeRows(), kind, { most: 15 });
     coupledFor = coupledKey();
     coupledFound = pairs.length ? { columns, vary, pairs } : null;

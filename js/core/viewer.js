@@ -93,7 +93,8 @@
         const least = { [SS.SHADES[2]]: 50, [SS.SHADES[3]]: 80, [SS.SHADES[4]]: 100 }[how];
         if (least) return part(c, x, rows) >= least - 1e-9 ? 1 : 0;
         if (how !== SS.SHADES[1]) return 1;
-        return kind === 'Protein' ? SS.conservation(c, rows).score / 11 : SS.agreeing(c, rows, kind)
+        // In a profile nearly every letter has some probability, so the count of kept properties says nothing.
+        return kind === 'Protein' && c.sites === undefined ? SS.conservation(c, rows).score / 11 : SS.agreeing(c, rows, kind)
     };
 
     // Okabe and Ito's set, chosen to stay apart in the common forms of color blindness.
@@ -149,9 +150,10 @@
 
     // Sequence logo: the height of a column is its information in bits, shared by how common each letter is.
     // Gaps make a column shorter. `corrected` takes away what a few rows show by chance (SS.fewRows).
+    // In a profile, the rows are the sites it was counted in.
     SS.logoTop = kind => Math.log2(kind === 'Protein' ? 20 : 4);
     SS.logo = (c, kind, rows, corrected = false) => {
-        const height = Math.max(0, SS.logoTop(kind) - c.h - (corrected ? SS.fewRows(c.n, kind) : 0)) * c.n / rows;
+        const height = Math.max(0, SS.logoTop(kind) - c.h - (corrected ? SS.fewRows(c.sites ?? c.n, kind) : 0)) * c.n / rows;
         return Object.keys(c.c).map(letter => ({ letter, bits: c.c[letter] / c.n * height })).sort((a, b) => b.bits - a.bits || (a.letter < b.letter ? 1 : -1))
     };
 
