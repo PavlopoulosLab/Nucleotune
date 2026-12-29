@@ -319,3 +319,12 @@ test('a long note is cut only where a sentence ends', () => {
         assert.doesNotMatch(text, /\bal\.$/, text)
     }
 });
+
+test('beside the picture the text of the side panel is 14px, and its titles stand out from it', () => {
+    const css = readFileSync(new URL('../css/studio.css', import.meta.url), 'utf8'),
+        block = css.match(/@media \(min-width: 861px\) and \(pointer: fine\) \{\n([\s\S]*?)\n\}/)?.[1] ?? '',
+        size = rule => +block.match(new RegExp('^\\s*' + rule.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[^{]*\\{[^}]*font-size: (\\d+)px', 'm'))?.[1];
+    assert.equal(size('#panel,'), 14, 'text and controls');
+    assert.equal(size('#panel .part > h3 > [aria-expanded]'), 15, 'the titles of the panels');
+    assert.ok(!/#(screen|tabs|dock|bigPart)\b/.test(block), 'nothing outside the panel changes')
+});
