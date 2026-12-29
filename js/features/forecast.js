@@ -7,7 +7,7 @@ let shownForecast = null,
     baseForecast = null,
     sameStep = false;
 
-const forecastNotes = () => events().filter(e => e.sound !== 'Drums' && !['Marker', 'Reference'].includes(e.src)).map(e => {
+const forecastNotes = () => events().filter(e => e.sound !== 'Drums' && !['Marker', 'Reference', 'Motif'].includes(e.src)).map(e => {
     const row = /^Row (\d+)$/.exec(e.src)?.[1];
     return { at: e.at, l: e.l, p: e.p, v: e.v, part: e.src, band: e.src === 'Harmony' || e.src === 'Bass', letter: row && !e.hand ? rows[row - 1].seq[e.i] : null }
 });
@@ -39,7 +39,7 @@ function forecastLine(f, change) {
 
 // What sounds when there is no tune to judge.
 function soundsOnly(list) {
-    const others = { Marker: 'the bells', Reference: 'the reference tone', Harmony: 'the band', Bass: 'the band', Kit: 'the band' },
+    const others = { Marker: 'the bells', Motif: 'the motif melodies', Reference: 'the reference tone', Harmony: 'the band', Bass: 'the band', Kit: 'the band' },
         parts = [...new Set(list.map(e => others[e.src] ?? 'drums'))].sort();
     return parts.length ? 'Only ' + (parts.slice(0, -1).join(', ') + (parts.length > 1 ? ' and ' : '') + parts.at(-1)) + (parts.length > 1 || /s$/.test(parts[0]) ? ' play' : ' plays') : 'Nothing sounds'
 }

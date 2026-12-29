@@ -196,7 +196,7 @@ async function openTune(target) {
             title = made.length === 1 ? made[0].name : tuneMusic.title || tuneName,
             long = Math.max(...made.map(r => r.letters.length)),
             grid = tuneGrid(),
-            tempo = clamp(tuneMusic.tempo, 40, 320);
+            tempo = clamp(tuneMusic.tempo, 30, 320);
         $('type').value = tuneKind();
         if (tuneCoded() || made.every(r => r.letters.length === long)) load(made.map(r => '>' + r.name + '\n' + r.letters.padEnd(long, '-')).join('\n'), title);
         else {

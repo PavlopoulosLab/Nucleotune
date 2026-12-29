@@ -116,7 +116,7 @@ function roll() {
         dt = timing().dt;
     for (let p of plan)
         for (let e of p.a)
-            if (e.sound !== 'Drums') rect(g, e.src.startsWith('Row') || !['Harmony', 'Bass', 'Marker'].includes(e.src) ? teal : purple, 29 + factor * e.at / dt, clamp(120 - (e.p - 24) * 1.5, 1, 136), Math.max(1, factor * e.l / dt), 3);
+            if (e.sound !== 'Drums') rect(g, e.src.startsWith('Row') || !['Harmony', 'Bass', 'Marker', 'Motif'].includes(e.src) ? teal : purple, 29 + factor * e.at / dt, clamp(120 - (e.p - 24) * 1.5, 1, 136), Math.max(1, factor * e.l / dt), 3);
     rect(g, P.cursor, 29 + (pos - A) * factor, 0, 1.5, 140)
 }
 let frame = 0;

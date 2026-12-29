@@ -1,6 +1,6 @@
 'use strict';
 // Written music: shows and saves what plays as a real score.
-const BAND = ['Harmony', 'Bass', 'Kit', 'Marker', 'Reference', 'You'];
+const BAND = ['Harmony', 'Bass', 'Kit', 'Marker', 'Reference', 'Motif', 'You'];
 // The part a note belongs to: a row, a band player, or an instrument for the modes that make one line from all rows.
 const LINES = ['Consensus', 'Sequence logo', 'Entropy', 'Imported SNVs'],
     scorePart = e => BAND.includes(e.src) || isTake(e.src) ? e.src : typeof e.ch === 'number' && !LINES.includes(e.src) ? 'Row ' + (e.ch + 1) : e.sound;

@@ -68,7 +68,7 @@ test('every example has one name and opens by it', async () => {
 test('settings are listed with what they accept', async () => {
     const list = await ask(openStudio(), 'return Nucleotune.settings()'),
         of = name => list.find(x => x.name === name);
-    assert.deepEqual({ ...of('tempo'), value: 0 }, { name: 'tempo', label: 'Tempo', type: 'number', value: 0, min: 40, max: 320, step: 1 });
+    assert.deepEqual({ ...of('tempo'), value: 0 }, { name: 'tempo', label: 'Tempo', type: 'number', value: 0, min: 30, max: 320, step: 1 });
     assert.ok(of('mode').options.includes('Direct'));
     assert.equal(of('loop').type, 'boolean');
     assert.equal(of('stops').type, 'text');
@@ -98,7 +98,7 @@ test('one wrong setting changes none of them', async () => {
         before = studio.run('Nucleotune.state');
     for (const [wrong, says] of [
         ["{ tempo: 90, tempoo: 1 }", /tempoo.*settings\(\)/],
-        ["{ tempo: 5000 }", /tempo.*40.*320/],
+        ["{ tempo: 5000 }", /tempo.*30.*320/],
         ["{ tempo: 'fast' }", /tempo.*number/],
         ["{ key: 'H' }", /key.*C#/],
         ["{ loop: 'yes' }", /loop.*true or false/],

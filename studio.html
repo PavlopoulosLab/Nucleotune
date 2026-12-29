@@ -52,7 +52,7 @@
 <section id="screen" aria-label="Score and alignment">
   <div class="row compact" id="screenTop"><div><h2 id="dataLabel"></h2><div class="row compact"><span id="alphabet" class="badge"></span><div class="stats" id="stats"></div></div></div>
     <div class="row push"><div class="views" id="stageButtons" role="group" aria-label="What to show"><button id="showMoving" class="music-only" aria-pressed="true">Score</button><button id="showSheet" class="music-only" aria-pressed="false">Sheet music</button><button id="showRows" class="science-only" aria-pressed="false">Alignment</button><button id="showStructure" class="science-only" aria-pressed="false">Structure</button><button id="showLogo" class="science-only" aria-pressed="false">Logo</button><button id="showMaps" class="science-only" aria-pressed="false">Maps</button><button id="showRoll" class="music-only" aria-pressed="false">Piano roll</button><button id="showPianoView" class="music-only" aria-pressed="false">Piano</button><button id="showWaves" class="music-only" aria-pressed="false">Waves</button><button id="showNetwork" aria-pressed="false">Network</button><button id="showPlots" class="stats-only" aria-pressed="false">Plots</button><button id="showResults" class="stats-only" aria-pressed="false">Results</button></div>
-    <button id="treeToggle" class="science-only" aria-pressed="false">Tree</button>
+    <button id="treeToggle" class="science-only" aria-pressed="false">Tree</button><button id="repeatToggle" class="science-only" aria-pressed="false">Repeats</button>
     <button id="lookOpen" class="icon" aria-label="Zoom and colors" aria-expanded="false" aria-controls="lookBox"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1.5 10S4.5 4.5 10 4.5 18.5 10 18.5 10 15.5 15.5 10 15.5 1.5 10 1.5 10Z"/><circle cx="10" cy="10" r="2.5"/></svg></button><button id="enlarge" class="grow" aria-pressed="false"></button></div></div>
   <p id="madeRows" hidden></p>
   <div id="lookBox" class="row compact" role="group" aria-label="Zoom and colors" hidden><label class="science-only">Layout <select id="layoutAs"><option>One line</option><option>Wrapped</option></select></label><label>Zoom <select id="zoom"><option>3</option><option>8</option><option>10</option><option>12</option><option>14</option><option>18</option><option selected>22</option><option>26</option><option>30</option><option>40</option><option>52</option></select></label><label class="science-only">Colors <select id="palette"></select></label><label class="science-only">Show colors <select id="shade"><option>Everywhere</option><option>Stronger where conserved</option><option>In 50% of rows or more</option><option>In 80% of rows or more</option><option>In every row</option></select></label><label class="science-only">Order rows <select id="rowOrder"><option>As loaded</option><option>Most like the reference</option><option>Name</option><option>Tree</option></select></label><label class="science-only">Overview <select id="overviewAs"><option>Consensus and entropy</option><option>Whole alignment</option></select></label><label class="science-only"><input id="logo" type="checkbox"> Sequence logo</label><label class="science-only" id="logoFixLabel" hidden><input id="logoFix" type="checkbox" checked> Correct it for few rows</label><label class="science-only" id="foldLabel" hidden><input id="foldOn" type="checkbox" checked> Helices and strands</label><label class="science-only"><input id="summary" type="checkbox" checked> Rows below</label></div>
@@ -73,9 +73,14 @@
   <div id="resultStage" class="stats-only" role="group" aria-label="Results" hidden></div>
   <div id="pianoStage" role="group" aria-label="Piano view" hidden><p class="hint" id="pianoStageNote">The upper piano shows what the sequence plays. The lower one is yours to play. On a tablet, several fingers play a chord.</p></div>
   <div id="waves" role="group" aria-label="Waves" hidden>
-  <div class="row compact"><div class="views" role="group" aria-label="Waves to show"><button id="waveAll" aria-pressed="true">All channels</button><button id="waveTwo" aria-pressed="false">Compare two</button></div><div id="wavePick" class="row compact" hidden><label>A <select id="waveA"></select></label><label>B <select id="waveB"></select></label></div></div>
+  <div class="row compact"><div class="views" role="group" aria-label="Waves to show"><button id="waveAll" aria-pressed="true">All channels</button><button id="waveTwo" aria-pressed="false">Compare two</button><button id="waveCopies" aria-pressed="false">Compare copies</button></div><label class="check"><input type="checkbox" id="markRepeats"> Mark repeats</label><div id="wavePick" class="row compact" hidden><label>A <select id="waveA"></select></label><label>B <select id="waveB"></select></label></div></div>
   <div id="waveRows"></div>
   <canvas id="wavePair" role="img" aria-label="The waves of two sequences, one above the line and one below it" hidden></canvas>
+  <div id="copyBox" role="group" aria-label="Two copies of a repeat" hidden>
+  <div class="row compact"><label>Sequence <select id="copyRow"></select></label><label>Repeat <select id="copyWhich"></select></label><label>A, copy <select id="copyA"></select></label><label>B, copy <select id="copyB"></select></label><button id="copyPlay">Play both copies</button></div>
+  <canvas id="copyWave" role="img" aria-label="The waves of two copies, one above the line and one below it"></canvas>
+  <p id="copyNote" class="hint" role="status"></p>
+  </div>
   <p id="waveNote" class="hint" role="status"></p>
   </div>
   <div id="aligncard" role="group" aria-label="Alignment">
@@ -85,6 +90,7 @@
   <div id="gridBox"><canvas id="gridHead" role="img" aria-label="Column numbers of the letters shown"></canvas><canvas id="foldTrack" role="img" aria-label="Fold and exposure of the letters shown" hidden></canvas><canvas id="knownLanes" role="img" aria-label="Known biology of the letters shown" hidden></canvas><canvas id="ownLanes" role="img" aria-label="Your own tracks over the letters shown" hidden></canvas><canvas id="grid" role="img" aria-label="Letters of every sequence around the current column. The Explorer reads them as text."></canvas><canvas id="gridFoot" role="img" aria-label="Conservation, consensus and occupancy of the columns shown"></canvas></div>
   <div id="wrapBox" hidden><div><canvas id="wrap" role="img" aria-label="The whole alignment in lines. The Explorer reads it as text."></canvas><div id="wrapNow"></div></div><p class="hint" id="wrapNote"></p></div>
   <div class="row" id="readout"><div id="info"></div><div id="cellInfo"></div></div>
+  <p id="repeatNote" role="status" hidden></p>
   <p id="knownNow" hidden></p>
   <p id="ownNow" hidden></p>
   <p id="paletteKey" class="science-only"></p>
@@ -217,7 +223,7 @@
 <p id="glideNote" role="status" hidden><b>A quick preview, not the music.</b> One tone, high where the rows you hear agree and low where they differ. For the music, press Play.</p>
 <div id="listenRow"><label id="listenLabel">Listening mode <select id="listenAs"></select></label><select id="mode" aria-label="Listening mode" hidden><option>Arranged</option><option>Direct</option><option>Consensus</option><option>Sequence logo</option><option>Differences</option><option>Entropy</option><option>Imported SNVs</option><option>Codons</option><option>Helix stability</option></select><span id="listenKind" class="badge" role="status"></span><button id="listenMore" aria-expanded="false" aria-controls="listenBox">About this mode</button><details id="used" hidden><summary>Parameters in use <span id="usedNow"></span></summary><div id="usedScroll"><div class="row compact" id="usedSave"><button id="usedCsv">Save as CSV</button><button id="usedJson">Save as JSON</button></div><div id="usedBody"></div></div></details></div>
 <div id="listenBox" hidden></div>
-<div class="dock"><button class="primary" id="play">▶︎ Play</button><button id="stop">■ Stop</button><button id="glide" aria-describedby="glideNote">Preview (8 s)</button><span id="position" class="mono"></span><div id="track"><div id="trim" role="group" aria-label="Part to play"><div id="trimBox"></div><button id="trimStart" role="slider" aria-label="First column to play"></button><button id="trimEnd" role="slider" aria-label="Last column to play"></button><span id="trimNow" hidden></span></div><input type="range" min="1" id="seek" aria-label="Column"></div><button id="trimAll" hidden>Play all</button><span id="now" class="mono"></span><button id="pianoOpen" class="music-only" aria-expanded="false" aria-controls="piano">Piano</button><label><input id="loop" type="checkbox"> Loop</label><label class="tempo">Tempo <input type="number" id="tempo" min="40" max="320" step="1" value="80" inputmode="numeric" aria-label="Tempo in beats per minute, 40 to 320"> BPM</label><label class="vol">Volume <input type="range" id="volume" min="0" max="100" value="72"></label></div></div>
+<div class="dock"><button class="primary" id="play">▶︎ Play</button><button id="stop">■ Stop</button><button id="glide" aria-describedby="glideNote">Preview (8 s)</button><span id="position" class="mono"></span><div id="track"><div id="trim" role="group" aria-label="Part to play"><div id="trimBox"></div><button id="trimStart" role="slider" aria-label="First column to play"></button><button id="trimEnd" role="slider" aria-label="Last column to play"></button><span id="trimNow" hidden></span></div><input type="range" min="1" id="seek" aria-label="Column"></div><button id="trimAll" hidden>Play all</button><span id="now" class="mono"></span><button id="pianoOpen" class="music-only" aria-expanded="false" aria-controls="piano">Piano</button><label><input id="loop" type="checkbox"> Loop</label><label class="tempo">Tempo <input type="number" id="tempo" min="30" max="320" step="1" value="80" inputmode="numeric" aria-label="Tempo in beats per minute, 30 to 320"> BPM</label><label class="vol">Volume <input type="range" id="volume" min="0" max="100" value="72"></label></div></div>
 <div id="engraving" role="group" aria-label="Saving the score" hidden><label for="engravingBar" id="engravingText"></label><progress id="engravingBar" value="0" max="1"></progress><button id="engravingStop">Cancel</button></div>
 <div id="videoBar" role="group" aria-label="Recording a video" hidden><label for="videoTime">Recording the video. Keep this tab in view.</label><progress id="videoTime" value="0" max="1"></progress><button id="videoStop">Stop and save</button></div>
 <section id="tour" aria-labelledby="tourTitle" hidden><div class="row compact"><h2 id="tourTitle" tabindex="-1"></h2><span class="push" id="tourCount"></span><button id="tourClose">Close</button></div><p id="tourText" role="status"></p><div class="row compact"><button id="tourBack">Back</button><button id="tourAgain">▶︎ Play</button><button class="primary" id="tourNext">Next</button></div></section>
@@ -267,6 +273,7 @@
 <script src="js/core/stats.js"></script>
 <script src="js/core/motifs.js"></script>
 <script src="js/core/motifchords.js"></script>
+<script src="js/core/motifthemes.js"></script>
 <script src="js/core/song.js"></script>
 <script src="js/core/align.js"></script>
 <script src="js/core/owntracks.js"></script>
@@ -279,6 +286,7 @@
 <script src="js/core/noteedits.js"></script>
 <script src="js/core/zip.js"></script>
 <script src="js/core/melody.js"></script>
+<script src="js/core/repeatmarks.js"></script>
 <script src="js/core/csv.js"></script>
 <script src="js/core/download.js"></script>
 <script src="js/data/codonusage.js"></script>
@@ -342,6 +350,7 @@
 <script src="js/features/video.js"></script>
 <script src="js/features/glide.js"></script>
 <script src="js/features/motifchords.js"></script>
+<script src="js/features/motifthemes.js"></script>
 <script src="js/features/song.js"></script>
 <script src="js/features/takes.js"></script>
 <script src="js/features/versions.js"></script>
@@ -355,6 +364,7 @@
 <script src="js/features/solid.js"></script>
 <script src="js/features/structure3d.js"></script>
 <script src="js/features/maps.js"></script>
+<script src="js/features/repeats.js"></script>
 <script src="js/features/logoview.js"></script>
 <script src="js/features/contrast.js"></script>
 <script src="js/features/plot3d.js"></script>

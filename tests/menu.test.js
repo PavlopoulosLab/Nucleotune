@@ -13,7 +13,7 @@ const inside = (run, box, id) => run(`(() => { for (let e = $('${id}'); e; e = e
 // Each tab has its own sections, and no section is in two tabs.
 const TABS = {
     Data: ['## Import', 'Import', 'Align sequences', '## Dataset', 'Rows and reference', 'Range and search', '## Projects', 'Sessions and sharing'],
-    Music: ['## Compose', 'Style and tempo', 'Key and harmony', 'Note map', 'Find the best notes', 'Note editor', 'Music to sequence', 'Letter groups', 'Which notes sound',
+    Music: ['## Compose', 'Style and tempo', 'Key and harmony', 'Motif melodies', 'Note map', 'Find the best notes', 'Note editor', 'Music to sequence', 'Letter groups', 'Which notes sound',
         '## Arrange', 'Song form', 'Rhythm and rests', 'Versions', '## Perform', 'Piano and MIDI', 'Your recordings', '## Mix', 'Mixer', 'Effects'],
     Biology: ['## Sequences', 'Conserved stretches', 'Protein annotations', 'Variants', 'Find regions', '## Profiles', 'Sequence logo', 'Sound from properties', 'Your own values', '## Structures', 'Protein structures'],
     Analysis: ['## Statistics', 'Tests', 'Test settings', 'Measurements', '## Signal processing', 'Periodicity', 'Repeats and melody', '## Comparisons', 'Two or three rows', 'Many rows', 'Biology against sound', '## Experiments', 'Listening studies', 'Note maps compared']

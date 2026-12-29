@@ -149,6 +149,7 @@ const ARP_RATES = { 'Quarter notes': 1, 'Eighth notes': 2, 'Eighth triplets': 3,
     };
 function makePlan() {
     bioCompute();
+    const themeOf = globalThis.motifNotes?.();
     if (kind === 'Protein' && BASE_MODES.includes(val('mode'))) $('mode').value = 'Direct';
     for (const o of $('mode').options)
         if (BASE_MODES.includes(o.value)) o.disabled = kind === 'Protein';
@@ -256,6 +257,8 @@ function makePlan() {
         if (refEvery && !arr && j % refEvery === 0) add('Organ', root - 12, Math.min(du * 2, dt * 2), .22, 0, 'Reference');
         if (bell && c.v.length) add('Bells', 88, .16, bell * .5, 0, 'Marker');
         for (const p of knownMarks(i)) add('Bells', p, .3, .4, 0, 'Marker');
+        const theme = themeOf?.(i);
+        if (theme) add(theme.sound, theme.p, du, theme.v, 0, 'Motif');
         if (studyID >= 0) {
             researchNotes(c, studyID, selected, add, du);
             continue
@@ -401,7 +404,7 @@ function makePlan() {
             continue
         }
         let u = Math.floor(phase * 8),
-            // A part of the bar that takes several columns is struck once. A waltz and a six count eighths.
+            // A part of the bar that takes several columns is struck once.
             eighth = k => Math.floor(k * n * 8 / d / ticks + 1e-6),
             fresh = u !== Math.floor((s - 1) / ticks * 8),
             counted = eighth(s) !== eighth(s - 1),
@@ -410,23 +413,22 @@ function makePlan() {
             between = n * 8 / d > ticks ? off : counted && eighth(s) % 2 === 1,
             reg = beat === 'Reggae',
             slow = ['Ambient', 'Chamber'].includes(beat),
-            latin = beat === 'Bossa',
-            jazz = ['Swing', 'Blues'].includes(beat),
-            triple = ['Waltz', '6/8'].includes(beat),
             house = beat === 'House',
             light = form === 'Build & resolve' && b === 0;
-        let hit = reg ? between : latin ? fresh && [0, 3, 6].includes(u) : jazz ? fresh && [1, 4, 7].includes(u) : triple ? counted && eighth(s) % 2 === 0 : slow ? s === 0 : house ? between : s % 4 === 0;
+        let hit = reg || house ? between : slow ? s === 0 : s % 4 === 0;
         lane = 'band0';
         if ((hit || turns) && playedBy(0))
             for (let y of chord) add(back[0][0], y + oct, slow ? Math.min(dt * ticks * .88, until * dt) : reg || house ? dt * .35 : dt * 1.35, back[0][1] * .4, back[0][2], 'Harmony');
         lane = 'band1';
-        if (playedBy(1) && (s === 0 || (!slow && (jazz ? s % 2 === 0 : fresh && (reg ? [3, 4, 7] : latin ? [3, 4] : [4]).includes(u))))) add(back[1][0], chord[(u === 4 || u === 3) ? 2 : 0] - 12 + oct, dt * (s === 0 ? 1.75 : .86), back[1][1] * .9, back[1][2], 'Bass');
+        if (playedBy(1) && (s === 0 || (!slow && (house ? between : fresh && (reg ? [3, 4, 7] : [4]).includes(u))))) add(back[1][0], chord[!house && (u === 4 || u === 3) ? 2 : 0] - 12 + oct, dt * (s === 0 ? 1.75 : .86), back[1][1] * .9, back[1][2], 'Bass');
         lane = 'band2';
         let drum = (p, v) => add('Drums', p, .13, v * back[2][1], back[2][2], 'Kit');
         if (playedBy(2) && (!light || s === 0)) {
-            if (reg ? fresh && u === 4 : house ? counted && eighth(s) % 2 === 0 : latin ? fresh && [0, 3, 4, 7].includes(u) : s === 0 || !triple && fresh && u === 4) drum(36, 1.15);
-            if (triple ? counted && [2, 4].includes(eighth(s)) : fresh && (reg ? [4] : latin ? [2, 5] : [2, 6]).includes(u)) drum(reg || latin ? 37 : 38, .77);
-            if (!slow && (off || house || jazz || beat === 'Lo-fi')) drum(s === ticks - 1 && b % 2 ? 46 : 42, off ? .39 : .22);
+            if (reg ? fresh && u === 4 : house ? counted && eighth(s) % 2 === 0 : s === 0 || fresh && u === 4) drum(36, 1.15);
+            if (fresh && (reg ? [4] : [2, 6]).includes(u)) drum(reg ? 37 : 38, .77);
+            // The open hat of house is on every offbeat.
+            if (house) drum(between ? 46 : 42, between ? .39 : .22);
+            else if (!slow && (off || beat === 'Lo-fi')) drum(s === ticks - 1 && b % 2 ? 46 : 42, off ? .39 : .22);
             if (j % phrase === phrase - 2) drum(45, .69)
         }
     }

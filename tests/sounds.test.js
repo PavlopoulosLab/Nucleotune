@@ -135,7 +135,7 @@ test('twenty styles follow the first fifteen, which keep their places', () => {
     assert.equal(new Set(styles.map(s => s[0])).size, 35);
     for (const [name, genre, bpm, key, scale, prog, sounds, about] of styles.slice(15)) {
         assert.ok(run('names').includes(key) && run(`Object.hasOwn(scales, '${scale}')`) && run('progressions').includes(prog), name);
-        assert.ok(bpm >= 40 && bpm <= 320);
+        assert.ok(bpm >= 30 && bpm <= 320);
         assert.equal(sounds.split('|').length, 6);
         for (const s of sounds.split('|')) assert.ok(run('instruments').includes(s), name + ' ' + s);
         assert.match(about, /^[A-Z][^.\u2013\u2014]*\.$/, 'one sentence: ' + about);
@@ -174,12 +174,37 @@ test('the rhythms are what their names promise', () => {
     assert.deepEqual(steps(page, at('Salsa'), 'Kit', 2, 37), [0, 3, 6, 10, 12], 'three and two strokes of the son clave');
     assert.deepEqual(steps(page, at('Salsa'), 'Bass', 1), [3, 6], 'a bass that comes before the beat');
     assert.deepEqual(steps(page, at('Tango'), 'Bass', 1), [0, 3, 4, 6]);
-    assert.deepEqual(steps(page, at('Country'), 'Bass', 1), [0, 4], 'boom');
-    assert.deepEqual(steps(page, at('Country'), 'Harmony', 1), [2, 6], 'chick');
+    assert.deepEqual(steps(page, at('Country'), 'Bass', 1), [0, 4, 8, 12], 'boom');
+    assert.deepEqual(steps(page, at('Country'), 'Harmony', 1), [2, 6, 10, 14], 'chick');
     steps(page, at('Cinematic'), 'Kit', 1);
     assert.ok(page.run("events().filter(e => e.src === 'Kit').every(e => [36, 45].includes(e.p))"), 'low hits only');
     assert.deepEqual(steps(page, at('Zeibekiko'), 'Kit', 1, 36), [0, 4, 8, 12], 'two, two, two and three');
     assert.equal(page.run('timing().n + "/" + timing().d + " " + timing().ticks'), '9/8 18')
+});
+
+// The strokes as published. The sources are named beside the patterns in js/data/rhythms.js.
+test('the dances and grooves have the strokes of their published patterns', () => {
+    const page = open('?lib=1'),
+        bar = (genre, src, p, bars = 1) => steps(page, page.run(`styles.findIndex(s => s[1] === '${genre}')`), src, bars, p),
+        kit = (genre, p, bars) => bar(genre, 'Kit', p, bars);
+    assert.deepEqual([kit('Zeibekiko', 36), kit('Zeibekiko', 37), bar('Zeibekiko', 'Harmony')], [[0, 4, 8, 12], [1, 3, 6, 9, 11, 14, 16], [1, 3, 6, 9, 11, 14, 16]], 'short, long, short, long, long, twice, and one more');
+    page.run("(preset(styles.findIndex(s => s[1] === 'Zeibekiko')), 1)");
+    const bars = page.run("60 / (9 / 2 * 60 / num('tempo'))");
+    assert.ok(bars >= 6 && bars <= 10, bars + ' bars a minute');
+    assert.deepEqual([kit('Oriental tsifteteli', 36), kit('Oriental tsifteteli', 37), bar('Oriental tsifteteli', 'Bass')], [[0, 4], [1, 3, 6], [0, 4]]);
+    assert.deepEqual([kit('Kalamatianos', 36), bar('Kalamatianos', 'Bass'), bar('Kalamatianos', 'Harmony')], [[0, 3], [0, 3], [2, 5]]);
+    assert.deepEqual([kit('6/8', 36), kit('6/8', 38), bar('6/8', 'Bass'), bar('6/8', 'Harmony')], [[0], [3], [0, 3], [0, 1, 2, 3, 4, 5]], 'two beats of three, and no waltz');
+    assert.deepEqual([kit('7/8', 36), kit('7/8', 38), bar('7/8', 'Bass')], [[0, 2, 4], [4], [0, 2, 4]], 'two, two and a long three');
+    assert.deepEqual([bar('Waltz', 'Bass'), bar('Waltz', 'Harmony'), kit('Waltz', 36)], [[0], [2, 4], [0]], 'a bass, a chord, a chord');
+    assert.deepEqual([kit('Swing', 46), kit('Swing', 42), bar('Swing', 'Bass')], [[0, 2, 3, 4, 6, 7], [2, 6], [0, 2, 4, 6]], 'the ride, the foot and a walking bass');
+    assert.deepEqual([kit('Blues', 42), bar('Blues', 'Harmony')], [[0, 1, 2, 3, 4, 5, 6, 7], [0, 1, 2, 3, 4, 5, 6, 7]]);
+    assert.deepEqual([kit('House', 46), bar('House', 'Bass')], [[1, 3, 5, 7], [0, 1, 3, 5, 7]], 'an open hat between the beats');
+    assert.deepEqual([kit('Bossa', 37, 2), kit('Bossa', 36)], [[0, 3, 6, 10, 13], [0, 3, 4, 7]], 'both bars of the clave');
+    assert.deepEqual([kit('Cumbia', 45), kit('Cumbia', 46), kit('Cumbia', 42)], [[2, 6], [0, 4], [2, 3, 6, 7]]);
+    assert.deepEqual(kit('Salsa', 36, 2), [3], 'the low conga is on the side of three');
+    assert.deepEqual([kit('Chinese', 37), kit('Chinese', 45)], [[0], [2, 4, 6]], 'one clapper and three drums');
+    // Tintal: beats 10 to 13 have no bass.
+    assert.deepEqual(kit('Indian', 36, 4).map(i => i / 2 + 1), [1, 2, 3, 4, 5, 6, 7, 8, 9, 14, 15, 16])
 });
 
 test('a new rhythm fits any meter and column length, and every player is still heard', () => {

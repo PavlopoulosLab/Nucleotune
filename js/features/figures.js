@@ -37,7 +37,7 @@ function figure(name) {
     if (name === 'spectrum') return SS.spectrumFigure({ residues: fourier(), spec: seqSpec });
     return SS.notesFigure({
         duration: plan.length * timing().dt,
-        notes: events().map(e => ({ at: e.at, l: e.l, p: e.p, drum: e.sound === 'Drums', band: ['Harmony', 'Bass', 'Kit', 'Marker'].includes(e.src) }))
+        notes: events().map(e => ({ at: e.at, l: e.l, p: e.p, drum: e.sound === 'Drums', band: ['Harmony', 'Bass', 'Kit', 'Marker', 'Motif'].includes(e.src) }))
     })
 }
 

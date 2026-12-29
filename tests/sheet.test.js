@@ -159,9 +159,9 @@ test('the tempo can be typed or chosen by name, and stays inside its limits', ()
     assert.equal(type('133'), 133);
     assert.equal($('pace').value, '');
     assert.equal(type('9999'), 320);
-    assert.equal(type('1'), 40);
-    assert.equal(type(''), 40);
-    assert.equal($('tempo').value, '40');
+    assert.equal(type('1'), 30);
+    assert.equal(type(''), 30);
+    assert.equal($('tempo').value, '30');
     $('pace').value = '120';
     $('pace').onchange();
     assert.equal(run("num('tempo')"), 120);

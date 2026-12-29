@@ -60,6 +60,7 @@ const seeAlso = (...places) => '<div class="row compact seeAlso"><span class="hi
     places.map(i => '<button ' + act('open', i) + '>' + (i === 0 ? 'Chords from motifs' : i === 4 ? 'Could this be chance?' : i === 17 ? 'Find a motif' : pages[i]) + '</button>').join('') + '</div>';
 $('motif').closest('.toolset').insertAdjacentHTML('beforeend', seeAlso(24, 0, 4));
 $('p24').insertAdjacentHTML('beforeend', seeAlso(17, 0, 4));
+$('p45').insertAdjacentHTML('beforeend', seeAlso(17, 0, 24));
 // The musician finds the notes from properties of the letters in Biology.
 $('p5').insertAdjacentHTML('beforeend', seeAlso(8));
 $('motifChordList').insertAdjacentHTML('beforebegin', seeAlso(17, 24, 4));

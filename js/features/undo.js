@@ -2,7 +2,7 @@
 // Undo and redo for everything that shapes the sound or the analysis.
 const UNDO_LIMIT = 100,
     // Where the visitor is looking or listening, rather than what they made.
-    NOT_UNDONE = ['volume', 'loop', 'click', 'countIn', 'takeSound', 'takeFit', 'takeGrid', 'zoom', 'jump', 'palette', 'shade', 'letters', 'rowOrder', 'logo', 'logoFix', 'logoHeight', 'summary', 'overviewAs', 'shapeColor', 'shapeCamera', 'db', 'accession', 'symbol', 'target', 'molecule', 'listPair', 'figKind', 'figFormat', 'figDpi', 'layoutAs', 'foldOn', 'shapeStyle', 'trialSeed', 'bioRef', 'editPart', 'editFit'];
+    NOT_UNDONE = ['volume', 'loop', 'click', 'countIn', 'takeSound', 'takeFit', 'takeGrid', 'zoom', 'jump', 'palette', 'shade', 'letters', 'rowOrder', 'logo', 'logoFix', 'logoHeight', 'summary', 'overviewAs', 'markRepeats', 'shapeColor', 'shapeCamera', 'db', 'accession', 'symbol', 'target', 'molecule', 'listPair', 'figKind', 'figFormat', 'figDpi', 'layoutAs', 'foldOn', 'shapeStyle', 'trialSeed', 'bioRef', 'editPart', 'editFit'];
 let past = [],
     future = [],
     present = null,
@@ -113,6 +113,7 @@ function bringBack(state) {
         group = shownGroup[view],
         draft = val('input') === raw ? null : val('input'),
         table = val('variants') === variantText ? null : val('variants'),
+        motifs = val('themeText').trim() === themeAsked ? null : val('themeText'),
         project = JSON.parse(state.text),
         found = state.raw === raw && project.settings.type === kind && motifAsked ? [motifAsked, motifHits, $('motifInfo').textContent] : null,
         listed = state.raw === raw && $('regionResults').innerHTML,
@@ -128,6 +129,7 @@ function bringBack(state) {
     $('type').value = menu;
     if (draft !== null) $('input').value = draft;
     if (table !== null) $('variants').value = table;
+    if (motifs !== null) $('themeText').value = motifs;
     // The same letters, so what was found in them still holds.
     if (found) {
         showMotif(found[1]);

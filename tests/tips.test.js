@@ -60,7 +60,7 @@ test('every control of the Explorer is explained', () => {
 
 test('no explanation is left for a control that is gone', () => {
     // These come with data from the internet, a search or a recording, which this page has not got.
-    const later = ['do hearVariant', 'do dropShape', 'tip finding', 'do scheme', 'do scheme before', 'data palette',
+    const later = ['do hearVariant', 'do themeHear', 'do themeRow', 'do themePlace', 'do dropShape', 'tip finding', 'do scheme', 'do scheme before', 'data palette',
             // These come with a table, a version, a recording, a set of values or a comparison.
             'tip tableBig', 'do version', 'tip returnSection', 'tip pickResult', 'do hearResult', 'do showResult', 'tip tuneTrack', 'track sound', 'track level', 'track pan', 'track mute', 'track solo', 'do dropTrack', 'do dropValues', 'do likeCell'],
         used = new Set(Object.values(works).flatMap(open => open().run(USED)));
@@ -207,7 +207,7 @@ test('a tooltip is one short line of the explanation, and the rest is for those 
     const page = openStudio({ url: '?lib=0' }), { run, $ } = page, { tell, later } = hovering(page);
     tell('pointerover', "$('tempo')");
     later();
-    assert.equal($('tip').textContent, 'Speed in beats per minute, from 40 to 320.');
+    assert.equal($('tip').textContent, 'Speed in beats per minute, from 30 to 320.');
     tell('focusin', "$('tempo')");
     assert.equal($('tipNote').textContent, run('SS.TIPS.tempo'), 'a screen reader gets all of it');
     $('explain').click();

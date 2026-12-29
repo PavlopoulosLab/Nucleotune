@@ -5,7 +5,7 @@ $('pace').innerHTML = '<option value="">Custom</option>' + PACES.map(([name, bpm
 
 let lastTempo = val('tempo');
 function setTempo(bpm) {
-    $('tempo').value = Number.isFinite(bpm) && bpm > 0 ? clamp(Math.round(bpm), 40, 320) : lastTempo;
+    $('tempo').value = Number.isFinite(bpm) && bpm > 0 ? clamp(Math.round(bpm), 30, 320) : lastTempo;
     refresh()
 }
 $('tempo').onchange = () => setTempo(parseFloat(val('tempo')));

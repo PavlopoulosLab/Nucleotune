@@ -27,6 +27,8 @@ const ICONS = {
         33: 'M3 14L14 3l3 3L6 17zM6.5 10.5l1.5 1.5M9 8l1.5 1.5M11.5 5.5l1.5 1.5',
         // The piano, a logo, a wave and two maps.
         41: 'M2 4h16v12H2zM6 4v12M10 4v12M14 4v12', 42: 'M3 17V6l3-3 3 3v11M3 11h6M12 17v-7h3a2 2 0 0 1 0 4h-3M2 17.5h16', 43: 'M2 10c2-9 4-9 6 0s4 9 6 0 3-6 4-6', 44: 'M3 4h6v12H3zM11 4h6v12h-6zM3 8h6M11 12h6',
+        // A frame around letters, and a note.
+        45: 'M3 4h8v5H3zM5 6.5h4M9 16a2 2 0 1 1 0-.1zM9 16V11l7-2v5M16 14a2 2 0 1 1 0-.1z',
         // Song form, versions, recordings, own values, alignment, two likenesses and the settings of tests.
         34: 'M2 6h4v8H2zM7 4h6v12H7zM14 6h4v8h-4z', 35: 'M4 7h9v10H4zM7 7V3h9v10h-3', 36: 'M10 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14zM10 7.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z',
         37: 'M3 17V3M3 17h14M5 13l3-5 3 3 5-7', 38: 'M3 4h10M7 8h10M3 12h7M13 12h4M3 16h12', 39: 'M7.5 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10zM12.5 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10z',

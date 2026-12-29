@@ -59,7 +59,7 @@
   }
  },
  "patterns": {
-  "version": 1,
+  "version": 2,
   "checks": {
    "shuffledSequences": {
     "code": "JSON.stringify(['ACGTTGCAAGCTTGACGATATACCGGTTAA', 'GASGGASGGTPTQLVWGASGGASKKKLMNP'].map(s => [SS.shuffleLetters, SS.shufflePairs].map(f => (r => [f(s, r), f(s, r), (l => [SS.reach(5, l), distanceFrom(5, l)])(Array.from({ length: 99 }, () => SS.longestRepeat(f(s, r)).length))])(SS.dice(1)))), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
@@ -176,7 +176,7 @@
   }
  },
  "motifs": {
-  "version": 2,
+  "version": 3,
   "checks": {
    "motifFinder": {
     "code": "JSON.stringify((s => (rows => [[SS.knownMotifs(rows, 'Protein', 0, 55), SS.repeatedWords(rows, 0, 55, 10, 'Protein'), SS.conservedBlocks(rows, 'Protein', 0, 55, 6, SS.dice(1), 199)].map(l => l.map(m => [m.text, m.count, m.expected ?? m.bits, m.order, m.places.map(x => x.row + ':' + x.columns[0]).join(' ')])), SS.findMotif(rows, 'N-{P}-[ST]-x(0,4)-[AM]', 'Protein').map(h => [h.row, h.from, h.to]), ($('type').value = 'Protein', load(rows.map(r => '>r\\n' + r.seq).join('\\n'), 'check'), findMotifChords([0, 55]), motifFound.map(m => [m.kind, m.text, m.count, m.order])), SS.KNOWN_MOTIFS.map(m => m.kind + ' ' + m.pattern).join(' ')])(s.map(seq => ({ seq }))))(['NGTAPAMYYGPRGKPWHDSKYLLDKFEQEWRYFLCQEWRYFISGEAKNSLMCFKVL', 'NGTAGFQMSERLGKPWHDSSYFSEHKFQEWRYFERQEWRYFNDGAPVFYLMCFKVI', 'NGTARKHQYWQWGKPWHDSTWDAVGVMWREQWDYEIDKHQMMCTVGEHVLMCFKVI', 'NGTAGDQMHDDCGKPWHDSHQQDMMFSGYYVAEAYHRVCGVSSFCDKMGLMCFKVI']), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
@@ -324,11 +324,11 @@
   }
  },
  "arrangement": {
-  "version": 1,
+  "version": 2,
   "checks": {
    "arrangement": {
     "code": "(()=>{const H=x=>{let h=2166136261;for(const c of JSON.stringify(x,(k,v)=>typeof v==='number'?+v.toFixed(6):v))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16)};const N=()=>plan.flatMap(x=>x.a).map(e=>[e.i,e.src,e.sound,e.p,e.at,e.l,e.v,e.pan,e.bright??0,e.rough??0]);setView('music',false);$('type').value='Protein';load('>a\\nMVLSPADKTNVKAAWGKVGAHAGEYGAEAL\\n>b\\nMVHLTPEEKSAVTALWGK--NVDEVGGEAL\\n>c\\nMGLSDGEWQLVLNVWGKVEADIPGHGQEVL\\n>d\\nMVLSAADKTNVKAAWSKVXGHAGEYGAEAL\\n>e\\n--LTESQAALVKSSWEEFNANIPKHTHRFF\\n>f\\nMVLSGEDKSNIKAAWGKIGGHGAEYGAEBL','Check');preset(0);putSound(usualSound('Arranged',0));plainMapping();$('seed').value=47;refresh();return styles.slice(0,35).map((s,i)=>{preset(i);return s[0]+' '+N().length+' '+H(N())})})()",
-    "result": "8c2e52424075"
+    "result": "75668548b977"
    },
    "songForm": {
     "code": "(()=>{const H=x=>{let h=2166136261;for(const c of JSON.stringify(x,(k,v)=>typeof v==='number'?+v.toFixed(6):v))h=Math.imul(h^c.charCodeAt(0),16777619)>>>0;return h.toString(16)};const N=()=>plan.flatMap(x=>x.a).map(e=>[e.i,e.src,e.sound,e.p,e.at,e.l,e.v,e.pan,e.bright??0,e.rough??0]);const chord=[48,52,55],parts=SS.readSong('Intro 2, Verse 4, Chorus 4, Outro 2').parts,out={chords:SS.readChords('Am F#dim G7:2 Dsus4:1/2 X').chords.map(c=>[c.root,...c.steps,c.bars]),at:[0,1.5,3,4.2,5].map(b=>SS.chordAt(SS.readChords('Am F#dim G7:2 Dsus4:1/2').chords,b).name),arp:SS.ARP_PATTERNS.slice(0,7).map(pattern=>Array.from({length:8},(_,k)=>SS.arpNote(chord,k,{pattern,octaves:2,steps:'1 3 - 4',seed:47}))),steps:[0,1,2,3].map(s=>SS.arpSteps(s,8,12)),fit:SS.writeSong(SS.fitSong(parts,9)),bars:SS.songBars(parts,14).map(x=>x.kind[0]).join(''),suggest:SS.writeSong(SS.suggestSong([.5,.5,.6,.9,.9,.8,.2,.3,.2,.7,.9,.9,.5,.4,.5,.6],2))};setView('music',false);$('type').value='Protein';load('>a\\nMVLSPADKTNVKAAWGKVGAHAGEYGAEAL\\n>b\\nMVHLTPEEKSAVTALWGK--NVDEVGGEAL\\n>c\\nMGLSDGEWQLVLNVWGKVEADIPGHGQEVL\\n>d\\nMVLSAADKTNVKAAWSKVXGHAGEYGAEAL\\n>e\\n--LTESQAALVKSSWEEFNANIPKHTHRFF\\n>f\\nMVLSGEDKSNIKAAWGKIGGHGAEYGAEBL','Check');preset(0);putSound(usualSound('Arranged',0));plainMapping();$('seed').value=47;refresh();for(const [id,x] of Object.entries({ownChords:'Am F C G7',prog:OWN_CHORDS,arp:'Up and down',songText:'Verse 2, Chorus 2',songOn:true}))putControl($(id),x);refresh();out.plan=[N().length,H(N())];songRest();refresh();return out})()",
@@ -411,6 +411,28 @@
    "spectrogram": {
     "code": "JSON.stringify((g=>[g.cols,g.rows,g.hz,[...g.db]])(SS.spectrogram(Float32Array.from({length:12000},(_,i)=>.6*Math.sin(2*Math.PI*440*i/8000)+(i>6000?.3*Math.sin(2*Math.PI*1500*i/8000):0)),8000,{cols:6,rows:24})),(k,v)=>typeof v=='number'?+v.toFixed(3):v)",
     "result": "0f79eaa88313"
+   }
+  }
+ },
+ "themes": {
+  "version": 1,
+  "checks": {
+   "motifMelodies": {
+    "code": "JSON.stringify((rows => [SS.motifHits(rows, SS.readMotifList('NGS\\nN-{P}-[ST]\\nK-x(0,2)-L', 'Protein'), 'Protein', { from: null }).map(h => [h, SS.motifFate(rows, h.row, h.columns, 'Protein')]), Array.from({ length: 8 }, (_, k) => SS.motifFigure(k, 11))])(['MKTNGSAAWLKDELRR', 'MKTN-SAAWLKDELRR', 'MKTNGTAAW-KDQLRR', 'MRTNASAAWLXDELRR'].map(seq => ({ seq }))), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "b7079080658c"
+   },
+   "matrixPlaces": {
+    "code": "JSON.stringify((rows => SS.motifHits(rows, SS.readMotifList('>M1 one\\nA [ 0 3 79 40 66 48 65 11 65 0 ]\\nC [94 75 4 3 1 2 5 2 3 3 ]\\nG [ 1 0 3 4 1 0 5 3 28 88 ]\\nT [ 2 19 11 50 29 47 22 81 1 6 ]', 'DNA'), 'DNA', { from: null, both: true }).map(h => [h, SS.motifFate(rows, h.row, h.columns, 'DNA')]))(['GGCCATTATAAGTTTCCTATAATAGGAC', 'GGCCAT-ATAAGTTTCCTTTAATAGGAC', 'GGCGATTATAAGTTTCNTATACTAGGAC'].map(seq => ({ seq }))), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "5ae7eae80ed2"
+   }
+  }
+ },
+ "repeats": {
+  "version": 1,
+  "checks": {
+   "markedRepeats": {
+    "code": "JSON.stringify((s => [SS.rowRepeats(s, 'Protein'), SS.rowRepeats('ACACACACACACACGT-TTGACCATTGCAGGTCAACGGATCCAGTTTTGACCATTGCAGGTCAACGGATCCAG', 'DNA'), SS.copyPairs('NGTAKLWQD-ERNGSAKLWQDE', [0, 10], [12, 21])])('RYTAVMWCGVEVFRHHCLESCLESCLESCLESWWNNPQRYTAVMWCGVEVFRHH'), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
+    "result": "4ba0947b0227"
    }
   }
  }

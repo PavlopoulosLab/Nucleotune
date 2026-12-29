@@ -33,6 +33,26 @@ test('links made before they were shortened still open', () => {
     assert.deepEqual(sound(openStudio({ url: old })), sound(first))
 });
 
+test('a link of version 3 opens with what its style was set to then, and a new one with what it is now', () => {
+    const at = (v, style) => {
+        const page = openLink('#s=' + first.run(`SS.encodeSettings({ v: ${v}, style: ${JSON.stringify(style)}, view: 'music', s: { t: 'demo', i: 0 }, c: { key: 'D' } })`));
+        return page.run("[num('tempo'), num('density'), num('back0'), num('swing'), val('step'), val('form'), val('key')]")
+    }, first = openStudio();
+    assert.deepEqual(at(3, 'Harbor tavern').slice(0, 3), [60, 72, 52]);
+    assert.deepEqual(at(4, 'Harbor tavern').slice(0, 3), [36, 60, 62]);
+    assert.deepEqual(at(3, 'Front porch').slice(4), ['Eighth note', 'Build & resolve', 'D']);
+    assert.equal(at(2, 'Blue room')[3], 55);
+    assert.match(first.run('JSON.stringify(shrink(collectState()))'), /"v":4/)
+});
+
+test('an older link of the Biology tab also keeps the style of its time for the Music tab', () => {
+    const first = openStudio(),
+        at = (v, o) => openLink('#s=' + first.run(`SS.encodeSettings({ v: ${v}, style: 'Harbor tavern', view: 'science', s: { t: 'demo', i: 0 }, c: {}${o} })`)).run("(setView('music'), [num('density'), num('back0')])");
+    assert.deepEqual(at(3, ''), [72, 52]);
+    assert.deepEqual(at(3, ", o: { density: 40, style: 'Harbor tavern', mode: 'Arranged' }"), [40, 52]);
+    assert.deepEqual(at(4, ''), [60, 62])
+});
+
 test('a link never carries sequences, names or variants', () => {
     const page = openStudio();
     page.run("$('type').value = 'Protein'; load('>SECRETNAME\\nMKVLA', 'SECRETTITLE'); $('variants').value = 'SECRETVARIANT'; $('motif').value = 'SECRETMOTIF'; refresh(); 1");

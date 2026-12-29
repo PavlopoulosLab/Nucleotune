@@ -286,7 +286,8 @@ function presetValues(i) {
         step: i === 1 ? 'Quarter note' : 'Eighth note',
         oct: 0,
         form: anal ? 'Rows only' : i === 2 || i === 5 ? 'Trade phrases' : 'Build & resolve',
-        swing: [2, 10].includes(i) ? 55 : i === 7 ? 30 : 0,
+        // A shuffle is nearly a triplet, and jazz at this pace a little straighter.
+        swing: i === 2 ? 55 : i === 10 ? 65 : i === 7 ? 30 : 0,
         human: anal ? 0 : 6,
         fxEcho: i === 1 ? 42 : 16,
         fxEchoTime: 'Dotted eighth',

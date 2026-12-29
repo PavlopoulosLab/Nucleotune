@@ -182,33 +182,35 @@
     // Gives one step for each: { fits, least, most, test }.
     SS.motifSteps = (text, protein) => {
         const wrong = () => Error('Write the motif as letters, for example NGS or N-{P}-[ST]. x means any letter, x(2,4) two to four of them.'),
-            source = String(text).toUpperCase().replace(/[\s-]/g, ''),
+            // Patterns copied from PROSITE end with a full stop.
+            source = String(text).toUpperCase().replace(/[\s-]|\.\s*$/g, ''),
             steps = [];
         let size = 0;
         for (let i = 0; i < source.length;) {
             const [all, set, not, letter, from, to] = /^(?:\[([A-Z]+)\]|\{([A-Z]+)\}|([A-Z]))(?:\((\d{1,2})(?:,(\d{1,2}))?\))?/.exec(source.slice(i)) ?? [];
             const least = +(from ?? 1),
                 most = +(to ?? least);
+            if (/[<>]/.test(source)) throw Error('The signs < and > for the ends of a sequence are not read. Write the motif without them.');
             if (!all || !most || most < least || to === undefined && !least) throw wrong();
             // In DNA and RNA an ambiguity letter stands for its bases, inside brackets too.
             const bases = x => 'NX'.includes(x) ? ANY : x === 'U' ? 'T' : AMBIGUOUS[x] ?? x,
                 asked = set ?? not ?? letter,
                 letters = !protein ? Array.from(asked, bases).join('') : letter === 'X' ? ANY : asked;
-            steps.push({ fits: not ? x => !letters.includes(x) : x => letters.includes(x), least, most, test: '[' + (not ? '^' : '') + letters + ']{' + least + ',' + most + '}?' });
+            steps.push({ fits: not ? x => !letters.includes(x) : x => letters.includes(x), least, most, test: '[' + (not ? '^*' : '') + letters + ']{' + least + ',' + most + '}?' });
             size += most;
             i += all.length
         }
         if (!steps.length || size > 100) throw wrong();
         return steps
     };
-    // Every match in every row, gaps skipped: [{ row, from, to, columns }]. Of several lengths, the shortest that fits.
+    // Every match in every row, gaps skipped, but none across the stop of a protein: [{ row, from, to, columns }]. Of several lengths, the shortest that fits.
     SS.findMotif = (rows, text, kind) => {
         const protein = kind === 'Protein',
             test = new RegExp(SS.motifSteps(text, protein).map(s => s.test).join(''), 'y'),
             found = [];
         rows.forEach((r, row) => {
             const places = [];
-            for (let i = 0; i < r.seq.length; i++) if (!isGap(r.seq[i])) places.push(i);
+            for (let i = 0; i < r.seq.length; i++) if (!isGap(r.seq[i]) || protein && r.seq[i] === '*') places.push(i);
             const letters = places.map(i => !protein && r.seq[i] === 'U' ? 'T' : r.seq[i]).join('');
             for (let s = 0; s < letters.length; s++) {
                 test.lastIndex = s;

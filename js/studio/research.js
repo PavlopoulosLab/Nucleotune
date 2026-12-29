@@ -240,9 +240,6 @@ $('labCsv').onclick = () => csv('property-tracks', [...chdr, 'GES', 'GES_MIDI', 
     return [...colrow(c, i), gesScores[k], gesNotes[k], c.hGap, c.z, +marks.includes(i)]
 }));
 
-// Whether a text is a shorter one written several times: it then shows up inside its own double.
-const isRepeat = s => (s + s).indexOf(s, 1) < s.length;
-
 function findRuns() {
     let mode = $('regionType').selectedIndex,
         size = num('minSpan'),
@@ -251,33 +248,14 @@ function findRuns() {
         out = [];
     if (mode === 0) {
         let s = '',
-            index = [],
-            runs = [];
+            index = [];
         cols.forEach((c, i) => {
             if (!gap(c.ref)) {
                 s += c.ref;
                 index.push(i)
             }
         });
-        for (let i = 0; i < s.length; i++) {
-            for (let k = 1; k <= 20 && i + k * copies <= s.length; k++) {
-                if (i && s[i - 1] === s[i + k - 1]) continue;
-                let end = i + k;
-                while (end < s.length && s[end] === s[end - k]) end++;
-                let count = Math.floor((end - i) / k),
-                    stop = i + k * count;
-                // Every unit length is tried, because a short run may begin inside the unit of a longer repeat. A unit
-                // that is itself a repeat was found before, and so was a longer repeat around this one.
-                if (count < copies || count * k < size || isRepeat(s.slice(i, i + k))) continue;
-                runs.push([i, stop, k, count])
-            }
-        }
-        let reached = 0;
-        for (let [i, stop, k, count] of runs.sort((a, b) => a[0] - b[0] || b[1] - a[1])) {
-            if (stop <= reached) continue;
-            reached = stop;
-            out.push([index[i], index[stop - 1], s.slice(i, i + k), count])
-        }
+        out = SS.tandemRepeats(s, { size, copies }).map(r => [index[r.from], index[r.to], r.word, r.count])
     } else {
         let start = -1;
         for (let i = 0; i <= L; i++) {
@@ -308,6 +286,8 @@ $('testRepeat').onclick = () => {
     let s = sampleTrial(7, 0, 1);
     $('type').value = 'Protein';
     load('>Repeat demonstration\n' + s[0], 'Tandem repeat · synthetic');
+    // The four copies are marked, on the alignment and in Waves.
+    $('markRepeats').checked = true;
     chooseBio(0);
     $('regionType').selectedIndex = 0;
     findRuns()

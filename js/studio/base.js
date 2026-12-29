@@ -104,7 +104,7 @@ const KEPT = {};
 // what was one panel once and has sections of its own now still opens at its old number.
 const pages = ['Key and harmony', 'Mixer', 'Rhythm and rests', 'Effects', 'Tests', 'Note map', 'Sound and video', 'Guide', 'Sound from properties', 'Compare two sequences',
     'Protein structures', 'Style and tempo', 'Protein annotations', 'Repeats and melody', 'Note editor', 'Import', 'Rows and reference', 'Range and search', 'Conserved stretches',
-    'Variants', 'Find the best notes', 'Music to sequence', 'Letter groups', 'Which notes sound', 'Find regions', 'Listening studies', 'Sheet music and MIDI', 'Figures', 'Tables and sequences', 'Findings from the Explorer', 'Two or three rows', 'Many rows', 'Sessions and sharing', 'Measurements', 'Song form', 'Versions', 'Your recordings', 'Your own values', 'Align sequences', 'Biology against sound', 'Test settings', 'Piano and MIDI', 'Sequence logo', 'Periodicity', 'Note maps compared'];
+    'Variants', 'Find the best notes', 'Music to sequence', 'Letter groups', 'Which notes sound', 'Find regions', 'Listening studies', 'Sheet music and MIDI', 'Figures', 'Tables and sequences', 'Findings from the Explorer', 'Two or three rows', 'Many rows', 'Sessions and sharing', 'Measurements', 'Song form', 'Versions', 'Your recordings', 'Your own values', 'Align sequences', 'Biology against sound', 'Test settings', 'Piano and MIDI', 'Sequence logo', 'Periodicity', 'Note maps compared', 'Motif melodies'];
 // Sections that became part of another: Compare two sequences is the listening part of Two or three rows.
 const SECTION_NOW = { 9: 30 };
 // The four workspaces, each with groups of sections. A section is in one tab only, so that nothing is found in two places.
@@ -113,7 +113,7 @@ const MENU = [
         ['Import', 'open', [15, 38, 29]],
         ['Dataset', 'notes', [16, 17]],
         ['Projects', 'save', [32]],
-        ['Compose', 'shape', [11, 0, 5, 20, 14, 21, 22, 23]],
+        ['Compose', 'shape', [11, 0, 45, 5, 20, 14, 21, 22, 23]],
         ['Arrange', 'notes', [34, 2, 35]],
         ['Perform', 'open', [41, 36]],
         ['Mix', 'save', [1, 3]],
@@ -278,7 +278,7 @@ const styles = [
     ['Night drive', 'House', 122, 'F#', 'Minor pentatonic', '1645', 'Synth|Bells|Pad|Deep bass|Rhodes|Clean guitar', 'Steady kick, pulsing bass and bright electronic replies.'],
     ['Dusty tape', 'Lo-fi', 76, 'E', 'Minor pentatonic', '1564', 'Rhodes|Vibraphone|Guitar|Bass|Flute|Kalimba', 'Soft drums, a loose beat and rounded electric piano.'],
     ['Six at sea', '6/8', 88, 'G', 'Mixolydian', '1541', 'Flute|Harp|Guitar|Cello|Violin|Bells', 'A rolling six with two main accents in each bar.'],
-    ['Odd footsteps', '7/8', 106, 'D', 'Dorian', '1415', 'Clarinet|Marimba|Piano|Bass|Flute|Kalimba', 'A seven-step pattern grouped 2 + 2 + 3.'],
+    ['Odd footsteps', '7/8', 106, 'D', 'Dorian', '1415', 'Clarinet|Marimba|Piano|Bass|Flute|Kalimba', 'A seven-step pattern grouped 2 + 2 + 3, with the long step last.'],
     ['Blue room', 'Blues', 96, 'A', 'Blues', '111144115415', 'Clean guitar|Organ|Piano|Bass|Sax|Brass', 'A twelve-bar blues progression with a loping shuffle.'],
     ['First light', 'Pop', 110, 'C', 'Major', '1564', 'Piano|Clean guitar|Pad|Bass|Bells|Violin', 'A familiar four-chord loop with a clear chorus.'],
     ['Chamber voices', 'Chamber', 84, 'E', 'Harmonic minor', '1451', 'Violin|Flute|Harp|Cello|Clarinet|Choir', 'A small acoustic group without a drum kit.'],

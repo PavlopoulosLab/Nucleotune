@@ -74,7 +74,7 @@ function drawSelf(seq) {
         hear = (a, b, name) => '<button ' + act('listen', columnOf(rows[r], a), columnOf(rows[r], b)) + ' aria-label="Hear letters ' + place(a, b) + '">' + name + '</button>';
     $('repeatTable').innerHTML = foundRepeats.length ? table(['Letters', 'Comes back at', 'Length', 'Apart', 'Equal', 'Hear'], foundRepeats.map(x => {
         const size = x.to - x.from;
-        return [place(x.from, x.to), place(x.again, x.again + size), size + 1, x.again - x.from, pct(x.same), hear(x.from, x.to, 'First') + ' ' + hear(x.again, x.again + size, 'Again')]
+        return [place(x.from, x.to), place(x.again, x.again + size), size + 1, x.again - x.from, pct(x.same), hear(x.from, x.to, 'First') + ' ' + hear(x.again, x.again + size, 'Again') + ' <button ' + act('copies', r, x.from, x.again, size + 1) + ' aria-label="Compare letters ' + place(x.from, x.to) + ' with ' + place(x.again, x.again + size) + ' in Waves">Both</button>']
     })) : '<p>No repeat found at this window and cutoff.</p>'
 }
 

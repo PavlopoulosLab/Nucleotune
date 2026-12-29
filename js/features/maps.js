@@ -361,7 +361,9 @@ function drawWrapped() {
         // All of it if it fits, else the lines around the place that plays, which stay until it leaves them.
         firstLine = count <= most ? 0 : wrapped && wrapped.per === per && here >= wrapped.blocks[0] / per && here < wrapped.blocks[0] / per + most ? wrapped.blocks[0] / per : clamp(here - Math.floor(most / 3), 0, count - most),
         blocks = Array.from({ length: Math.min(count, most) }, (_, k) => (firstLine + k) * per),
-        key = [width, z, firstLine, P.bg, look('palette'), look('shade'), ownColorKey(), look('letters'), A, B, val('ref'), names, rows.map(isHeard)].join('|');
+        key = [width, z, firstLine, P.bg, look('palette'), look('shade'), ownColorKey(), look('letters'), A, B, val('ref'), names, rows.map(isHeard), repeatsShown(), themeKey()].join('|'),
+        // Marked repeats need room under the letters.
+        marked = repeatsShown() ? 3 : 0;
     if (wrapped?.key !== key || wrapped.cols !== cols) {
         const [g] = surface('wrap', blocks.length * tall);
         blocks.forEach((from, line) => {
@@ -376,7 +378,8 @@ function drawWrapped() {
                         full = same ? null : gap(a) ? null : colorOf(a, i, false, j),
                         dim = i < A || i > B || !isHeard(rows[j]),
                         color = dim && full ? SS.mix(full, FADED, P.bg) : full;
-                    if (color) rect(g, color, x, y, z, step - 1);
+                    if (color) rect(g, color, x, y, z, step - 1 - marked);
+                    if (marked) drawRepeat(g, j, i, x, y + step - 1 - marked, z, marked);
                     g.textAlign = 'center';
                     g.font = font + 'px Arial, Helvetica, sans-serif';
                     text(g, same ? '·' : a, x + z / 2, y + letterY, dim ? legible(color ?? P.bg, color ?? P.bg, READ) : color ? SS.inkOn(color) : P.label);
@@ -384,6 +387,7 @@ function drawWrapped() {
                 });
                 g.font = '13px Arial, Helvetica, sans-serif'
             }
+            drawThemes(g, from, Math.min(L, from + per), room, z, y0 + 18, names.length * step + 3);
             g.font = nameFont + 'px Arial, Helvetica, sans-serif';
             names.forEach((j, n) => {
                 const last = Math.min(L, from + per);

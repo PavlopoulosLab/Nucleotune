@@ -114,7 +114,7 @@ function shrink(state) {
         seats = rows.map((_, j) => rowMix(seat(i, j))),
         plain = letterNotes(SS.NOTE_ORDERS[kind][state.c.mapBy]);
     return {
-        ...rest, v: 3, c,
+        ...rest, v: 4, c,
         ...s ? { s } : {},
         ...at ? { tab: at } : {},
         ...same(mix, seats) ? {} : { mix },
@@ -123,14 +123,22 @@ function shrink(state) {
     }
 }
 
+// What five styles were set to until version 3 of the links, which leave out what equals the style.
+const FORMER = {
+    'Blue room': { swing: 55 },
+    'Front porch': { step: 'Eighth note', form: 'Build & resolve', density: 85 },
+    'Harbor tavern': { tempo: 60, density: 72, back0: 52 },
+    'Spice market': { swing: 10 },
+    'Morning raga': { tempo: 84, step: 'Sixteenth note' }
+};
 function applyState(state) {
-    if ([2, 3].includes(state?.v) && state.c && typeof state.c === 'object') {
+    if ([2, 3, 4].includes(state?.v) && state.c && typeof state.c === 'object') {
         const i = styles.findIndex(x => x[0] === state.style);
         if (i < 0) return false;
         const usual = styleSettings(i),
             // What a link of version 2 leaves out had another value then.
             before = { fxEcho: 0, fxEchoTime: 'Quarter note', fxRepeats: 40, space: usual.fxEcho };
-        state = { tab: 0, ...state, c: { ...usual, ...state.v === 2 ? before : {}, ...state.c }, v: 1 }
+        state = { tab: 0, ...state, c: { ...usual, ...state.v < 4 ? FORMER[state.style] : {}, ...state.v === 2 ? before : {}, ...state.c }, v: 1 }
     }
     if (state?.v !== 1 || !state.c) return false;
     state = { ...state, c: namedApart(oneEcho(state.c)) };
@@ -197,6 +205,7 @@ $('share').onclick = () => {
         readable = code && code.length <= 101;
     $('shareLink').value = url;
     $('shareCarries').textContent = source ? 'Anyone who opens this link gets this example with your settings.' : 'This link carries your settings only. Your sequences stay here, so the other person needs to load them. To pass on everything, use Save session.';
+    if (themesPlay()) $('shareCarries').textContent += ' The motif melodies are not in the link. Save session keeps them.';;
     $('shareLocal').hidden = /^https:/.test(location.origin) && !/\/\/(localhost|127\.)/.test(location.origin);
     $('qrBox').hidden = !readable;
     $('qrLong').hidden = !!readable;

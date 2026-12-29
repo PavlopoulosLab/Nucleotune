@@ -162,18 +162,20 @@ function drawGrid(o, w) {
                 // On a faded tile the letter is only as strong as reading it takes.
                 ink = dim ? legible(color ?? paper, color ?? paper, READ) : same || !color ? P.label : gap(a) ? P.gaptext : plain && !ownChosen('Color') ? P.celltext : SS.inkOn(color);
             if (color) rect(g, color, small ? x : x + 1, y, small ? z : z - 2, tall);
+            if (science) drawRepeat(g, j, i, x, y + tall, z, Math.max(2, step - tall - 1));
             if (!small) text(g, same ? '·' : a, x + z / 2, y + letterY, ink);
             if (science && !small && !same && !gap(a) && !gap(c.ref) && a !== c.ref) rect(g, dim ? ink : plain && !ownChosen('Color') || !color ? P.mark : SS.inkOn(color), x + 2, y + tall - 3, z - 4, tall > 14 ? 2 : 1);
             if (science && c.v.some(v => SS.asDna(v.a, kind) === SS.asDna(a, kind))) rect(g, dim ? SS.mix(pink, FADED, paper) : pink, x + (small ? 0 : 1), y, small ? z : z - 2, 4)
         })
     }
     g.textAlign = 'start';
+    drawThemes(g, first, end, left, z, 0, step * rows.length);
     showZoom();
     drawKnown();
     drawSummary(end);
     const here = cols[pos],
         name = rows[reference].name.slice(0, 40);
-    $('place').textContent = 'Column ' + (pos + 1) + ' of ' + L + ', ' + Math.round((pos + 1) / L * 100) + '% of the way.' + (science ? ' ' + name + ': ' + (here.ref === '*' ? 'stop.' : here.coord === null ? 'gap.' : here.ref + ', position ' + here.coord + '.') : '')
+    $('place').textContent = 'Column ' + (pos + 1) + ' of ' + L + ', ' + Math.round((pos + 1) / L * 100) + '% of the way.' + (science ? ' ' + name + ': ' + (here.ref === '*' ? 'stop.' : here.coord === null ? 'gap.' : here.ref + ', position ' + here.coord + '.') : '') + (science && repeatMark(reference, pos) ? ' In ' + repeatWords(reference, pos) + '.' : '')
 }
 
 function showKey() {
@@ -263,10 +265,11 @@ $('grid').addEventListener('pointermove', e => {
     if (e.pointerType !== 'mouse' || !rows.length) return;
     const box = $('grid').getBoundingClientRect(),
         i = first + Math.floor((e.clientX - box.left - left) / cell),
-        r = rows[viewOrder()[rowAt(e.clientY - box.top)]];
+        j = viewOrder()[rowAt(e.clientY - box.top)],
+        r = rows[j];
     if (!r || e.clientX - box.left < left || i >= L) return $('cellInfo').textContent = '';
     const at = Array.from(r.seq.slice(0, i + 1)).filter(x => !gap(x)).length;
-    $('cellInfo').textContent = 'Pointer: ' + r.name + ', column ' + (i + 1) + ', ' + (r.seq[i] === '*' ? 'stop' : gap(r.seq[i]) ? 'gap' : r.seq[i] + ', letter ' + at)
+    $('cellInfo').textContent = 'Pointer: ' + r.name + ', column ' + (i + 1) + ', ' + (r.seq[i] === '*' ? 'stop' : gap(r.seq[i]) ? 'gap' : r.seq[i] + ', letter ' + at) + (repeatMark(j, i) ? ', ' + repeatWords(j, i) : '') + (themeAt(i) ? ', motif ' + themeAt(i) : '')
 });
 /* larger and smaller letters, for every view of an alignment */
 let zoomSaid = null;

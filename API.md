@@ -134,7 +134,7 @@ A call that cannot be carried out rejects with an `Error` whose message says wha
 
 ```js
 await tune.set({ tempo: 5000 });
-// Error: The setting "tempo" takes a number from 40 to 320.
+// Error: The setting "tempo" takes a number from 30 to 320.
 ```
 
 ## Privacy and safety

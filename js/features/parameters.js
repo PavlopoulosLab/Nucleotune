@@ -84,6 +84,11 @@ const PARAMETERS = [
     ['Band', 'beat', 'Rhythm', null, m => m.arranged],
     ['Band', 'prog', 'Chord journey', null, m => m.arranged],
     ['Band', 'motifChords', 'Motifs choose the chords', () => $('motifChords').checked ? 'On' : 'Off', m => m.arranged],
+    ['Motif melodies', 'themePlay', 'Motifs play their melodies', () => $('themePlay').checked ? 'On' : 'Off', always],
+    ['Motif melodies', 'themeText', 'Motifs', () => !themeAsked ? 'None' : themesNow().motifs.map(m => m.name).join(', ') || 'Not read', () => themesPlay()],
+    ['Motif melodies', 'themeSound', 'Instrument of the motifs', null, () => themesPlay()],
+    ['Motif melodies', 'themeWhere', 'Motifs searched in', null, () => themesPlay()],
+    ['Motif melodies', 'themeBoth', 'Motifs on both strands', () => $('themeBoth').checked ? 'On' : 'Off', () => themesPlay() && kind !== 'Protein'],
     ['Band', 'ownChords', 'Your own chords', null, m => m.arranged && val('prog') === OWN_CHORDS],
     ['Band', 'arp', 'Arpeggio', null, m => m.arranged],
     ...[['arpRate', 'One step of the arpeggio', null], ['arpOct', 'Octaves of the arpeggio', null], ['arpLong', 'Length of a step', percent], ['arpUnder', 'Struck chords too', () => $('arpUnder').checked ? 'On' : 'Off']].map(([id, label, write]) => ['Band', id, label, write, m => m.arranged && val('arp') !== 'Off']),
@@ -151,9 +156,12 @@ const applyView = applyState;
 applyState = function(state) {
     if (!applyView(state)) return false;
     arrangedSound = {};
+    // The view that is not in front leaves out what equals its style too, and older links mean the style of their time.
+    const o = state.o ?? {},
+        was = [2, 3].includes(state.v) && (o.mode ?? (soundOf(view) === 'music' ? 'Direct' : 'Arranged')) === 'Arranged' ? only(OWN_IDS, FORMER[o.style ?? state.style]) : {};
     // Older links from the musician view may name settings that only the scientist view shows, so they go there.
-    if (soundOf(view) === 'music') sounds.science = safeOther({ ...only(SCIENCE_ONLY, state.c), ...state.o });
-    else sounds.music = safeOther(state.o);
+    if (soundOf(view) === 'music') sounds.science = safeOther({ ...only(SCIENCE_ONLY, state.c), ...was, ...o });
+    else sounds.music = safeOther({ ...was, ...o });
     clearHidden();
     return true
 };
@@ -241,7 +249,7 @@ function usedTable() {
 // The algorithms that make the sound of the present mode.
 const soundAlgorithms = () => {
     const m = now();
-    return ['notes', ...m.arranged ? ['arrangement', ...$('motifChords').checked ? ['chords'] : []] : [], ...m.plain ? [] : ['properties'], ...m.mode === 'Sequence logo' ? ['logo'] : [], 'sound']
+    return ['notes', ...m.arranged ? ['arrangement', ...$('motifChords').checked ? ['chords'] : []] : [], ...themesPlay() ? ['themes'] : [], ...m.plain ? [] : ['properties'], ...m.mode === 'Sequence logo' ? ['logo'] : [], 'sound']
 };
 $('usedCsv').onclick = () => csv('nucleotune-parameters', ['Group', 'Parameter', 'Value'], [...usedTable(),
     ['Made with', 'Release version', SS.BUILD.version], ['Made with', 'Build date', SS.buildDay()], ...Object.entries(SS.algorithmVersions(soundAlgorithms())).map(([name, n]) => ['Made with', name + ', algorithm version', n])]);

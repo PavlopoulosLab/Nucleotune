@@ -65,7 +65,9 @@ function drawChannels() {
         // The mix stays in sight. Others may be scrolled away.
         if (c.dataset.wave !== 'master' && (y + h < top || y > end)) continue;
         const [g, w] = waveSurface(c, h);
+        if (/^\d/.test(c.dataset.wave)) repeatBands(g, w, +c.dataset.wave, 0, h);
         drawWave(g, w, c.dataset.wave, waveColor(c.dataset.wave), h / 2, h / 2 - 1, h / 2 - 1);
+        if (/^\d/.test(c.dataset.wave)) themeBands(g, w, +c.dataset.wave, h);
         if (c.dataset.wave === 'master' && !playing && !waveLog.length) {
             g.textAlign = 'center';
             text(g, w > 300 ? 'Press Play, and every part draws its wave here' : 'Press Play', w / 2, h / 2 + 4, P.label);
@@ -103,6 +105,8 @@ function drawPair() {
             text(g, letter + (note && column > NOTE_ROOM ? ' ' + note : ''), x + column / 2, y, gap(letter) ? P.gaptext : P.label)
     });
     g.textAlign = 'left';
+    repeatBands(g, w, num('cmpA'), 0, mid);
+    repeatBands(g, w, num('cmpB'), mid, mid);
     drawWave(g, w, $('cmpA').value, teal, mid, mid - 2, 0);
     drawWave(g, w, $('cmpB').value, amber, mid, 0, mid - 2);
     text(g, 'A', 6, 18, P.label);

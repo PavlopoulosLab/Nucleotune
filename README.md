@@ -83,7 +83,7 @@ Around them:
 | **Import** | Data | Import, Align sequences, Findings from the Explorer |
 | **Dataset** | Data | Rows and reference, Range and search |
 | **Projects** | Data | Sessions and sharing |
-| **Compose** | Music | Style and tempo, Key and harmony, Note map, Find the best notes, Note editor, Music to sequence, Letter groups, Which notes sound |
+| **Compose** | Music | Style and tempo, Key and harmony, Motif melodies, Note map, Find the best notes, Note editor, Music to sequence, Letter groups, Which notes sound |
 | **Arrange** | Music | Song form, Rhythm and rests, Versions |
 | **Perform** | Music | Piano and MIDI, Your recordings |
 | **Mix** | Music | Mixer, Effects |
@@ -104,6 +104,7 @@ Around them:
 - Live score on a wavy five-line staff, and a keyboard of three octaves that lights up. Every key shows its note and the computer key that plays it, and Octave down and up move the pianos between C1 and C8
 - A Piano view beside the Waves with two large pianos: the upper one lights up with the notes of the sequence, and the lower one is yours to play along. On a tablet several fingers play a chord and a finger can slide along the keys. Every note played is written under the keys, and keys pressed together show as one chord with its name
 - Chords from motifs: known motifs, words that come back and conserved blocks each get a chord progression of their own. A motif like an earlier one starts near its chord on the circle, an unlike one as far from it as the chords of the key allow, and the same motif always sounds with the same harmony. The rows, motifs and chords open as a network: in an interactive viewer inside the app, which saves SVG, PDF, PNG, JPG, TIFF, GraphML and CSV, or as three layers in [Arena3D](https://www.arena3d.org/) or [NORMA](https://normaviz.org/)
+- Motif melodies: letters, patterns or position frequency matrices searched in the alignment, a short melody for each motif wherever it occurs, and how well every row keeps it, seen and heard, after [MAFin](https://doi.org/10.1093/bioinformatics/btaf125)
 - A mixer: a strip for each sequence, the chords, the bass and the drums, each with level, live meter, pan, tone, echo, reverb, mute and solo, and a master strip
 - Chords of your own, one for each bar, and an arpeggiator with six patterns or your own steps
 - Song form: intro, verse, chorus, bridge and outro, each with its own players, loudness and chords
@@ -169,6 +170,7 @@ Around them:
 **Everywhere**
 - A live wave for every sequence, the chords, bass, drums and the mix, with mute and solo beside each
 - Two sequences against each other: one in each ear, their waves on both sides of a line, and their letters and notes underneath with the differences shaded
+- Repeats marked under the letters and in the waves, and two copies of a repeat drawn one above the other, one in each ear
 - A box on the timeline to choose the part that plays: pull its ends or move it along
 - The alignment expands to the whole window. So does every other view, and the sheet music zooms from 50% to 300%
 - An explanation for every control: a short tooltip under the pointer or the Tab key, and all of it with What is this? in Settings, also on a touch screen
