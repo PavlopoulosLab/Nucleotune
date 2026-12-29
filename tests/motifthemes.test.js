@@ -254,3 +254,11 @@ test('the test against shuffled versions finds no motif across a stop either, an
     assert.deepEqual(hits.map(h => columns[h.from]), [10]);
     assert.equal(letters.slice(hits[0].from, hits[0].to + 1), 'NGS')
 });
+
+test('where two motifs overlap, the one that begins first has the columns they share and the other the rest', () => {
+    const { run } = openStudio({ url: '?lib=0' });
+    run("(load('>a\\nMKTWHLPDEGRVASQN', 'x'), 1)");
+    const played = list => run(`($('themeText').value = ${JSON.stringify(list)}, $('themeFind').onclick(), Array.from({ length: 16 }, (_, i) => themesNow().at.get(i)?.h.motif ?? '.').join(''))`);
+    assert.equal(played('HLPDE\nDEGRV'), '....00000111....');
+    assert.equal(played('DEGRV\nHLPDE'), '....11111000....')
+});

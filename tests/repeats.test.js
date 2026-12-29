@@ -212,3 +212,10 @@ test('rows that are not searched fully are named', () => {
     run(`(load('>a\\n${LEFT}${RIGHT}', 'x'), 1)`);
     assert.doesNotMatch($('repeatNote').textContent, /3,000/)
 });
+
+test('a stretch that comes back can be shorter than the window it was found with, as Help says', () => {
+    const copies = (seq, kind) => call('rowRepeats', seq, kind).map(r => r.letters);
+    // Eight equal residues are enough for a window of 12, seven are not.
+    assert.deepEqual(copies('MKTWHLPDEGRVASQNCFYIHLPDEGRVTMLK', 'Protein'), [[[4, 11], [20, 27]]]);
+    assert.deepEqual(copies('MKTWHLPDEGRASQNCFYIHLPDEGRTMLK', 'Protein'), [])
+});
