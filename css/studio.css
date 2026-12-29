@@ -960,7 +960,6 @@ body[data-view=stats] #showNetwork, #netStage #netClose { display: none; }
 #netStage #netBody > .netSaving { grid-column: 2; }
 @media (max-width: 860px) { #netStage #netBody > :is(.netHearing, .netSaving) { grid-column: 1 / -1; } }
 /* Six views still stand in one line beside the panel in a window of medium width. */
-@media (min-width: 861px) and (max-width: 1240px) { #stageButtons button { gap: 5px; font-size: 14px; padding: 8px 8px; } #stageButtons button .ico { width: 17px; height: 17px; } }
 
 /* Which notes the lower piano plays */
 #keysBox .keysSay [role=group] { display: inline-flex; gap: 0; margin-left: 10px; vertical-align: middle; }
@@ -1214,4 +1213,19 @@ body[data-view=stats] #groupTabs button { flex-basis: 40%; }
 @media (min-width: 861px) and (pointer: fine) {
     #panel, #panel :is(p, label, small, .hint, .sub, .moreTip, h4, h5, h6, table, textarea, .toolset h4), #groupTabs button { font-size: 14px; }
     #panel .part > h3 > [aria-expanded] { font-size: 15px; }
+}
+
+/* The buttons above the picture stay on one line. What counts is the width of their own row, which the side panel changes too: first everything in it is a little tighter, then Enlarge shows only its arrows, then the views go without pictures. */
+@media (min-width: 861px) {
+    #screenTop { container: top / inline-size; }
+    @container top (max-width: 985px) {
+        #screenTop > .push { gap: 6px; }
+        #stageButtons { padding: 4px; gap: 4px; }
+        #stageButtons button { gap: 5px; font-size: 14px; padding: 8px 7px; }
+        #stageButtons button .ico { width: 17px; height: 17px; }
+        #screenTop > .push > button:not(.icon, .helpTopic) { padding: 8px 9px; font-size: 14px; }
+        #screenTop > .push > .helpTopic { margin-left: 0; }
+    }
+    @container top (max-width: 835px) { #enlarge[aria-pressed=false] span { display: none; } }
+    @container top (max-width: 775px) { #stageButtons button { padding-inline: 5px; } #stageButtons button .ico { display: none; } }
 }

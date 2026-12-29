@@ -328,3 +328,12 @@ test('beside the picture the text of the side panel is 14px, and its titles stan
     assert.equal(size('#panel .part > h3 > [aria-expanded]'), 15, 'the titles of the panels');
     assert.ok(!/#(screen|tabs|dock|bigPart)\b/.test(block), 'nothing outside the panel changes')
 });
+
+test('the buttons above the picture go by the width of their own row, and Enlarge keeps its name without its word', () => {
+    const css = read('css/studio.css');
+    assert.match(css, /#screenTop \{[^}]*container: top \/ inline-size/);
+    assert.match(css, /@container top \(max-width: 985px\) \{\n[^@]*#stageButtons button \{[^}]*font-size: 14px/);
+    assert.ok(!/@media \(min-width: 861px\) and \(max-width: 1240px\) \{ #stageButtons/.test(css), 'not by the width of the window as well');
+    const { $ } = openStudio();
+    assert.ok($('enlarge').getAttribute('aria-label'), 'a name for when only the arrows show')
+});

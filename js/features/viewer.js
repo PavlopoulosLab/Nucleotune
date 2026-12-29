@@ -335,6 +335,7 @@ window.addEventListener('resize', e => {
 const GROW_ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M12 3h5v5M17 3l-6 6M8 17H3v-5M3 17l6-6"/></svg>';
 function nameEnlarge(on) {
     $('enlarge').setAttribute('aria-pressed', String(on));
+    $('enlarge').setAttribute('aria-label', on ? 'Back to normal' : 'Enlarge');
     $('enlarge').innerHTML = GROW_ICON + '<span>' + (on ? 'Back to normal' : 'Enlarge') + '</span>'
 }
 nameEnlarge(false);
