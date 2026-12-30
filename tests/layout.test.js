@@ -26,7 +26,7 @@ test('one kind of example is in sight at a time, and loading one leaves it there
 });
 
 test('one button opens every kind of file', async () => {
-    const page = openStudio({ url: '?lib=0' }),
+    const page = openStudio({ url: '?lib=0', agreed: true }),
         { run, $ } = page,
         choose = (name, text) => $('fasta').onchange.call({ files: [{ name, size: text.length, text: async () => text }], value: '' });
     page.give('opened', []);
@@ -95,7 +95,7 @@ test('a section of another tab brings that tab with it', () => {
 });
 
 test('each tab opens on its first section, and a link can still open any other', () => {
-    for (const [url, shown] of [['', 'Style and tempo'], ['?lib=0&view=science', 'Conserved stretches'], ['?lib=0&view=data', 'Import'], ['?lib=0&view=stats&tab=9', 'Two or three rows'], ['?tab=0', 'Key and harmony']]) {
+    for (const [url, shown] of [['', 'Load sequences'], ['?lib=0&view=science', 'Conserved stretches'], ['?lib=0&view=data', 'Load sequences'], ['?lib=0&view=stats&tab=9', 'Two or three rows'], ['?tab=0', 'Key and harmony']]) {
         const { run } = openStudio({ url });
         assert.equal(run('pages[page]'), shown, url);
         assert.deepEqual(run("pages.filter((_, i) => $('p' + i) && !$('p' + i).hidden)"), [shown], url)
@@ -113,10 +113,10 @@ test('each workspace shows its groups as tabs side by side, one at a time', () =
         sections = () => run("$('panes').querySelectorAll('.part').filter(p => !p.hidden && !p.classList.contains('none')).map(p => p.querySelector('button').textContent)");
     run("(setView('data'), 1)");
     assert.deepEqual(shown(), ['Import*', 'Dataset', 'Projects']);
-    assert.deepEqual(sections(), ['Import', 'Align sequences']);
+    assert.deepEqual(sections(), ['Load sequences', 'Align sequences']);
     run("($('groupDataset').click(), 1)");
     assert.deepEqual(shown(), ['Import', 'Dataset*', 'Projects']);
-    assert.ok(sections().includes('Range and search') && !sections().includes('Import'));
+    assert.ok(sections().includes('Range and search') && !sections().includes('Load sequences'));
     // A section of the other group brings its group to the front.
     run('(tab(15), 1)');
     assert.deepEqual(shown(), ['Import*', 'Dataset', 'Projects']);

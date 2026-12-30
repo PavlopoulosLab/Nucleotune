@@ -77,10 +77,13 @@ Around them:
 - **Session**, at the top, saves, loads and shares your work, and **Export** holds everything that can be saved
 - **Help** and **Settings**, at the top. Settings has the colors: Light, Dark, High contrast, and Colorblind safe in light or dark
 - **From a database**, what comes back is shown in a window first: tick the records or species to import
+- **One dataset at a time**: all views show the same sequences and what belongs to them. Before a file, an example or a database record replaces your data or is added to them, a window says which of the two happens. Structures, annotations, variants, tracks and values that belong to other sequences are refused
+- **The sound changes with the workspace**: Music plays the full arrangement, while Biology and Analysis play plain notes from the data
+- **On a phone** the picture and the tools take turns, each under a heading that opens and closes it. The menu at the top holds what does not fit beside it, and More opens the rest of the play bar
 
 | Group | Workspace | Sections |
 | --- | --- | --- |
-| **Import** | Data | Import, Align sequences, Findings from the Explorer |
+| **Import** | Data | Load sequences, Align sequences, Findings from the Explorer |
 | **Dataset** | Data | Rows and reference, Range and search |
 | **Projects** | Data | Sessions and sharing |
 | **Compose** | Music | Style and tempo, Key and harmony, Motif melodies, Note map, Find the best notes, Note editor, Music to sequence, Letter groups, Which notes sound |

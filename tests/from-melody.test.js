@@ -28,7 +28,7 @@ test('a letter that rests is never produced, and an empty tune gives nothing', (
 });
 
 const open = () => {
-    const page = openStudio();
+    const page = openStudio({ agreed: true });
     page.run("$('type').value = 'Protein'; load('>a\\nACDEFG'); refresh(); 1");
     return page
 };
@@ -95,7 +95,7 @@ test('a tune made during a tour follows the own note map also when it is loaded 
     for (const [type, letters] of [['RNA', 'ACGUUGCAAC'], ['Protein', 'ACDEFGHIKL']]) {
         const tune = 'C4 D4 E4 F#4 G4 A4 C5',
             start = () => {
-                const page = openStudio();
+                const page = openStudio({ agreed: true });
                 page.run(`$('type').value = '${type}'; load('>a\\n${letters}', 'Mine'); refresh(); remember(); 1`);
                 page.$('tuneNotes').value = tune;
                 return page

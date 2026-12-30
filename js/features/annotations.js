@@ -74,7 +74,7 @@ $('knownGet').onclick = async () => {
         if (rows !== asked) return $('knownMsg').textContent = 'The sequences changed, so these annotations were not used.';
         const replies = got.filter(g => g.value).map(g => g.value);
         $('knownMsg').textContent = '';
-        if (replies.length) addKnown(replies);
+        if (replies.length) await offerKnown(replies);
         if (failed.length) $('knownMsg').textContent += ' Could not get ' + failed.join(', ') + '.'
     } catch (e) {
         $('knownMsg').textContent = e.message
@@ -148,10 +148,10 @@ function hearVariant(n) {
     range();
     tell('Row 1 is on the left and ' + change + ' on the right.')
 }
-ACTIONS.hearVariant = n => {
+ACTIONS.hearVariant = n => replacing('this protein beside a copy with the change', () => {
     hearVariant(n);
     hearIt()
-};
+});
 
 /* what it says */
 const featureName = f => f.type + (f.text ? ', ' + f.text : '');

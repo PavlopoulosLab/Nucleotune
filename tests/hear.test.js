@@ -17,7 +17,7 @@ const pressed = (page, press) => {
 };
 
 test('every Hear button for annotations plays from the start of the range', () => {
-    const page = listening();
+    const page = listening({ agreed: true });
     page.run("($('type').value = 'Protein', load('>HBB_HUMAN P68871\\n' + TOUR_GLOBIN.entry.sequence.value, 'x'), addKnown([TOUR_GLOBIN]), 1)");
     for (const id of ['hearSites', 'hearHarm', 'hearFold']) pressed(page, () => page.$(id).click());
     page.starts();

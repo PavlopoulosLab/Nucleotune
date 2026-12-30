@@ -203,7 +203,7 @@ async function openTune(target) {
             // Tracks with different numbers of notes are lined up as sequences are.
             $('alignText').value = tuneFasta();
             const before = rows;
-            await alignNow();
+            await alignNow(false);
             if (rows === before) return tell($('alignNote').textContent)
         }
         // The tune is read from these notes, so they stay.
@@ -221,10 +221,11 @@ async function openTune(target) {
 }
 for (const [id, target] of [['tuneLoad', 'music'], ['tuneBiology', 'science'], ['tuneAnalysis', 'stats']]) $(id).onclick = () => {
     const alphabet = val('type');
-    return openTune(target).catch(e => {
+    if (!tuneLetters) return;
+    return replacing('the sequences made from this music', () => openTune(target).catch(e => {
         $('type').value = alphabet;
         tell(e.message)
-    })
+    }))
 };
 $('tuneCopy').onclick = () => tuneLetters && SS.download('melody-sequence.fasta', tuneFasta());
 const refreshBeforeTune = refresh;

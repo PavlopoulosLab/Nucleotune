@@ -11,7 +11,10 @@ const ADDRESS = new URLSearchParams(location.search),
     fromAddress = (name, list) => {
         const i = ADDRESS.get(name) ? Number(ADDRESS.get(name)) : -1;
         return within(i, list) ? i : null
-    };
+    },
+    // An address that asks for nothing opens where the sequences come in.
+    ARRIVING = !location.hash.startsWith('#s=') && !['demo', 'lib', 'pair', 'style', 'method', 'mode', 'tab', 'view', 'tune', 'tour', 'from', 'api'].some(k => ADDRESS.has(k)),
+    arrive = () => tab(IMPORT);
 
 function openSampleLink() {
     let i;
@@ -66,6 +69,7 @@ applyState = orAsBefore(applyState);
 if (!restoreWork(openLinkOverWork)) {
     openSampleLink();
     openShareLink();
+    if (ARRIVING) arrive();
     startUndo({ work: null })
 }
 {

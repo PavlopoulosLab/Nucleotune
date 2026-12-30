@@ -1,11 +1,11 @@
 'use strict';
 // One window for whatever comes back from a database: what was found, with tick boxes to choose what to import.
-document.body.insertAdjacentHTML('beforeend', '<dialog id="pickBox" aria-labelledby="pickTitle"><h2 id="pickTitle"></h2><p id="pickIntro"></p>' +
+document.body.insertAdjacentHTML('beforeend', '<dialog id="pickBox" aria-labelledby="pickTitle"><h2 id="pickTitle"></h2><p id="pickIntro"></p><p id="pickEffect"></p>' +
     '<div class="row compact" id="pickAllRow"><button id="pickAll">Select all</button><button id="pickNone">Select none</button><span id="pickCount" class="hint" role="status"></span></div>' +
     '<div id="pickScroll"><table id="pickTable"></table></div><p id="pickNote" class="hint"></p><div class="row" id="pickActions"></div></dialog>');
 
 // Opens the window and answers with the rows chosen and the button pressed, or with nothing when it is closed.
-// columns: headings; items: rows of cells; checked: the rows ticked at first; actions: [{ label, value, primary, least }]; most: how many rows may be ticked.
+// effect: whether the choice will 'replace' what is open or 'add' to it, which the window says; columns: headings; items: rows of cells; checked: the rows ticked at first; actions: [{ label, value, primary, least }]; most: how many rows may be ticked.
 // There is one window, so a second list waits until the first is answered.
 let pickTurn = Promise.resolve();
 function pickFrom(options) {
@@ -13,9 +13,10 @@ function pickFrom(options) {
     pickTurn = turn.catch(() => {});
     return turn
 }
-function showPick({ title, intro = '', note = '', columns, items, checked = [], single = false, most = Infinity, actions }) {
+function showPick({ title, effect, intro = '', note = '', columns, items, checked = [], single = false, most = Infinity, actions }) {
     $('pickTitle').textContent = title;
     $('pickIntro').textContent = intro;
+    $('pickEffect').textContent = effect === 'replace' ? replaceWords() : effect === 'add' ? addWords() : '';
     $('pickNote').textContent = note;
     $('pickAllRow').hidden = single || items.length < 3;
     const kind = single ? 'radio' : 'checkbox',

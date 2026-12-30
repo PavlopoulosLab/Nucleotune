@@ -142,7 +142,7 @@ test('annotations are kept in a session, undone, and dropped with new sequences'
 });
 
 test('only accessions are asked for, from the two databases', async () => {
-    const { run, $ } = openStudio({ url: '?lib=1&view=science' });
+    const { run, $ } = openStudio({ url: '?lib=1&view=science', agreed: true });
     run(`globalThis.asked = []; globalThis.fetch = (url, o) => { asked.push([url, o.credentials, o.referrerPolicy]); return Promise.resolve({ ok: true, headers: { get: () => null }, json: () => Promise.resolve(${JSON.stringify(ENTRY)}), text: () => Promise.resolve(${JSON.stringify(CSV)}) }) }; $('knownGet').click(); 1`);
     for (let i = 0; i < 20; i++) await new Promise(r => setTimeout(r, 1));
     const asked = run('asked');

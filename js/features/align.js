@@ -23,7 +23,8 @@ function alignInput() {
     }
     return list.filter(x => x.seq)
 }
-async function alignNow() {
+// `ask` is false where the visitor has agreed already.
+async function alignNow(ask = true) {
     const list = alignInput(),
         say = s => $('alignNote').textContent = s,
         run = ++alignRuns,
@@ -44,6 +45,7 @@ async function alignNow() {
         $('alignGo').disabled = false
     }
     while (!step.done) step = work.next();
+    if (ask && await replacing('the ' + list.length + ' aligned sequences', () => true) === false) return say('The alignment was not loaded.');
     remember();
     load(step.value.map((seq, k) => '>' + list[k].name + '\n' + seq).join('\n'), 'Aligned here');
     remember();

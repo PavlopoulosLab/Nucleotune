@@ -277,12 +277,12 @@ $('regionsCsv').onclick = () => {
     findRuns();
     csv('regions', ['type', 'start', 'end', 'motif', 'copies'], regionsList.map(([a, b, m, k]) => [val('regionType'), a + 1, b + 1, m, k]))
 };
-$('globins').onclick = () => {
+$('globins').onclick = () => replacing(shelf[0][0], () => {
     pick(0);
     chooseBio(4);
     tab(8, true)
-};
-$('testRepeat').onclick = () => {
+}, true);
+$('testRepeat').onclick = () => replacing('a made-up repeat', () => {
     let s = sampleTrial(7, 0, 1);
     $('type').value = 'Protein';
     load('>Repeat demonstration\n' + s[0], 'Tandem repeat · synthetic');
@@ -291,15 +291,15 @@ $('testRepeat').onclick = () => {
     chooseBio(0);
     $('regionType').selectedIndex = 0;
     findRuns()
-};
-$('testBlock').onclick = () => {
+}, true);
+$('testBlock').onclick = () => replacing('a made-up conserved block', () => {
     let s = sampleTrial(22, 1, 2);
     $('type').value = 'Protein';
     load(s.map((x, i) => '>Member ' + (i + 1) + '\n' + x).join('\n'), 'Conserved block · synthetic');
     chooseBio(3);
     $('regionType').selectedIndex = 1;
     findRuns()
-};
+}, true);
 
 function sampleTrial(seed, task, quarter) {
     let rng = () => rnd(++seed * 3323),

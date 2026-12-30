@@ -6,7 +6,9 @@ import { Page, Option, Storage } from './dom.js';
 const root = new URL('../../', import.meta.url);
 export const read = path => readFileSync(new URL(path, root), 'utf8');
 
-export function openStudio({ file = 'studio.html', confirm = () => true, url = '', sessionStorage = new Storage(), localStorage = new Storage(), navigation = 'navigate', has = {} } = {}) {
+// `agreed` is for tests of something else than the questions before data are replaced or added to: each is answered with
+// yes at once.
+export function openStudio({ agreed = false, file = 'studio.html', confirm = () => true, url = '', sessionStorage = new Storage(), localStorage = new Storage(), navigation = 'navigate', has = {} } = {}) {
     const document = new Page(read(file)),
         [, search, hash] = /^(\?[^#]*)?(#.*)?$/.exec(url).map(x => x ?? ''),
         listeners = {},
@@ -46,8 +48,11 @@ export function openStudio({ file = 'studio.html', confirm = () => true, url = '
     page.window = page;
     vm.createContext(page);
     for (const script of document.querySelectorAll('script[src]')) {
-        vm.runInContext(read(script.attrs.src), page, { filename: script.attrs.src })
+        // Without the mark of its version.
+        const path = script.attrs.src.split('?')[0];
+        vm.runInContext(read(path), page, { filename: path })
     }
+    if (agreed) vm.runInContext('replacing = (what, go) => go(); adding = (what, where, go) => go(); askChange = () => Promise.resolve(true)', page);
     return {
         // Results come back as plain JSON, so values from the page compare cleanly.
         run: code => {

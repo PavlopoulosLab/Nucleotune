@@ -11,7 +11,7 @@ const ONE = 'GSKAVLDTPNHFEKLSAVGGKDLTPSANVLHEFKDSG',
     align = `$('type').value = 'Protein'; load('>one\\n${ONE}\\n>two\\n${TWO}\\n>three\\n${'ACDEFGHIKLMNPQRSTVWYACDEFGHIKLMNPQRST'}'); preset(13); setView('science');`,
     add = (list = [['one.pdb', pdb(ONE)], ['two.pdb', pdb(TWO, 'B', { 20: 9 })]]) => `addStructures(${JSON.stringify(list.map(([name, text]) => ({ name, text })))});`;
 const open = (extra = '') => {
-    const page = openStudio({ url: '?demo=1' });
+    const page = openStudio({ url: '?demo=1', agreed: true });
     page.run(align + add() + extra + ';1');
     return page
 };

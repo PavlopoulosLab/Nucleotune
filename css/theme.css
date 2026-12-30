@@ -182,3 +182,17 @@ input[type=checkbox] { accent-color: var(--accent); }
 #explainText { flex: 1; margin: 0; color: inherit; max-width: none; }
 .explained { outline: 3px solid var(--orange); outline-offset: 2px; }
 .theme-pick { max-width: 12em; }
+
+/* The loading page: the logo dances until everything is in place. It covers the page from the start, but the logo waits a moment, so that a quick start does not flicker. If a script never comes, the page shows what there is. */
+#loading { display: none; }
+.starting #loading, #loading.on { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; padding: 20px; background: var(--bg); text-align: center; }
+.starting #loading { animation: leave 0s 15s forwards; }
+#loading .logo { width: min(170px, 40vw); transform-origin: 50% 85%; animation: rise .3s .25s both, dance 1.8s ease-in-out infinite; }
+#loading .logo img { width: 100%; height: auto; }
+#loadingSays { margin: 0; color: var(--text); font-size: 18px; font-weight: 650; animation: rise .3s .25s both; }
+.starting #loadingHide { display: none; }
+@keyframes rise { from { opacity: 0; } }
+@keyframes leave { to { visibility: hidden; } }
+@keyframes dance { 0%, 100% { transform: rotate(-7deg) translateY(0); } 25% { transform: rotate(0deg) translateY(-14px); } 50% { transform: rotate(7deg) translateY(0); } 75% { transform: rotate(0deg) translateY(-10px); } }
+@media (prefers-reduced-motion: reduce) { #loading .logo { animation: none; } }
+@media (scripting: none) { .starting #loading { display: none; } }

@@ -64,7 +64,7 @@ test('tracks from a session are checked before use', () => {
 });
 
 const open = () => {
-        const page = openStudio({ url: '?lib=0&view=science' });
+        const page = openStudio({ url: '?lib=0&view=science', agreed: true });
         page.run("($('type').value = 'DNA', load('>geneA some words\\nAC-GTACG\\n>geneB\\nACTGTACG'), 1)");
         return page
     },

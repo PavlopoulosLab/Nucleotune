@@ -11,7 +11,7 @@ const SS = globalThis.SS,
     AA = 'ACDEFGHIKLMNPQRSTVWY',
     fasta = seqs => seqs.map((s, i) => '>r' + i + '\n' + s).join('\n'),
     open = (seqs, type = 'Protein', url = '') => {
-        const page = openStudio({ url });
+        const page = openStudio({ url, agreed: true });
         page.run(`$('type').value = '${type}'; load(${JSON.stringify(typeof seqs === 'string' ? seqs : fasta(seqs))}, 'Test'); breathe = () => Promise.resolve(); 1`);
         return page
     },

@@ -1,6 +1,7 @@
 'use strict';
 // The tabs share one loaded sequence and one transport.
-const LISTEN = 11;
+const LISTEN = 11,
+    IMPORT = 15;
 const EXPORTS = MENU[EXPORT][2],
     VIEW_TABS = Object.fromEntries(Object.entries(VIEW_GROUPS).map(([name, groups]) => [name, groups.flatMap(k => MENU[k][2])]));
 // The musician shapes the sound, and Data saves it. The scientist and the statistician hear the data itself, with nothing to set.
@@ -135,11 +136,26 @@ tab = function(i, scroll) {
     showTab(i, scroll)
 };
 
+// Music plays an arrangement and Biology plain notes, so the same sequences sound different after a change of tab. The
+// first time in each direction a message says why. About this mode, beside the listening mode, says it for good.
+const soundSaid = new Set();
+function sayWhySoundChanged(before) {
+    const now = soundOf(view);
+    if (before.sound === now || before.mode === val('mode') || soundSaid.has(now)) return;
+    soundSaid.add(now);
+    const name = VIEW_NAMES[view];
+    tell('The sound changes with the tab. ' + (val('mode') === 'Arranged' ? name + ' plays the full arrangement.' + (now === 'music' && before.mode === 'Direct' ? ' Biology and Analysis play plain notes from the data.' : '') :
+        now === 'science' && val('mode') === 'Direct' ? name + ' plays plain notes from the data, so that you hear only what is there.' + (before.mode === 'Arranged' ? ' Music keeps the full arrangement.' : '') :
+        name + ' is set to ' + listeningName() + '.'))
+}
+
 // On a phone the piano gives way to the panel of the tab that is chosen.
 for (const b of document.querySelectorAll('[data-view-button]')) b.onclick = () => {
     roomForPanel();
     foldPanel(false);
+    const before = { view, sound: soundOf(view), mode: val('mode') };
     setView(b.dataset.viewButton);
+    sayWhySoundChanged(before);
     // A tab opens with all its sections closed, so that everything it offers is in sight.
     foldSections();
     $('panes').scrollTop = 0

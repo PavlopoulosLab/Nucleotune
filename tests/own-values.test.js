@@ -31,7 +31,7 @@ test('a sliding window gives the mean of the values around each column', () => {
 });
 
 const open = () => {
-    const page = openStudio({ url: '?lib=0&view=science&mode=Direct' }), { run, $ } = page;
+    const page = openStudio({ url: '?lib=0&view=science&mode=Direct', agreed: true }), { run, $ } = page;
     page.set = (id, value) => ($(id).value = value, run("refresh(); 1"));
     page.note = i => run(`events().find(e => e.src === 'Row 1' && e.i === ${i})`);
     return page
@@ -40,7 +40,7 @@ const TABLE = 'position,up,half\n' + Array.from({ length: 60 }, (_, i) => i + 1 
 
 test('each value can be heard as pitch, loudness, length, instrument, place and roughness', () => {
     const page = open(), { run, $, set, note } = page;
-    run(`addValues(${JSON.stringify(TABLE)}, 'my.csv'); 1`);
+    run(`addValues(${JSON.stringify(TABLE)}); 1`);
     assert.equal(run('ownTracks.length'), 2);
     const plain = [note(2), note(50)];
     set('ownPitch', '0');
@@ -68,7 +68,7 @@ test('each value can be heard as pitch, loudness, length, instrument, place and 
 test('values belong to one row when they count its letters, and can color the letters', () => {
     const page = open(), { run, $, set, note } = page;
     $('ownFor').value = '1';
-    run(`addValues(${JSON.stringify(TABLE)}, 'my.csv'); 1`);
+    run(`addValues(${JSON.stringify(TABLE)}); 1`);
     const before = note(20).p;
     set('ownPitch', '0');
     assert.equal(note(20).p, before);

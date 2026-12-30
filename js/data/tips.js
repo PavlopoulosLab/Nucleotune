@@ -52,9 +52,10 @@ SS.TIPS = {
     restore: 'Opens a session file you saved earlier, with its sequences and every setting. It replaces what is loaded now.',
     project: 'Saves the sequences and every setting in one file on your computer. Load session brings it all back.',
     share: 'Makes a link and a QR code that carry your settings. Your sequences are never in the link.',
+    aboutLink: 'The last update, how to cite Nucleotune, and where its code is.',
     helpLaunch: 'Opens the full Help, with a topic for every part of the Studio. The ? key does the same.',
     'data themePick': 'Colors of the page: light, dark, high contrast, or safe for color blindness in light or dark.',
-    menuOpen: 'Settings: the colors of the app, What is this?, privacy and the license.',
+    menuOpen: 'Settings: the colors of the app, What is this?, privacy and the license. On a narrow screen also Export, Compare, Explain, Help, About and sessions.',
     sessionOpen: 'Saves your work as a session file, loads one, or shares it as a link.',
     saveTop: 'Saves your session as one file on this computer: sequences, notes, sound and results. Open that file later to go on where you stopped.',
     loadTop: 'Opens a session file you saved before. Undo brings back what is open now.',
@@ -96,7 +97,7 @@ SS.TIPS = {
     pickTable: 'What the database sent back. Tick the rows to import.',
     example: 'Made-up sequences with a known pattern, for checking what a mode or a measurement does.',
     demo: 'Loads the chosen test pattern with a style of its own. It replaces your sequences, key, tempo and mixer settings.',
-    fasta: 'Reads a file from your computer and loads it at once. Nothing is uploaded. It can be an alignment, a structure, variants or a saved session.',
+    fasta: 'Reads a file from your computer. If data of your own are open, a window asks first. Nothing is uploaded. It can be an alignment, a structure, variants or a saved session.',
     type: 'What the letters are. Auto guesses, and a file you choose is always read with Auto. If the guess is wrong, choose the type here and press Load alignment.',
     load: 'Loads the text in the box above in place of the current sequences.',
     clear: 'Empties the text box. What is loaded and playing stays.',
@@ -105,8 +106,15 @@ SS.TIPS = {
     contig: 'If the file has several contigs or chromosomes, the exact name of the one to use, such as chr1.',
     variants: 'One change per line: position, reference letter, new letter. The text of a VCF file works too.',
     vcf: 'Reads variants from a VCF, CSV or TSV file on your computer.',
-    apply: 'Places the variants on the alignment. Those that do not match the reference letter are skipped and counted.',
+    apply: 'Places the variants on the alignment. Those that do not match the reference letter are skipped and counted, and if most do not match you are asked first.',
     remove: 'Takes all variants off the alignment.',
+
+    /* one dataset at a time, the phone and the loading page */
+    shelfDetails: 'Shows under every example what it is, how alike its rows are and which structures come with it.',
+    changePick: 'Which chain of the structure to open. Each has a sequence of its own.',
+    pictureFold: 'Opens or closes the picture. On a phone the picture and the tools take turns.',
+    barMore: 'Opens or closes the rest of the play bar. It has the listening mode, tempo, volume, loop, piano and the part to play.',
+    loadingHide: 'Closes the loading page. What was asked for goes on loading.',
 
     /* the score */
     showRows: 'The letters with room for more rows, under a strip that shows the whole alignment.',
@@ -237,7 +245,7 @@ SS.TIPS = {
     'group notes': 'Which note each letter gets, which letters sound, and single notes to edit.',
     'group analyze': 'Measure, compare and test the sequences.',
     'group save': 'Save sound, video, sheet music, figures, tables and sessions.',
-    foldPanel: 'Folds the panel to a strip of icons at the left edge. Any icon opens it again.',
+    foldPanel: 'Folds the panel to a strip of icons at the left edge. Any icon opens it again. On a narrow screen it opens or closes the tools.',
     panelEdge: 'Drag the right edge of the panel to make it wider or narrower. Arrow keys work too; Home or a double click resets it.',
 
     /* the sections of the panel */

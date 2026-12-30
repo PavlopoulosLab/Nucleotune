@@ -48,6 +48,9 @@
         return titles.get(e) ?? ''
     }
     SS.explanationOf = e => {
+        // What a choice holds is told by the choice itself, and in full.
+        const about = e.getAttribute('data-about');
+        if (about) return about;
         const text = Object.hasOwn(TIPS, SS.tipKey(e) ?? '') ? TIPS[SS.tipKey(e)] : '',
             // A title that only repeats the name says nothing new.
             title = e.getAttribute('title') ?? (e.title || titles.get(e)) ?? '',
@@ -136,7 +139,7 @@
             shown = control;
             home(control).append(tip);
             // An icon needs its name said.
-            tip.textContent = SS.brief((control.getAttribute('data-section') !== null ? control.getAttribute('aria-label') + '. ' : '') + text);
+            tip.textContent = control.getAttribute('data-about') || SS.brief((control.getAttribute('data-section') !== null ? control.getAttribute('aria-label') + '. ' : '') + text);
             tip.hidden = false;
             put(place, x)
         }, tip.hidden ? WAIT : LINGER)

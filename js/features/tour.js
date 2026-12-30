@@ -93,7 +93,7 @@ function startTour(i) {
     keepTake();
     remember();
     // The work is copied, because parts of it, such as the note map, are changed in place.
-    touring = { steps: TOURS[i][2], at: 0, before: present, past: [...past], future: [...future], work: JSON.parse(JSON.stringify(workNow())), view, page, pos, look: { ...kept }, shut: $('p' + page).hidden, typed: { input: val('input') === raw ? null : val('input'), variants: val('variants') === variantText ? null : val('variants') } };
+    touring = { asks: replaceable(), steps: TOURS[i][2], at: 0, before: present, past: [...past], future: [...future], work: JSON.parse(JSON.stringify(workNow())), view, page, pos, look: { ...kept }, shut: $('p' + page).hidden, typed: { input: val('input') === raw ? null : val('input'), variants: val('variants') === variantText ? null : val('variants') } };
     $('tourTitle').textContent = TOURS[i][0];
     $('tour').hidden = false;
     document.body.classList.add('touring');
@@ -152,6 +152,7 @@ function showStep(sounds = true) {
     $('tourCount').textContent = touring.at + 1 + ' of ' + touring.steps.length;
     $('tourBack').disabled = !touring.at;
     $('tourAgain').hidden = !step.play;
+    reveal($(step.at ?? 'aligncard'));
     $(step.at ?? 'aligncard').scrollIntoView({ block: 'nearest' });
     $('tourNext').textContent = touring.at === touring.steps.length - 1 ? 'Finish' : 'Next';
     if (step.play && sounds) playStep()

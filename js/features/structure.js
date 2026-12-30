@@ -40,8 +40,8 @@ function shapeWorth(shape, row) {
     return shape.identity + (title.includes(id) ? .002 : 0) + (title.includes(id + '_' + shape.chain.toUpperCase()) ? .001 : 0)
 }
 
-// Gives every row the chain that fits it best. Files: [{ name, text }].
-function addStructures(files) {
+// Finds for every row the chain that fits it best, and changes nothing yet. Files: [{ name, text }].
+function planStructures(files) {
     const chains = [],
         problems = [];
     for (const { name, text } of files) {
@@ -77,7 +77,10 @@ function addStructures(files) {
         if (next[j] === shapes[j]) next[j] = shape;
         else waiting.push({ name, row: shortName(j) })
     }
-    const changed = rows.map((_, j) => j).filter(j => next[j] && next[j] !== shapes[j]),
+    return { chains, problems, next, waiting, changed: rows.map((_, j) => j).filter(j => next[j] && next[j] !== shapes[j]) }
+}
+function addStructures(files) {
+    const { chains, problems, next, waiting, changed } = planStructures(files),
         found = changed.length,
         unused = files.map(f => f.name).filter(n => chains.some(c => c.name === n) && !chains.some(c => c.name === n && c.fits.length)),
         notes = changed.filter(j => shapes[j] && (shapes[j].name !== next[j].name || shapes[j].identity > next[j].identity)).map(j =>
@@ -110,7 +113,9 @@ function addStructures(files) {
 // A structure holds its own sequence, so it can be played without an alignment.
 $('shapeLoad').onclick = () => {
     const c = loose[num('shapeChain')];
-    if (!c) return;
+    if (c) return replacing(stem(c.name), () => openAlone(c))
+};
+function openAlone(c) {
     const fit = SS.fitChain(c.chain, c.chain.seq);
     if (!fit) return $('shapeMsg').textContent = 'This chain is too short or too long to be opened on its own.';
     const name = (stem(c.name) + '_' + c.chain.id).replace(/[\r\n>]/g, ' ');
@@ -120,14 +125,14 @@ $('shapeLoad').onclick = () => {
     refresh();
     $('shapeMsg').textContent = 'Playing the sequence of ' + name + '. Residues that are missing from the structure are missing here too.';
     showShapes()
-};
+}
 
-async function openStructures(list) {
+async function openStructures(list, together) {
     const files = [];
     if (list.some(f => f.size > MAX_STRUCTURE)) return tell('Choose structure files under 60 MB.');
     for (const f of list) files.push({ name: f.name, text: await f.text() });
     showStructure();
-    addStructures(files);
+    await offerFiles(files, together);
     tell($('shapeMsg').textContent)
 }
 $('shapeFiles').onchange = async function() {
@@ -148,7 +153,12 @@ function structureCodes(text) {
 }
 const rowAccessions = () => [...new Set(rows.flatMap(r => SS.sourceLinks(r.name)).filter(x => x.source === 'UniProt').map(x => x.text))].slice(0, MAX_CODES);
 
-async function request(url, type) {
+const SITES = { 'rest.uniprot.org': 'UniProt', 'alphafold.ebi.ac.uk': 'AlphaFold DB', 'files.rcsb.org': 'the Protein Data Bank' };
+function request(url, type) {
+    return whileLoading('Waiting for ' + (SITES[url.split('/')[2]] ?? 'the database'), ask(url, type))
+}
+// Without the loading page, for what nobody waits for.
+async function ask(url, type) {
     const r = await fetch(url, { signal: AbortSignal.timeout(30000), credentials: 'omit', referrerPolicy: 'no-referrer' });
     if (!r.ok) throw Error(r.status === 404 ? 'not found' : 'HTTP ' + r.status);
     // The size that is announced is that of the packed answer, so the text itself is measured.
@@ -163,8 +173,8 @@ async function modelRecord(code) {
     const records = await request('https://alphafold.ebi.ac.uk/api/prediction/' + code, 'json');
     return records.find(x => x.uniprotAccession === code) ?? records[0]
 }
-async function getStructure(code) {
-    if (code.length === 4) return { name: code + '.cif', text: await request('https://files.rcsb.org/download/' + code + '.cif', 'text') };
+async function getStructure(code, get = request) {
+    if (code.length === 4) return { name: code + '.cif', text: await get('https://files.rcsb.org/download/' + code + '.cif', 'text') };
     return modelFile(code, await modelRecord(code))
 }
 async function modelFile(code, record) {
@@ -184,9 +194,12 @@ async function getModel(code) {
         const record = await modelRecord(code);
         if (rows !== asked) return $('remote').textContent = 'The sequences changed, so ' + code + ' was not loaded.';
         const text = SS.modelFasta(record);
-        $('type').value = 'Protein';
-        load(text, 'AlphaFold DB · ' + code);
-        preset(3);
+        if (await replacing(code + ' and its model', () => {
+                $('type').value = 'Protein';
+                load(text, 'AlphaFold DB · ' + code);
+                preset(3);
+                return true
+            }) === false) return $('remote').textContent = 'Nothing imported.';
         loaded = rows;
         const file = await modelFile(code, record);
         if (rows !== loaded) return notUsed();
@@ -201,16 +214,17 @@ async function getModel(code) {
         $('fetchBtn').disabled = false
     }
 }
-async function getStructures(codes) {
+// `together` is for those that come with sequences the visitor has just chosen.
+async function getStructures(codes, together = false, get = request) {
     const asked = rows;
     $('shapeGet').disabled = $('shapeExample').disabled = true;
     $('shapeMsg').textContent = 'Requesting ' + codes.join(', ') + '…';
     try {
-        const got = await Promise.allSettled(codes.map(getStructure)),
+        const got = await Promise.allSettled(codes.map(code => getStructure(code, get))),
             failed = got.flatMap((g, k) => g.status === 'rejected' ? [codes[k] + ' (' + g.reason.message + ')'] : []);
         if (rows !== asked) return $('shapeMsg').textContent = 'The sequences changed, so these structures were not used.';
         const files = got.filter(g => g.value).map(g => g.value);
-        if (files.length) addStructures(files);
+        if (files.length) await offerFiles(files, together);
         else $('shapeMsg').textContent = '';
         if (failed.length) $('shapeMsg').textContent += ' Could not get ' + failed.join(', ') + '. You can download the file from its database and choose it here.'
     } finally {
@@ -227,11 +241,11 @@ $('shapeGet').onclick = () => {
 $('shapeIds').onkeydown = e => {
     if (e.key === 'Enter') $('shapeGet').click()
 };
-$('shapeExample').onclick = () => {
+$('shapeExample').onclick = () => replacing(shelf[0][0], () => {
     pick(0);
     showStructure();
-    getStructures(['1A3N', '3HRW', '9H0M'])
-};
+    return getStructures(['1A3N', '3HRW', '9H0M'], true)
+}, true);
 
 // New sequences leave the old structures behind.
 const loadBeforeShapes = load;

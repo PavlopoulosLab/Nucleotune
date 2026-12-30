@@ -68,6 +68,7 @@ $('manualGo').onclick=()=>{
  }
  let el=at===d.tab?document.querySelector(d.selector):partOf(at);
  for(let up=el;up;up=up.parentElement)if(up.tagName==='DETAILS')up.open=true;
+ if(el)reveal(el);
  if(el)el.scrollIntoView({block:at<0?'nearest':'start'})
 };
 dialog.onkeydown=e=>e.stopPropagation();

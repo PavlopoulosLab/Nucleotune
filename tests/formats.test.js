@@ -54,7 +54,7 @@ test('the sample Clustal and Stockholm files play exactly like the FASTA one', (
 });
 
 test('pasted data is not given the alphabet of the example before it', () => {
-    const { run, $ } = openStudio(),
+    const { run, $ } = openStudio({ agreed: true }),
         paste = text => {
             $('input').value = text;
             $('input').oninput();

@@ -8,19 +8,33 @@ const figuresOf = (seqs, k) => {
     return [...identity === null ? [] : [Math.round(identity * 100) + '% identity'], !gaps ? 'No gaps' : share ? share + '% gaps' : 'Under 0.1% gaps']
 };
 const seqsOf = fasta => fasta.split(/^>/m).slice(1).map(r => r.split('\n').slice(1).join('').trim());
-const shelfBadges = x => {
+const shelfFacts = x => {
     const ids = x[2],
         n = shelfRows(x),
         codes = shelfStructures[ids],
         found = shelfVariants[ids]?.text.split('\n').length - 1;
-    if (SS.MATRICES[ids]) return '<span class="badges"><span>' + (x[1] === 'DNA' ? 'Matrix, ' : 'Profile, ') + SS.readMatrix(SS.MATRICES[ids]).positions.length + ' positions</span></span>';
-    return '<span class="badges"><span>' + (n > 1 ? 'Aligned, ' + n + ' rows' : 'One sequence') + '</span>' + (n > 1 ? figuresOf(seqsOf(x[1] === 'RNA' ? families[ids].replace(/^(?!>).*/gm, l => l.replaceAll('T', 'U')) : families[ids]), x[1]).map(s => '<span>' + s + '</span>').join('') : '') + (codes ? '<span class="has3d">3D: ' + codes.join(', ') + '</span>' : '') + (found ? '<span class="hasVariants">' + found + ' variants</span>' : '') + '</span>'
+    if (SS.MATRICES[ids]) return [(x[1] === 'DNA' ? 'Matrix, ' : 'Profile, ') + SS.readMatrix(SS.MATRICES[ids]).positions.length + ' positions'];
+    return [
+        n > 1 ? 'Aligned, ' + n + ' rows' : 'One sequence',
+        ...n > 1 ? figuresOf(seqsOf(x[1] === 'RNA' ? families[ids].replace(/^(?!>).*/gm, l => l.replaceAll('T', 'U')) : families[ids]), x[1]) : [],
+        ...codes ? ['3D: ' + codes.join(', ')] : [],
+        ...found ? [found + ' variants'] : []
+    ]
 };
+// The button has the name and the marks to choose by. The rest is in the words that show for the pointer and the
+// keyboard, and under the name once Details is on, since a finger cannot rest on a button.
+const shelfBadges = x => {
+    if (SS.MATRICES[x[2]]) return '<span class="badges"><span>' + shelfFacts(x)[0] + '</span></span>';
+    const n = shelfRows(x),
+        found = shelfVariants[x[2]]?.text.split('\n').length - 1;
+    return '<span class="badges">' + (n > 1 ? '<span>' + n + ' rows</span>' : '') + (shelfStructures[x[2]] ? '<span class="has3d">3D</span>' : '') + (found ? '<span class="hasVariants">' + found + ' variants</span>' : '') + '</span>'
+};
+const choiceButton = (action, name, about, facts = [], badges = '') => '<button ' + action + ' data-about="' + esc(about.replace(/[.?!]?$/, '.') + (facts.length ? ' ' + facts.join(', ') + '.' : '')) + '">' + name + badges + '<small class="more">' + about + (facts.length ? '<br>' + facts.join(' · ') : '') + '</small></button>';
 // What an example brings, for its place in a list: variants first, then structures, then many rows, then a few, then the order of the list.
 const shelfRank = x => (shelfVariants[x[2]] ? 8 : 0) + (shelfStructures[x[2]] ? 4 : 0) + (shelfRows(x) > 5 ? 2 : shelfRows(x) > 1 ? 1 : 0);
 const shelfChoices = wanted => '<div class="choices">' + shelf.map((x, i) => [x, i]).filter(([x]) => wanted(x) && !shelfRetired.has(x[0]))
     .sort(([a, i], [b, j]) => shelfRank(b) - shelfRank(a) || i - j)
-    .map(([x, i]) => '<button ' + act('pick', i) + '>' + x[0] + '<small>' + x[4] + '</small>' + shelfBadges(x) + '</button>').join('') + '</div>';
+    .map(([x, i]) => choiceButton(act('pick', i), x[0], x[4], shelfFacts(x), shelfBadges(x))).join('') + '</div>';
 // The public databases that can be looked up. Only services that let a browser read their answers belong here.
 const NCBI_FASTA = id => 'https://eutils.ncbi.nlm.nih.gov/entrez/eutils/efetch.fcgi?db=nuccore&id=' + id + '&rettype=fasta&retmode=text',
     DATABASES = {
@@ -56,20 +70,26 @@ ACTIONS.shelf = id => {
     })
 };
 ACTIONS.shelf('shelf3d');
+$('shelves').insertAdjacentHTML('beforebegin', '<div class="row compact" id="shelfTop"><span class="hint">Point at an example to read about it.</span><button id="shelfDetails" aria-pressed="false">Details</button></div><p class="hint" id="shelfBrings">An example also sets its own key, tempo and mixer. Undo brings yours back.</p>');
+$('shelfDetails').onclick = () => {
+    const on = $('shelfDetails').getAttribute('aria-pressed') !== 'true';
+    $('shelfDetails').setAttribute('aria-pressed', String(on));
+    $('library').classList.toggle('details', on)
+};
 // A choice from the shelf, unlike a link or a test, also brings the structures, once the Scientist tab is opened.
 let laterStructures = null,
     laterFor = null; // the rows they belong to
 function fetchLater() {
     const codes = laterStructures;
     laterStructures = null;
-    if (codes && rows === laterFor) getStructures(codes).catch(e => $('shapeMsg').textContent = e.message)
+    if (codes && rows === laterFor) getStructures(codes, true, ask).catch(e => $('shapeMsg').textContent = e.message)
 }
-ACTIONS.pick = i => {
+ACTIONS.pick = i => replacing(shelf[i][0], () => {
     pick(i);
     laterStructures = shelfStructures[shelf[i][2]] ?? null;
     laterFor = rows;
     if (view === 'science') fetchLater()
-};
+}, true);
 $('lookup').innerHTML = '<h4>One record</h4><div class="row compact"><select id="db" aria-label="Database">' + opts(Object.keys(DATABASES)) + '</select><input id="accession" placeholder="P69905" aria-label="Accession or name" aria-describedby="dbAbout"><button id="fetchBtn" class="primary">Fetch record</button></div><p id="dbAbout">' + DATABASES['UniProt · protein'].about + '</p><p id="remote" role="status"></p><div><h4>Similar sequences</h4><p>Hands one of your sequences to NCBI in a new tab.</p><div class="row compact"><button id="blast">BLAST at NCBI</button></div></div>';
 
 function pick(i) {
@@ -124,11 +144,11 @@ $('fetchBtn').onclick = async function() {
     this.disabled = true;
     $('remote').textContent = 'Requesting ' + id + '…';
     try {
-        let r = await fetch(source, {
+        let r = await whileLoading('Waiting for ' + db.split(' · ')[0], fetch(source, {
             signal: AbortSignal.timeout(18000),
             credentials: 'omit',
             referrerPolicy: 'no-referrer'
-        });
+        }));
         if (!r.ok) throw Error('HTTP ' + r.status);
         let src = '',
             stream = r.body.getReader(),
@@ -154,7 +174,8 @@ $('fetchBtn').onclick = async function() {
         if (letters.length > 20000) throw Error('Choose a record of up to 20,000 letters');
         const answer = await pickFrom({
             title: 'Import ' + id + '?',
-            intro: db + ' sent this record. Importing it replaces the sequences now open, which Undo brings back.',
+            effect: 'replace',
+            intro: db + ' sent this record.',
             columns: ['Record', 'Type', 'Letters', 'Starts with'],
             items: [[head.slice(1, 90), type, letters.length, letters.slice(0, 24) + (letters.length > 24 ? '…' : '')]],
             checked: [0],
@@ -185,16 +206,19 @@ async function getProfile(id, button) {
     button.disabled = true;
     $('remote').textContent = 'Requesting the profile of ' + id + ' from InterPro…';
     try {
-        const r = await fetch(SS.pfamUrl(id).replace('alignment:seed', 'hmm'), { signal: AbortSignal.timeout(30000), credentials: 'omit', referrerPolicy: 'no-referrer' });
+        const r = await whileLoading('Waiting for InterPro', fetch(SS.pfamUrl(id).replace('alignment:seed', 'hmm'), { signal: AbortSignal.timeout(30000), credentials: 'omit', referrerPolicy: 'no-referrer' }));
         if (r.status === 429) throw Error('InterPro is busy. Try again in a minute.');
         if (r.status === 204 || r.status === 404) throw Error('InterPro has no profile for ' + id + '.');
         if (!r.ok) throw Error('InterPro answered HTTP ' + r.status + '.');
-        const text = await SS.unpackText(await r.arrayBuffer(), 2e7),
+        const text = await SS.unpackText(await whileLoading('Waiting for InterPro', r.arrayBuffer()), 2e7),
             name = /^NAME\s+(\S+)/m.exec(text)?.[1] ?? id;
         if (rows !== previous) throw Error('Another example is active');
-        $('type').value = 'Auto';
-        load(text, name + ' profile · ' + id);
-        preset(3);
+        if (await replacing('the profile of ' + name, () => {
+                $('type').value = 'Auto';
+                load(text, name + ' profile · ' + id);
+                preset(3);
+                return true
+            }) === false) return void ($('remote').textContent = 'Nothing imported.');
         $('remote').textContent = 'Loaded the profile of ' + name + ', ' + L + ' positions. See it under Logo in the Biology tab.';
         tell('Loaded ' + id + ' · Press Play')
     } catch (e) {
@@ -209,11 +233,11 @@ async function getPfam(id, button) {
     button.disabled = true;
     $('remote').textContent = 'Requesting ' + id + ' from InterPro…';
     try {
-        const r = await fetch(SS.pfamUrl(id), { signal: AbortSignal.timeout(30000), credentials: 'omit', referrerPolicy: 'no-referrer' });
+        const r = await whileLoading('Waiting for InterPro', fetch(SS.pfamUrl(id), { signal: AbortSignal.timeout(30000), credentials: 'omit', referrerPolicy: 'no-referrer' }));
         if (r.status === 429) throw Error('InterPro is busy. Try again in a minute.');
         if (r.status === 204 || r.status === 404) throw Error('InterPro has no Pfam family ' + id + '.');
         if (!r.ok) throw Error('InterPro answered HTTP ' + r.status + '.');
-        const bytes = await r.arrayBuffer();
+        const bytes = await whileLoading('Waiting for InterPro', r.arrayBuffer());
         if (bytes.byteLength > 8e6) throw Error('The seed alignment of ' + id + ' is too large to import here.');
         const text = await SS.unpackText(bytes, 6e7);
         if (/throttled/i.test(text.slice(0, 200))) throw Error('InterPro is busy. Try again in a minute.');
@@ -223,7 +247,8 @@ async function getPfam(id, button) {
         if (rows !== previous) throw Error('Another example is active');
         const answer = await pickFrom({
             title: 'Import ' + id + (family.name ? ', ' + family.name : '') + '?',
-            intro: 'InterPro sent the seed alignment of this Pfam family, ' + all.length + ' members. Tick those to import, up to ' + PFAM_MOST + '. Importing replaces the sequences now open, which Undo brings back.',
+            intro: 'InterPro sent the seed alignment of this Pfam family, ' + all.length + ' members. Tick those to import, up to ' + PFAM_MOST + '.',
+            effect: 'replace',
             columns: ['Member', 'UniProt', 'Residues', 'Letters'],
             items: all.map(m => [m.name, m.acc, m.from ? m.from + '-' + m.to : '', m.seq.replace(/[.-]/g, '').length]),
             checked: all.slice(0, Math.min(all.length, 50)).map((_, i) => i),
@@ -269,6 +294,7 @@ async function offerStructures(members, loaded) {
     if (!found.length) return void say('None of these members has a structure in the Protein Data Bank that holds its part of the family.');
     const answer = await pickFrom({
         title: 'Add structures?',
+        effect: 'add',
         intro: found.length + ' of the ' + members.length + ' members ' + (found.length === 1 ? 'has' : 'have') + ' a structure in the Protein Data Bank that holds ' + (found.length === 1 ? 'its' : 'their') + ' part of the family. Tick those to fetch, up to ' + STRUCTURES_MOST + '. Each goes to its row, and the Biology tab shows them under Structure.',
         columns: ['Member', 'UniProt', 'Structure', 'Method', 'Holds'],
         items: found.map(({ m, best }) => [m.name, m.acc, best.id, best.method + (best.resolution ? ', ' + best.resolution + ' Å' : ''), Math.round(best.cover * 100) + '%']),
@@ -278,7 +304,7 @@ async function offerStructures(members, loaded) {
     if (!answer || rows !== asked) return void say('No structures added.');
     const codes = [...new Set(answer.picked.map(i => found[i].best.id))].slice(0, STRUCTURES_MOST);
     say('Fetching ' + codes.join(', ') + ' from the Protein Data Bank. ' + (codes.length === 1 ? 'It is' : 'They are') + ' under Structure, in the Biology tab.' + (answer.picked.length > STRUCTURES_MOST ? ' Only the first ' + STRUCTURES_MOST + ' were fetched.' : ''));
-    getStructures(codes).catch(e => $('shapeMsg').textContent = e.message)
+    getStructures(codes, true).catch(e => $('shapeMsg').textContent = e.message)
 }
 // Where sequences come from. One of the three is always in sight.
 const sources = { browse: 'library', open: 'importer', byId: 'lookup' };
@@ -293,14 +319,32 @@ for (const [button, box] of Object.entries(sources)) $(button).onclick = () => {
     openSource(box);
     if (box === 'lookup') $('accession').focus()
 };
-$('load').onclick = () => {
+// `name` is that of the file the text came in.
+function openText(name = '') {
+    const text = val('input'),
+        type = val('type'),
+        open = () => {
+            // An example opened since the question may have set the menu.
+            $('type').value = type;
+            load(text, name || 'Local alignment');
+            tell('Alignment loaded');
+            return true
+        },
+        failed = e => {
+            $('msg').textContent = e.message;
+            return false
+        };
     try {
-        load(val('input'), 'Local alignment');
-        tell('Alignment loaded')
+        // Text that cannot be read says so before any question.
+        const read = SS.readAlignment(text, type);
+        if (text === raw && type === 'Auto') return open();
+        const answer = replacing(name || (read.profile ? 'the profile you pasted' : read.rows.length === 1 ? 'the sequence you pasted' : 'the ' + read.rows.length + ' rows you pasted'), open);
+        return answer.then ? answer.catch(failed) : answer
     } catch (e) {
-        $('msg').textContent = e.message
+        return failed(e)
     }
-};
+}
+$('load').onclick = () => openText();
 $('clear').onclick = () => $('input').value = '';
 // Examples set the alphabet menu too, so new text returns it to what the visitor last chose.
 let chosenAlphabet = 'Auto';
@@ -317,30 +361,29 @@ async function readInto(dest, f) {
         before = rows;
     // A saved session is opened as one. It says itself how that went.
     if (dest === 'input' && txt.trim().startsWith('{')) {
-        openSession(txt);
+        await offerSession(txt, f.name);
         return
     }
     $(dest).value = txt;
     if (dest === 'input') {
         $('type').value = 'Auto';
-        $('load').click();
-        if (rows === before) {
-            tell($('msg').textContent);
+        $('msg').textContent = '';
+        if (!await openText(f.name)) {
+            // Kept back by the visitor, so the box shows what is open again.
+            if (rows === before && !$('msg').textContent) $('input').value = raw;
+            tell($('msg').textContent || 'Nothing was opened.');
             return false
         }
-    } else $('apply').click();
-    return true
+        return true
+    }
+    return offerVariants(f.name)
 }
 for (const id of ['fasta', 'vcf']) $(id).onchange = function() {
     const files = Array.from(this.files);
     this.value = '';
     if (files.length) return (id === 'vcf' ? readInto('variants', files[0]) : openFile(files[0], files)).catch(unread)
 };
-$('apply').onclick = () => {
-    variants();
-    refresh();
-    tell($('report').textContent)
-};
+$('apply').onclick = () => offerVariants();
 $('remove').onclick = () => {
     $('variants').value = '';
     $('apply').click()
@@ -349,7 +392,7 @@ for (let id of ['ref', 'origin', 'contig']) $(id).onchange = () => {
     variants();
     refresh()
 };
-$('demo').onclick = () => demo($('example').selectedIndex);
+$('demo').onclick = () => replacing(demos[$('example').selectedIndex][0], () => demo($('example').selectedIndex), true);
 $('style').onchange = () => chooseStyle($('style').selectedIndex);
 $('recommend').onclick = () => {
     let index = cols.filter(c => c.low).length > L * .15 ? 3 : L > 300 ? 6 : rows.length > 7 ? 1 : kind === 'RNA' ? 8 : kind === 'DNA' ? 0 : 2;

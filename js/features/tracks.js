@@ -35,7 +35,8 @@ const ownColumns = t => {
 };
 const ownName = t => t.type + (t.text ? ', ' + t.text : '') + ({ '+': ' (forward)', '-': ' (reverse)' }[t.strand] ?? '');
 
-async function openGff(file, more = '') {
+// `together` is for a file that came with its sequences.
+async function openGff(file, more = '', together = false) {
     const asked = rows,
         say = s => {
             $('ownMsg').textContent = s;
@@ -50,7 +51,12 @@ async function openGff(file, more = '') {
             strangers = missing.slice(0, 3).join(', ') + (missing.length > 3 ? ' and ' + (missing.length - 3) + ' more' : ''),
             odd = unfit.length ? 'The range in the name of ' + clip(rows[unfit[0]].name) + (unfit.length > 1 ? ' and ' + (unfit.length - 1) + ' more' : '') + ' does not fit its letters, so nothing was placed there.' : '',
             count = new Set(placed.map(t => t.row)).size;
+        if (!placed.length && strangers) {
+            $('ownMsg').textContent = 'No feature fits a row here. The file names ' + strangers + '.';
+            return refused('The tracks in ' + file.name.slice(0, 60) + ' do', (odd ? odd + ' ' : '') + 'The file is about ' + strangers + ', and no row has such a name.')
+        }
         if (!placed.length) return say(odd || 'No feature fits a row here' + (strangers ? '. The file names ' + strangers : ', because all lie outside the letters') + '.');
+        if (!together && await adding('the tracks in ' + file.name.slice(0, 60), 'They go to ' + rowNames(placed.map(t => t.row)) + ', by the name.' + (tracks.length ? ' The tracks that are there now are replaced.' : ''), () => true) === false) return void ($('ownMsg').textContent = 'No tracks added.');
         tracks = placed;
         const notes = [
             placed.length + (placed.length === 1 ? ' feature' : ' features') + ' on ' + count + (count === 1 ? ' row' : ' rows') + '.',

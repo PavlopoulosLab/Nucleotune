@@ -14,7 +14,7 @@ Object.keys(ensCache).forEach(k => {
     b.textContent = k;
     b.append(Object.assign(document.createElement('small'), { textContent: ' ' + figuresOf([ensCache[k].source.align_seq, ensCache[k].target.align_seq], /[DR]NA/.exec(k)?.[0].replace('RNA', 'DNA') ?? 'Protein').join(', ').replace('No', 'no') }));
     b.dataset.tip = 'pair';
-    b.onclick = () => openPair(ensCache[k], k.includes('DNA') ? 1 : k.includes('RNA') ? 2 : 0, k);
+    b.onclick = () => replacing(k, () => openPair(ensCache[k], k.includes('DNA') ? 1 : k.includes('RNA') ? 2 : 0, k), true);
     $('pairshelf').append(b)
 });
 // The species asked for at once. Ensembl answers with each ortholog aligned to the human gene.
@@ -47,13 +47,13 @@ $('homolog').onclick = async function() {
     this.disabled = true;
     $('pairInfo').textContent = 'Asking Ensembl…';
     try {
-        const r = await fetch(url, {
+        const r = await whileLoading('Waiting for Ensembl', fetch(url, {
             signal: AbortSignal.timeout(30000),
             credentials: 'omit',
             referrerPolicy: 'no-referrer'
-        });
+        }));
         if (!r.ok) throw Error('Ensembl HTTP ' + r.status);
-        const data = await r.json(),
+        const data = await whileLoading('Waiting for Ensembl', r.json()),
             found = data.data.flatMap(x => x.homologies || []).filter(x => x.source?.align_seq && x.target?.align_seq);
         if (!found.length) throw Error('No aligned orthologs returned');
         // The best match of each species is ticked at first.
@@ -63,6 +63,7 @@ $('homolog').onclick = async function() {
         $('pairInfo').textContent = found.length + (found.length === 1 ? ' ortholog' : ' orthologs') + ' found in ' + first.length + ' species.';
         const answer = await pickFrom({
             title: 'Orthologs of human ' + id,
+            effect: 'replace',
             intro: 'Ensembl found these. Choose the ones to import. Each is set beside the human sequence, which always comes first.',
             note: 'With more than one, every row is placed on the columns of the human sequence, and letters that only the other species has are left out. With one, you get the whole pair.',
             columns: ['Species', 'Ensembl gene', 'Identity', 'Length'],

@@ -58,7 +58,7 @@ test('the moving score and the piano are only in Music', () => {
 
 test('what a musician played or switched on does not sound among the data of a scientist', () => {
     const { run } = openStudio();
-    run("(pick(7), take = [{ at: 2, length: 1, p: 60, v: 1, sound: 'Piano' }], $('click').checked = true, refresh())");
+    run("(setView('music'), pick(7), take = [{ at: 2, length: 1, p: 60, v: 1, sound: 'Piano' }], $('click').checked = true, refresh())");
     assert.equal(run("events().filter(e => e.src === 'You').length"), 1);
     assert.equal(run('clicking()'), true);
     run("setView('science')");

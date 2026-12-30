@@ -26,7 +26,7 @@ async function getMirna(text) {
     const previous = rows;
     $('remote').textContent = 'Looking…';
     try {
-        await mirbase()
+        await whileLoading('Loading the list of microRNAs', mirbase())
     } catch (e) {
         return $('remote').textContent = e.message
     }
@@ -37,12 +37,13 @@ async function getMirna(text) {
     // The two arms of a hairpin are different molecules. Lined up together, their columns would mean nothing.
     const arms = Map.groupBy(found, x => SS.mirnaArm(x.name)),
         named = found.length <= text.split(/[\s,;]+/).filter(Boolean).length;
-    if (named && found.length === 1) return loadMirnas(found, note);
+    if (named && found.length === 1) return replacing(found[0].name, () => loadMirnas(found, note));
     // More than one: a window to choose from. The largest arm is ticked, since the two arms are different molecules.
     const largest = [...arms].sort((a, b) => b[1].length - a[1].length)[0][0];
     $('remote').textContent = 'Found ' + found.length + '. Choose which to import.' + note;
     const answer = await pickFrom({
         title: 'microRNAs found in miRBase',
+        effect: 'replace',
         intro: found.length + ' match "' + text.trim().slice(0, 60) + '". Choose the ones to import.' + (found.length > MIRNA_MOST ? ' At most ' + MIRNA_MOST + ' are imported.' : ''),
         note: arms.size > 1 ? 'The 5p and 3p arms of a microRNA are different sequences: lined up together, their columns mean little.' : '',
         columns: ['Name', 'Accession', 'Species', 'Arm', 'Letters'],

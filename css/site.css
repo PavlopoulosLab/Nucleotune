@@ -124,3 +124,16 @@ main:has(> .hero) { overflow-x: clip; }
 #reading { flex-basis: 100%; margin-left: 0; margin-top: 6px; }
 #reading:empty::before { content: "\00a0"; }
 #hear { min-width: 10.5em; }
+/* About: one column of plain text. */
+.about { padding-block: 12px 32px; }
+.about :is(p, li) { max-width: 76ch; line-height: 1.6; color: var(--text); overflow-wrap: anywhere; }
+.about h2 { margin: 28px 0 8px; font-size: 24px; }
+.about li { margin-bottom: 6px; }
+/* On a phone the head of the page leaves the room to what it says. */
+@media (max-width: 560px) {
+    .site-head { gap: 4px 14px; padding-block: 4px; }
+    .site-head .brand { font-size: 22px; }
+    .site-head .brand .logo { width: 56px; }
+    .site-head nav { gap: 6px 14px; margin-left: 0; }
+    .site-head .theme-pick { width: auto; max-width: 9em; padding-block: 5px; }
+}

@@ -587,7 +587,7 @@ test('fewer rows can be opened while the Note editor shows a later one', async (
     assert.equal(page.run('label'), 'Short');
 
     const back = openStudio();
-    back.run("load('" + short.replace('\n', '\\n') + "', 'Short'); remember(); demo(0); remember(); tab(14); $('editPart').value = 'Row 3'; $('editPart').onchange(); 1");
+    back.run("setView('music'); load('" + short.replace('\n', '\\n') + "', 'Short'); remember(); demo(0); remember(); tab(14); $('editPart').value = 'Row 3'; $('editPart').onchange(); 1");
     back.$('undo').onclick();
     assert.equal(back.run('label'), 'Short');
     back.$('redo').onclick();
@@ -615,7 +615,7 @@ test('Undo and Redo lose no step when one cannot be brought back', () => {
 });
 
 test('a load that fails halfway leaves the work, the typed text and the alphabet as they were', () => {
-    const page = openStudio();
+    const page = openStudio({ agreed: true });
     page.run(own);
     const before = state(page);
     page.run("var healthy = remap; remap = () => { if (label !== 'My data') throw new TypeError('Cannot read properties of undefined'); healthy() }; 1");
@@ -644,7 +644,7 @@ test('a load that fails while a tour ends does not put the tour in place of the 
 });
 
 test('a refused JSON file is not announced as loaded', async () => {
-    const page = openStudio(),
+    const page = openStudio({ agreed: true }),
         file = (name, text) => ({ name, size: text.length, text: async () => text }),
         drop = f => {
             page.give('dropped', f);
@@ -908,7 +908,8 @@ test('the address can ask for either view, also when earlier work comes back', (
         leave(first);
         const page = openStudio({ sessionStorage: first.sessionStorage, url: '?view=' + asked });
         assert.deepEqual(page.run('[view, label]'), [asked, 'My data']);
-        assert.equal(openStudio({ sessionStorage: first.sessionStorage }).run('view'), now)
+        assert.equal(openStudio({ sessionStorage: first.sessionStorage, navigation: 'reload' }).run('view'), now, 'a refresh stays where it was');
+        assert.equal(openStudio({ sessionStorage: first.sessionStorage }).run('view'), 'data', 'a new visit starts on Import')
     }
     assert.match(read('index.html'), /href="studio\.html\?view=music">Make music</)
 });

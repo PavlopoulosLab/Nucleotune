@@ -257,7 +257,7 @@ test('a profile comes back from a session and from undo, and an old session keep
     const before = run('cols.map(c => c.c)');
     $('project').click();
     const saved = page.downloads.at(-1).text,
-        other = openStudio();
+        other = openStudio({ agreed: true });
     await other.$('restore').onchange.call({ files: [{ text: async () => saved }], value: '' });
     assert.deepEqual(other.run('cols.map(c => c.c)'), before);
     assert.equal(other.run('rows.length + profile.format'), 1 + run('profile.format'));
@@ -265,7 +265,7 @@ test('a profile comes back from a session and from undo, and an old session keep
     assert.equal(other.run('profile'), null);
     other.run('undo(); 1');
     assert.deepEqual(other.run('cols.map(c => c.c)'), before);
-    const old = openStudio();
+    const old = openStudio({ agreed: true });
     old.run(`load(${JSON.stringify(OLD_ROWS)}, 'old'); refresh(); 1`);
     old.$('project').click();
     await other.$('restore').onchange.call({ files: [{ text: async () => old.downloads.at(-1).text }], value: '' });

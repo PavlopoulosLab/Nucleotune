@@ -16,7 +16,7 @@ import { openStudio, read } from './helpers/studio.js';
 
 const { SS } = globalThis,
     open = (text, type = 'Protein', url) => {
-        const page = openStudio({ url });
+        const page = openStudio({ url, agreed: true });
         page.run(`$('type').value = '${type}'; load(${JSON.stringify(text)}, 'x'); refresh(); 1`);
         return page
     },
@@ -154,7 +154,7 @@ test('a tie holds while another voice plays the same pitch, and cue notes are si
 
 test('a tune that is too large to open says so', async () => {
     const page = openStudio();
-    page.run("globalThis.said = []; tell = s => { said.push(s) }; openTune = async () => { throw Error('Limit is 20,000 columns') }; 1");
+    page.run("tuneLetters = 'A'; globalThis.said = []; tell = s => { said.push(s) }; openTune = async () => { throw Error('Limit is 20,000 columns') }; 1");
     for (const id of ['tuneLoad', 'tuneBiology', 'tuneAnalysis']) await page.$(id).onclick();
     assert.deepEqual(page.run('said'), Array(3).fill('Limit is 20,000 columns'))
 });

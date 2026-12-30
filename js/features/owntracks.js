@@ -123,7 +123,7 @@ KEPT.ownTracks = {
     }
 };
 
-function addValues(text, from = '') {
+async function addValues(text, from = '') {
     const say = s => {
         $('ownNote').textContent = s;
         tell(s)
@@ -134,9 +134,16 @@ function addValues(text, from = '') {
             placed = read.map(t => ({ name: t.name, ...SS.placeValues(t, L, row < 0 ? undefined : rows[row].seq) })),
             useful = placed.filter(t => t.values.some(v => v !== null)),
             outside = placed.reduce((a, t) => a + t.outside, 0),
+            inside = placed.reduce((a, t) => a + t.values.filter(v => v !== null).length, 0),
             room = OWN_MOST - ownTracks.length;
         if (!useful.length) return say('No position in this table lies in ' + (row < 0 ? 'the alignment' : 'that row') + '.');
         if (room < 1) return say('There are ' + OWN_MOST + ' sets of values already. Remove some first.');
+        const where = row < 0 ? 'the columns of the alignment' : shortName(row);
+        if (outside > inside) {
+            $('ownNote').textContent = 'These values do not fit ' + where + '.';
+            return refused('These values do', outside + ' of ' + (outside + inside) + ' are at positions that ' + where + (row < 0 ? ' do not have.' : ' does not have.'))
+        }
+        if (from && await adding('the values in ' + from.slice(0, 60), 'They go to ' + where + ', by the position.', () => true) === false) return void ($('ownNote').textContent = 'No values added.');
         ownTracks = [...ownTracks, ...useful.slice(0, room).map(({ name, values }) => ({ name, row, values }))];
         ownFresh();
         refresh();
@@ -155,7 +162,7 @@ $('ownFile').onchange = async function() {
     if (!file) return;
     if (file.size > 5000000) return $('ownNote').textContent = 'Choose a table under 5 MB.';
     const text = await file.text();
-    if (rows === asked) addValues(text, file.name)
+    if (rows === asked) return addValues(text, file.name)
 };
 $('ownAdd').onclick = () => addValues(val('ownText'));
 $('ownTemplate').onclick = () => {

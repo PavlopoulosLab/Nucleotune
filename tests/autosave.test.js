@@ -127,7 +127,8 @@ test('a refresh during a tour brings the own work back, not the tour', () => {
         const second = refreshed(first);
         assert.deepEqual(mine(second), before);
         assert.equal(second.$('tour').hidden, true);
-        if (kept) assert.deepEqual(mine(newTab(first)), before);
+        // A new visit starts on Import.
+        if (kept) assert.deepEqual(mine(newTab(first)), before.with(4, 'data').with(5, 15));
         else assert.equal(first.localStorage.map.size, 0)
     }
 });

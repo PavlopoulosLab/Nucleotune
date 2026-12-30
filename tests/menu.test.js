@@ -12,7 +12,7 @@ const inside = (run, box, id) => run(`(() => { for (let e = $('${id}'); e; e = e
 
 // Each tab has its own sections, and no section is in two tabs.
 const TABS = {
-    Data: ['## Import', 'Import', 'Align sequences', '## Dataset', 'Rows and reference', 'Range and search', '## Projects', 'Sessions and sharing'],
+    Data: ['## Import', 'Load sequences', 'Align sequences', '## Dataset', 'Rows and reference', 'Range and search', '## Projects', 'Sessions and sharing'],
     Music: ['## Compose', 'Style and tempo', 'Key and harmony', 'Motif melodies', 'Note map', 'Find the best notes', 'Note editor', 'Music to sequence', 'Letter groups', 'Which notes sound',
         '## Arrange', 'Song form', 'Rhythm and rests', 'Versions', '## Perform', 'Piano and MIDI', 'Your recordings', '## Mix', 'Mixer', 'Effects'],
     Biology: ['## Sequences', 'Conserved stretches', 'Protein annotations', 'Variants', 'Find regions', '## Profiles', 'Sequence logo', 'Sound from properties', 'Your own values', '## Structures', 'Protein structures'],
@@ -89,7 +89,7 @@ test('the piano is a drawer above the play bar, closed at first and remembered',
     $('pianoOpen').click();
     assert.equal($('piano').hidden, false);
     assert.equal($('pianoOpen').getAttribute('aria-expanded'), 'true');
-    assert.equal(openStudio({ localStorage: page.localStorage }).$('piano').hidden, false)
+    assert.equal(openStudio({ url: '?lib=0', localStorage: page.localStorage }).$('piano').hidden, false)
 });
 
 test('the preview says while it plays that it is not the music', () => {
@@ -115,7 +115,7 @@ test('every old panel number still opens the section with what was in it', () =>
 test('what one old panel held now has sections of its own', () => {
     const { run } = openStudio();
     for (const [title, ids] of Object.entries({
-        'Import': ['browse', 'open', 'byId', 'tourOpen', 'blast', 'library', 'importer', 'lookup'], 'Rows and reference': ['hearList', 'ref'], 'Range and search': ['from', 'to', 'jump', 'motif', 'letters'],
+        'Load sequences': ['browse', 'open', 'byId', 'tourOpen', 'blast', 'library', 'importer', 'lookup'], 'Rows and reference': ['hearList', 'ref'], 'Range and search': ['from', 'to', 'jump', 'motif', 'letters'],
         'Conserved stretches': ['glideList', 'landPlot'], 'Many rows': ['manyPca', 'treeHear', 'branch'], Variants: ['variants', 'vcf', 'origin', 'variantRef'],
         Tests: ['chanceHow'], Periodicity: ['fft'], Measurements: ['regions', 'freq', 'pairs', 'columns'], 'Two or three rows': ['duoA', 'cmpA', 'cmpStats'], 'Tables and sequences': ['exportArena3D', 'exportNorma'], 'Findings from the Explorer': ['foundList'],
         'Find the best notes': ['findNotes', 'forecast', 'paletteTable'], 'Music to sequence': ['tuneMake', 'tuneFile', 'tuneCompare'], 'Letter groups': ['groupSet'], 'Which notes sound': ['rare', 'common', 'site', 'consLoud', 'lcMode'],

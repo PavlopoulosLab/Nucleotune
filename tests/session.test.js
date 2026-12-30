@@ -37,7 +37,7 @@ test('a project saved before these settings existed opens with the default mappi
     first.run('(pick(0), 1)');
     const old = first.run('projectState()');
     for (const id of ['mapBy', 'bright', 'charge', 'frame', 'codonUse', 'refTone', 'motifChords']) delete old.settings[id];
-    const second = openStudio();
+    const second = openStudio({ agreed: true });
     second.run('(pick(0), 1)');
     change(second, 'mapBy', 'Water affinity');
     change(second, 'bright', 'Residue size');

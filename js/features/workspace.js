@@ -123,7 +123,7 @@ function showListenBox(on) {
 }
 $('listenMore').onclick = () => showListenBox($('listenBox').hidden);
 $('listenBox').append($('soundNote'), $('codonSettings'), $('logoSound'), $('mapFollow'));
-$('listenBox').insertAdjacentHTML('beforeend', '<div class="row compact"><button id="listenHome"></button></div>');
+$('listenBox').insertAdjacentHTML('beforeend', '<p id="soundWhy" class="hint">Each tab has a sound of its own. Music and Data play the full arrangement, and Biology and Analysis play plain notes from the data. What you choose here stays with this kind of tab.</p><div class="row compact"><button id="listenHome"></button></div>');
 // The section that holds the rest of the settings of the mode in use.
 const listeningHome = () => val('mode') === 'Arranged' ? 11 : bioID() >= 0 ? 8 : inLogo() ? 42 : ['Exposure', 'Structural deviation', 'B-factor', 'Low pLDDT'].includes(listeningName()) ? 10 : listeningName() === 'Custom values' ? 37 : 5;
 $('listenHome').onclick = () => tab(listeningHome(), true);
@@ -175,7 +175,10 @@ const OTHER_WORDS = {
                 showStage(what)
             }]
         }),
-        ...listenings.map(([name]) => [name, 'Listening mode', () => $('listenAs').focus()])
+        ...listenings.map(([name]) => [name, 'Listening mode', () => {
+            reveal($('listenAs'));
+            $('listenAs').focus()
+        }])
     ],
     sectionPlace = i => MENU[menuOf(i)][0] === 'Export' ? 'Export' : VIEW_NAMES[Object.keys(VIEW_TABS).find(v => VIEW_TABS[v].includes(i))] + ', ' + MENU[menuOf(i)][0];
 let toolWords = null;

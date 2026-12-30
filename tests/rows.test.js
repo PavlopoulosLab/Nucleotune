@@ -140,10 +140,10 @@ test('there are families of DNA and RNA, microRNAs among them, and few single on
     assert.ok(rows.filter(x => /^(let-7|miR-)/.test(x[0]) && x[2] > 4).length >= 7, 'microRNA families');
 });
 
-test('the badge of every example says how many rows it loads, also when a name holds a change such as c.35G>A', () => {
+test('the details of every example say how many rows it loads, also when a name holds a change such as c.35G>A', () => {
     const { run } = openStudio();
     for (const i of run('shelf.flatMap((x, i) => families[x[2]] ? [i] : [])')) {
-        const said = +/Aligned, (\d+) rows/.exec(run('shelfBadges(shelf[' + i + '])'))[1];
+        const said = +/Aligned, (\d+) rows/.exec(run('shelfFacts(shelf[' + i + ']).join()'))[1];
         run('ACTIONS.pick(' + i + ')');
         assert.equal(said, run('rows.length'), run('shelf[' + i + '][0]'))
     }
@@ -198,7 +198,7 @@ test('every aligned example in the Import menu says its identity and its gaps', 
         plain = html => html.replace(/<[^>]+>/g, ' ');
     let seen = 0;
     for (const [i, name] of run('shelf.map((x, i) => [i, x[0]])')) {
-        const says = plain(run(`shelfBadges(shelf[${i}])`));
+        const says = plain(run(`shelfFacts(shelf[${i}]).join(' ')`));
         if (!/Aligned/.test(says)) {
             assert.doesNotMatch(says, /identity|gaps/, name);
             continue

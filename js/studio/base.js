@@ -103,7 +103,7 @@ const KEPT = {};
 // The sections of the panel. Links and saved work name them by these numbers, so a number keeps its meaning for good:
 // what was one panel once and has sections of its own now still opens at its old number.
 const pages = ['Key and harmony', 'Mixer', 'Rhythm and rests', 'Effects', 'Tests', 'Note map', 'Sound and video', 'Guide', 'Sound from properties', 'Compare two sequences',
-    'Protein structures', 'Style and tempo', 'Protein annotations', 'Repeats and melody', 'Note editor', 'Import', 'Rows and reference', 'Range and search', 'Conserved stretches',
+    'Protein structures', 'Style and tempo', 'Protein annotations', 'Repeats and melody', 'Note editor', 'Load sequences', 'Rows and reference', 'Range and search', 'Conserved stretches',
     'Variants', 'Find the best notes', 'Music to sequence', 'Letter groups', 'Which notes sound', 'Find regions', 'Listening studies', 'Sheet music and MIDI', 'Figures', 'Tables and sequences', 'Findings from the Explorer', 'Two or three rows', 'Many rows', 'Sessions and sharing', 'Measurements', 'Song form', 'Versions', 'Your recordings', 'Your own values', 'Align sequences', 'Biology against sound', 'Test settings', 'Piano and MIDI', 'Sequence logo', 'Periodicity', 'Note maps compared', 'Motif melodies'];
 // Sections that became part of another: Compare two sequences is the listening part of Two or three rows.
 const SECTION_NOW = { 9: 30 };

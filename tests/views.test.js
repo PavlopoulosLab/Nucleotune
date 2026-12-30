@@ -74,7 +74,7 @@ test('Science keeps its own listening choice while the same data stays loaded', 
 
 test('a mapping of properties plays in the workspace where it is chosen, which keeps its place', () => {
     const { run, $ } = openStudio();
-    run('pick(0)');
+    run("(setView('music'), pick(0), 1)");
     $('mode').value = 'I · Hydrophobicity';
     $('mode').onchange();
     assert.deepEqual([run('view'), run('pages[page]')], ['music', 'Style and tempo']);
@@ -100,7 +100,7 @@ test('the page says what each listening mode is, and where to hear the data', ()
 test('a share link reproduces the sound of the view it was made in', () => {
     for (const setup of ["pick(0); setView('science'); chooseBio(1)", 'pick(1); preset(4)', "demo(1); setView('science'); $('mode').value = 'Differences'; refresh()"]) {
         const sender = openStudio();
-        sender.run(setup);
+        sender.run("setView('music'); " + setup);
         const hash = '#s=' + sender.run('SS.encodeSettings(collectState())'),
             receiver = openStudio({ url: hash });
         assert.equal(receiver.run('view'), sender.run('view'));

@@ -97,7 +97,7 @@ test('only a PDB code is looked up in the Protein Data Bank', async () => {
     give('fetch', async url => (asked.push(url), record('', 404)));
     run("($('db').value = 'PDB · structure', $('accession').value = 'HELLO', void $('fetchBtn').click(), 1)");
     await settle();
-    assert.deepEqual([asked, run('view'), $('notice').textContent], [[], 'music', 'Enter a PDB code, such as 1A3N.'])
+    assert.deepEqual([asked, run('view'), $('notice').textContent], [[], 'data', 'Enter a PDB code, such as 1A3N.'])
 });
 
 test('two answers at once are shown one after the other, and more than the most cannot be taken', async () => {
@@ -133,7 +133,7 @@ test('a record chosen in a window that had to wait is imported', async () => {
 });
 
 test('structures of an example are not fetched for other sequences', () => {
-    const { run } = openStudio();
+    const { run } = openStudio({ agreed: true });
     run("(globalThis.asked = [], getStructures = codes => (asked.push(codes), Promise.resolve()), 1)");
     const i = run('shelf.findIndex(x => shelfStructures[x[2]])');
     run(`(ACTIONS.pick(${i}), load('>mine\\nACGTACGT', 'mine'), setView('science'), 1)`);

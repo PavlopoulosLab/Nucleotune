@@ -33,7 +33,7 @@ test('Export says whose sound it saves', () => {
 });
 
 test('the header saves, loads and shares the session from everywhere, and Export does too', async () => {
-    const page = openStudio({ url: '?lib=0' }), { run, $, fire } = page;
+    const page = openStudio({ url: '?lib=0', agreed: true }), { run, $, fire } = page;
     run("(setView('stats'), $('tempo').value = 151, refresh(), 1)");
     assert.equal($('sessionMenu').hidden, true);
     $('sessionOpen').click();

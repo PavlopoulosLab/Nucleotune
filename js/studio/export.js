@@ -164,7 +164,7 @@ $('restore').onchange = async function() {
     if (file?.size > SESSION_MOST) tell('That file is larger than 20 MB, so it was not opened.');
     else if (file) {
         const text = await file.text().catch(unread);
-        if (typeof text === 'string') openSession(text)
+        if (typeof text === 'string') await offerSession(text, file.name)
     }
     this.value = ''
 };

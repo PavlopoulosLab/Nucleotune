@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { openStudio, read } from './helpers/studio.js';
 
-const pages = ['index.html', 'studio.html', 'explore.html', 'help.html'],
+const pages = ['index.html', 'studio.html', 'explore.html', 'help.html', 'about.html'],
     root = new URL('../', import.meta.url),
     scripts = readdirSync(new URL('js/', root), { recursive: true }).filter(f => f.endsWith('.js')).map(f => 'js/' + f),
     policy = page => /Content-Security-Policy" content="([^"]+)"/.exec(read(page))[1],

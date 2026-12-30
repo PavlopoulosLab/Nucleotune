@@ -142,7 +142,7 @@ function openWork(work) {
 
 // 'refresh' when it came back after a refresh of the same address, 'other' when it was found at another.
 let cameBack = null;
-const WORK_IS_BACK = 'Your work is back. Load an example to start over.';
+const WORK_IS_BACK = 'Your work is back. Load other sequences to start over.';
 // Returns whether earlier work was brought back. A link to an example or shared settings is opened over it, with
 // `openLink`, unless this is a refresh of the page that link opened.
 function restoreWork(openLink) {
@@ -178,6 +178,7 @@ function openKept(work, openLink) {
     openWork(work);
     cameBack = sameVisit ? 'refresh' : 'other';
     if (!linked && !sameVisit && Object.hasOwn(VIEW_TABS, query.get('view'))) setView(query.get('view'));
+    if (ARRIVING && !sameVisit) arrive();
     lastKept.projects.add(projectText());
     startUndo(work.fresh ? { work: null } : undefined);
     if (!over && (!linked || sameVisit)) {
