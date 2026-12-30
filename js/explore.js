@@ -190,6 +190,8 @@ function blip(frequency, pan, at, length, level, type, to) {
 
 function audio() {
     if (!globalThis.AudioContext) return false;
+    // An iPhone mutes a page when its silent switch is on, unless the page says that it plays music.
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
     ctx ??= new AudioContext();
     ctx.resume();
     return loud() > 0

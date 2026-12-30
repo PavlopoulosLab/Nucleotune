@@ -226,11 +226,15 @@ function stop() {
 }
 // `notes` are those about to be played.
 async function audio(notes = []) {
+    // An iPhone mutes a page when its silent switch is on, unless the page says that it plays music.
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
     ctx ??= new AudioContext();
     // Before the wait, because the clock is read after it.
     prepareSounds(ctx, notes);
     await ctx.resume()
 }
+// A phone pauses the sound for a call or behind another app, and lets it go on only from a touch.
+window.addEventListener('touchend', () => ctx && ctx.state !== 'running' && ctx.resume().catch(() => {}));
 // The seconds that a letter sounds when it is heard alone.
 const heardLength = x => .45 * (lengths[x] ?? 1);
 async function audition(x) {

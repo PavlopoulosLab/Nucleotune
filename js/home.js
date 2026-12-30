@@ -243,6 +243,8 @@
     async function start() {
         stop();
         const mine = turn;
+        // An iPhone mutes a page when its silent switch is on, unless the page says that it plays music.
+        if (navigator.audioSession) navigator.audioSession.type = 'playback';
         ctx ??= new AudioContext();
         await ctx.resume();
         // Another click, or a hidden page, came while the sound was waking up.

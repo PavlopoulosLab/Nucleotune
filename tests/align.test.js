@@ -47,7 +47,18 @@ test('the page aligns what is typed or loaded, and says what it did', async () =
     const page = openStudio({ url: '?lib=0' }), { run, $ } = page;
     page.give('setTimeout', setTimeout);
     $('alignText').value = '>one\nMKTAYIAKQRQISFVKSHFSRQ\n>two\nMKTAYIAKISFVKSHFSRQ\n>three\nMKTAYIAKQRQISFVKSHFRQ';
-    await page.wait('alignNow()');
+    // What is open is replaced only after a yes.
+    const align = async answer => {
+            const done = page.wait('alignNow()');
+            for (let i = 0; i < 200 && !run("$('changeBox').open === true"); i++) await new Promise(r => setTimeout(r, 5));
+            $('changeActions').children[answer].click();
+            await done
+        },
+        before = run('label');
+    await align(1);
+    assert.equal(run('label'), before);
+    assert.match($('alignNote').textContent, /not loaded/);
+    await align(0);
     assert.deepEqual(run('rows.map(r => r.name)'), ['one', 'two', 'three']);
     assert.equal(run('rows[1].seq'), 'MKTAYIAK---ISFVKSHFSRQ');
     assert.match($('alignNote').textContent, /3 sequences/);
