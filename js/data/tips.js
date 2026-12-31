@@ -97,7 +97,7 @@ SS.TIPS = {
     pickTable: 'What the database sent back. Tick the rows to import.',
     example: 'Made-up sequences with a known pattern, for checking what a mode or a measurement does.',
     demo: 'Loads the chosen test pattern with a style of its own. It replaces your sequences, key, tempo and mixer settings.',
-    fasta: 'Reads a file from your computer. If data of your own are open, a window asks first. Nothing is uploaded. It can be an alignment, a structure, variants or a saved session.',
+    fasta: 'Reads a file from your computer. Nothing is uploaded, and a window asks before your data are replaced. A file that cannot be used is named, with the reason.',
     type: 'What the letters are. Auto guesses, and a file you choose is always read with Auto. If the guess is wrong, choose the type here and press Load alignment.',
     load: 'Loads the text in the box above in place of the current sequences.',
     clear: 'Empties the text box. What is loaded and playing stays.',

@@ -141,7 +141,7 @@ $('tuneTake').onclick = () => {
     takeMusic({ title: '', tempo: num('tempo'), tracks: [asTrack(tuneName, played.map(n => ({ at: n.at * quarter, length: (n.length ?? 1) * quarter, p: n.p, v: n.v ?? .8 })))] }, SS.TUNE_VOICES[2])
 };
 async function openMusic(file) {
-    if (file.size > 10000000) return tell('Choose a music file under 10 MB.');
+    if (tooLarge(file, 'tuneFile')) return;
     try {
         const music = await SS.readMusic(await file.arrayBuffer());
         music.title ||= file.name.replace(/\.[^.]+$/, '').slice(0, 80);
@@ -150,13 +150,13 @@ async function openMusic(file) {
         tell('Read ' + music.tracks.length + (music.tracks.length === 1 ? ' track' : ' tracks') + ' of ' + music.title);
         return true
     } catch (e) {
-        tell(e.message)
+        failedFile(file.name, e.message)
     }
 }
 $('tuneFile').onchange = function() {
     const file = this.files[0];
     this.value = '';
-    if (file) return openMusic(file)
+    if (file) return fileFor('tuneFile', file).then(read => read && openMusic(read.file)).catch(unread)
 };
 function exampleTune() {
     const read = text => {

@@ -1,39 +1,35 @@
 'use strict';
-// Opens an alignment, structure, variant table, GFF file or saved session, chosen as a file or dropped anywhere on the page.
+// Opens a file that was chosen under Import or dropped anywhere on the page, by what is in it.
 const unread = () => tell('That could not be read. Choose a file, not a folder.');
-const isMatrix = text => {
-    try {
-        return !!SS.readMatrix(text)
-    } catch {
-        // It is one, and what is wrong with it is said where it is opened.
-        return true
-    }
-};
 async function openFile(file, all = [file]) {
-    const before = rows; // other rows afterwards mean that sequences came along
-    const structures = Array.from(all).filter(f => /\.(pdb|ent|cif|mmcif)$/i.test(f.name)),
-        rest = Array.from(all).filter(f => !structures.includes(f));
-    if (structures.length) {
-        // Structures are matched to the rows, so the sequences that come with them are read first.
-        if (rest.length && await openFile(rest[0], rest) === false) return false;
-        return openStructures(structures, rows !== before)
+    const reads = [];
+    // One that cannot be used stops all of them, before anything is opened.
+    for (const f of all) {
+        const read = await fileFor('fasta', f);
+        if (!read) return false;
+        reads.push(read)
     }
-    const name = file.name.toLowerCase();
-    const gffs = Array.from(all).filter(f => isGff(f.name)),
-        others = Array.from(all).filter(f => !isGff(f.name));
-    if (gffs.length) {
-        // The features belong to the sequences that come with them, so those are read first.
-        if (others.length && await openFile(others[0], others) === false) return false;
-        return openGff(gffs[0], gffs.length > 1 ? 'Only ' + gffs[0].name + ' was read. Choose one GFF file at a time.' : '', rows !== before)
-    }
-    if (SS.MUSIC_FILE.test(name)) return openMusic(file);
-    if (name.endsWith('.json')) return $('restore').onchange.call({ files: [file], value: '' });
-    // A table with a letter over each column is a matrix. Any other table holds variants.
-    const table = /\.(csv|tsv)$/.test(name) && file.size < 5e6 && isMatrix(await file.text()),
-        dest = /\.(vcf|csv|tsv)$/.test(name) && !table ? 'variants' : 'input',
-        read = await readInto(dest, file);
-    // A file that was refused, or was a session, has said so itself.
-    if (read) tell($(dest === 'variants' ? 'report' : 'msg').textContent + (all.length > 1 ? ' Only ' + file.name + ' was read. Choose one alignment at a time.' : ''));
+    return openRead(reads)
+}
+// Files as fileFor gives them. Structures and features belong to the sequences that come with them, so those are read first.
+async function openRead(reads) {
+    const before = rows, // other rows afterwards mean that sequences came along
+        of = group => reads.filter(r => r.group === group),
+        structures = of('structure'),
+        gffs = of('gff'),
+        [first, ...others] = reads.filter(r => !structures.includes(r) && !gffs.includes(r));
+    if (first && await openFirst(first, others.length) === false) return false;
+    if (gffs.length) await openGff(gffs[0].file, gffs.length > 1 ? 'Only ' + gffs[0].name + ' was read. Choose one GFF file at a time.' : '', rows !== before);
+    if (structures.length) return openStructures(structures.map(r => r.file), rows !== before)
+}
+async function openFirst({ group, name, file, text }, others) {
+    if (group === 'music') return openMusic(file);
+    if (group === 'session') return offerSession(text, name);
+    if (group === 'values') return addValues(text, name);
+    const dest = group === 'variants' ? 'variants' : 'input',
+        read = await readInto(dest, name, text);
+    // A file that was refused has said so itself.
+    if (read) tell($(dest === 'variants' ? 'report' : 'msg').textContent + (others ? ' Only ' + name + ' was read. Choose one alignment at a time.' : ''));
     return read
 }
 const hasFiles = e => Array.from(e.dataTransfer?.types || []).includes('Files');

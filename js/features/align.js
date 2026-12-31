@@ -64,9 +64,16 @@ $('alignFile').onchange = async function() {
     const file = this.files[0];
     this.value = '';
     if (!file) return;
-    if (file.size > 1000000) return $('alignNote').textContent = 'Choose a file under 1 MB.';
-    $('alignText').value = await file.text();
-    $('alignNote').textContent = 'Read ' + alignInput().length + ' sequences.'
+    try {
+        const read = await fileFor('alignFile', file);
+        if (!read) return;
+        // Of an alignment only the letters count, so its format does not matter.
+        $('alignText').value = SS.toFasta(read.text).text;
+        const n = alignInput().length;
+        $('alignNote').textContent = 'Read ' + n + (n === 1 ? ' sequence. At least two are needed.' : ' sequences.')
+    } catch (e) {
+        failedFile(file.name, e.message)
+    }
 };
 
 async function findRelatives() {

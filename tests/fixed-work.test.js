@@ -656,7 +656,7 @@ test('a refused JSON file is not announced as loaded', async () => {
         drop(f);
         await settle();
         assert.doesNotMatch(said(page), /Loaded/);
-        assert.match(said(page), /not a session file/);
+        assert.match(said(page), /^x\.\w+ cannot be used here/);
         assert.equal(page.run('label'), 'Two rows')
     }
     drop(file('x.fasta', '>a\nACGT\n>b\nACGT\n>c\nACGT'));
@@ -675,7 +675,8 @@ test('a session chosen as an alignment file is opened', async () => {
     assert.equal(page.run('label'), 'My data');
     assert.match(said(page), /^Session loaded/);
     await choose('{"sequence":"ACGU"}');
-    assert.match(said(page), /not a session file/);
+    await new Promise(r => setTimeout(r, 4));
+    assert.match(page.$('changeSays').textContent, /not a session file/);
     assert.equal(page.run('label'), 'My data')
 });
 

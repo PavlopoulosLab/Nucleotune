@@ -42,7 +42,7 @@ async function openGff(file, more = '', together = false) {
             $('ownMsg').textContent = s;
             tell(s)
         };
-    if (file.size > 5000000) return say('Choose a GFF file under 5 MB.');
+    if (tooLarge(file, 'ownOpen')) return;
     try {
         const text = await file.text();
         if (rows !== asked) return;
@@ -69,13 +69,14 @@ async function openGff(file, more = '', together = false) {
         refresh();
         say(notes)
     } catch (e) {
-        say(e.message + '.')
+        $('ownMsg').textContent = e.message + '.';
+        failedFile(file.name, e.message)
     }
 }
 $('ownOpen').onchange = function() {
     const file = this.files[0];
     this.value = '';
-    if (file) return openGff(file)
+    if (file) return fileFor('ownOpen', file).then(read => read && openGff(read.file)).catch(unread)
 };
 $('ownClear').onclick = () => {
     tracks = [];

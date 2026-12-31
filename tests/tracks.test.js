@@ -122,8 +122,8 @@ test('a file that fits nothing here says so and changes nothing', async () => {
     await drop(page, file('b.gff', line('nobody', 'b', 'c', 1, 2, '.', '+', '.', '')));
     assert.equal(run('tracks.length'), 3);
     assert.match($('ownMsg').textContent, /No feature fits a row here.*nobody/);
-    await drop(page, file('c.gtf', 'nothing'));
+    await drop(page, file('c.gtf', 'nothing here, 1 2 3'));
     assert.match($('ownMsg').textContent, /no features/i);
-    await drop(page, file('d.gff', '', 6e6));
-    assert.match($('ownMsg').textContent + $('notice').textContent, /under 5 MB/)
+    await drop(page, file('d.gff', GFF, 6e6));
+    assert.match($('notice').textContent, /d\.gff is too large/)
 });

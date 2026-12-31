@@ -312,5 +312,6 @@ test('the size limit goes by the unpacked text, and one limit holds for files an
     for (let i = 0; i < 20; i++) await new Promise(r => setTimeout(r, 1));
     assert.match($('shapeMsg').textContent, /7QIZ \(larger than 60 MB\)/);
     run("(openStructures([{ size: 6.1e7, name: 'a.cif' }]), 1)");
-    assert.match($('notice').textContent, /under 60 MB/)
+    await new Promise(r => setTimeout(r, 4));
+    assert.match($('changeSays').textContent, /up to 60 MB/)
 });

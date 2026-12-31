@@ -116,7 +116,7 @@
   <div id="importer" hidden>
     <h4>Open a file</h4>
     <div class="row compact"><label class="file primary">Choose a file<input class="vh" type="file" id="fasta" multiple></label></div>
-    <p>An alignment, a structure (PDB or mmCIF), a matrix or profile (JASPAR, MEME, TRANSFAC, HMMER3 or a table), variants (VCF, CSV or TSV), music (MIDI or MusicXML), your own tracks (GFF3 or GTF) or a saved session. You can also drop it anywhere on the page.</p>
+    <p>An alignment, a structure (PDB or mmCIF), a matrix or profile (JASPAR, MEME, TRANSFAC, HMMER3 or a table), variants (VCF, CSV or TSV), values for each position (CSV or TSV), music (MIDI or MusicXML), your own tracks (GFF3 or GTF) or a saved session. You can also drop it anywhere on the page.</p>
     <h4>Or paste sequences</h4>
     <textarea id="input" rows="6" aria-label="Alignment text"></textarea>
     <div class="row compact"><button id="load" class="primary">Load alignment</button><button id="clear">Clear text</button><label>Alphabet <select id="type"><option>Auto</option><option>DNA</option><option>RNA</option><option>Protein</option></select></label></div>
@@ -237,20 +237,21 @@
 <dialog id="playBox" aria-labelledby="playTitle"><h2 id="playTitle">What you are about to hear</h2><p id="playWhat"></p><div id="forecastPlay" class="forecast"></div><ul id="playFacts"></ul><p class="hint">0 is what random notes score, 100 is as smooth as it gets.</p><div class="row"><button class="primary" id="playNow">▶︎ Play now</button><button id="playNot">Cancel</button><label class="push"><input type="checkbox" id="askFirst" checked> Show this before playing</label></div></dialog>
 <dialog id="blastBox" aria-labelledby="blastTitle"><h2 id="blastTitle">Search with NCBI BLAST</h2><p>This opens NCBI's BLAST page in a new tab with the sequence filled in. The letters you choose here are sent to NCBI. Its name and the rest of the alignment stay in your browser. Nothing is searched until you press BLAST there.</p><div class="fields"><label>Sequence<select id="blastRow"></select></label><label>Part<select id="blastPart"><option>Whole sequence</option><option>Selected range</option></select></label><label>Search in<select id="blastProgram"></select></label></div><p id="blastInfo" role="status"></p><div class="row"><button class="primary" id="blastGo">Send to NCBI</button><button id="blastClose">Cancel</button></div></dialog>
 <dialog id="manual" aria-labelledby="manualTitle"><div id="manualTop"><h2 id="manualTitle">Studio help</h2><button id="manualMenu">Topics</button><input id="manualSearch" type="search" aria-label="Search help" placeholder="Search topics, controls or examples" autocomplete="off"><button id="manualClose" aria-label="Close help">Close ×</button></div><div id="manualBody"><div id="manualNav" role="navigation" aria-label="Help topics"></div><article tabindex="-1" id="manualArticle"></article></div><div id="manualBottom"><button id="manualPrev">Previous</button><span id="manualPlace"></span><button id="manualNext">Next</button><button class="primary" id="manualGo"></button></div></dialog>
-<script src="js/core/build.js?v=699d4c7777" defer></script>
-<script src="js/core/alignment.js?v=0d68dca714" defer></script>
+<script src="js/core/build.js?v=517beb150c" defer></script>
+<script src="js/core/alignment.js?v=1922557a99" defer></script>
 <script src="js/core/share.js?v=622fdff301" defer></script>
 <script src="js/core/compare.js?v=ef1c721c40" defer></script>
 <script src="js/core/validate.js?v=6d8d76f349" defer></script>
 <script src="js/core/matrix.js?v=7647eeecc6" defer></script>
-<script src="js/core/formats.js?v=d22613e2ac" defer></script>
+<script src="js/core/formats.js?v=7066876d7c" defer></script>
+<script src="js/core/filekind.js?v=ebdd247ff3" defer></script>
 <script src="js/core/figures.js?v=cee13a222d" defer></script>
 <script src="js/core/images.js?v=18b865a236" defer></script>
 <script src="js/core/spectrogram.js?v=b3757be9e6" defer></script>
 <script src="js/core/midiout.js?v=0b5d47a814" defer></script>
 <script src="js/core/properties.js?v=df84b847d9" defer></script>
 <script src="js/core/fitschemes.js?v=df91f2b1e3" defer></script>
-<script src="js/core/viewer.js?v=d86e5b7cde" defer></script>
+<script src="js/core/viewer.js?v=9321cc05ec" defer></script>
 <script src="js/core/logosound.js?v=301e695900" defer></script>
 <script src="js/core/qr.js?v=896d15c76f" defer></script>
 <script src="js/core/musicxml.js?v=005059bd12" defer></script>
@@ -275,7 +276,7 @@
 <script src="js/core/stats.js?v=626a6a4ef9" defer></script>
 <script src="js/core/motifs.js?v=794babec02" defer></script>
 <script src="js/core/motifchords.js?v=3851273ca2" defer></script>
-<script src="js/core/motifthemes.js?v=f27ff39e70" defer></script>
+<script src="js/core/motifthemes.js?v=90782735b8" defer></script>
 <script src="js/core/song.js?v=13416ad9d7" defer></script>
 <script src="js/core/align.js?v=9e5184d520" defer></script>
 <script src="js/core/owntracks.js?v=9d1c25e2ba" defer></script>
@@ -306,16 +307,16 @@
 <script src="js/studio/effects.js?v=f6e74e9241" defer></script>
 <script src="js/studio/audio.js?v=b2778d3810" defer></script>
 <script src="js/studio/views.js?v=ef200ac267" defer></script>
-<script src="js/studio/export.js?v=e6b269b142" defer></script>
+<script src="js/studio/export.js?v=74793cf189" defer></script>
 <script src="js/data/matrices.js?v=b09d4090a3" defer></script>
 <script src="js/data/library.js?v=8396d51a4c" defer></script>
-<script src="js/studio/library.js?v=85357a6fe7" defer></script>
+<script src="js/studio/library.js?v=e0e5653d48" defer></script>
 <script src="js/data/pairs.js?v=4d6d6e902f" defer></script>
 <script src="js/loading.js?v=81033f0c4c" defer></script>
 <script src="js/features/picker.js?v=96284ab54f" defer></script>
 <script src="js/studio/pairs.js?v=4914ebce0c" defer></script>
 <script src="js/studio/research.js?v=c53756295d" defer></script>
-<script src="js/data/manual.js?v=96ae5fc209" defer></script>
+<script src="js/data/manual.js?v=ef0d21b636" defer></script>
 <script src="js/features/views.js?v=e75b41afa9" defer></script>
 <script src="js/features/follow.js?v=705bd2a1d1" defer></script>
 <script src="js/features/mapping.js?v=82d30a2806" defer></script>
@@ -324,14 +325,14 @@
 <script src="js/features/score.js?v=5cb0c077a7" defer></script>
 <script src="js/features/tempo.js?v=05a7f5d505" defer></script>
 <script src="js/features/midi.js?v=d9f4696418" defer></script>
-<script src="js/features/dnd.js?v=fd3c95711b" defer></script>
+<script src="js/features/dnd.js?v=b5b6f98ce1" defer></script>
 <script src="js/features/touch.js?v=add8ab5265" defer></script>
 <script src="js/features/compare.js?v=63457ec349" defer></script>
-<script src="js/features/structure.js?v=fdc1f74a7d" defer></script>
+<script src="js/features/structure.js?v=d496a99ec4" defer></script>
 <script src="js/features/mirna.js?v=798877c860" defer></script>
 <script src="js/features/layout.js?v=7249bdefa9" defer></script>
 <script src="js/features/annotations.js?v=358442a176" defer></script>
-<script src="js/features/tracks.js?v=2ef953ad80" defer></script>
+<script src="js/features/tracks.js?v=b16d6f6ff9" defer></script>
 <script src="js/features/melody.js?v=93616cd163" defer></script>
 <script src="js/features/editor.js?v=f32c86118c" defer></script>
 <script src="js/features/share.js?v=17901efa17" defer></script>
@@ -357,12 +358,12 @@
 <script src="js/features/song.js?v=ca76067b02" defer></script>
 <script src="js/features/takes.js?v=d6574ab6c2" defer></script>
 <script src="js/features/versions.js?v=4daa4fb59b" defer></script>
-<script src="js/features/owntracks.js?v=e404bd70f9" defer></script>
-<script src="js/features/change.js?v=96e603444c" defer></script>
+<script src="js/features/owntracks.js?v=3dc35a85ce" defer></script>
+<script src="js/features/change.js?v=0f357b3c9c" defer></script>
 <script src="js/features/lessons.js?v=55cdac0b3e" defer></script>
 <script src="js/features/rows.js?v=22f6b8891b" defer></script>
 <script src="js/features/schemes.js?v=2dedc97b5d" defer></script>
-<script src="js/features/frommusic.js?v=a3a37edbda" defer></script>
+<script src="js/features/frommusic.js?v=8d15ccd364" defer></script>
 <script src="js/features/tree.js?v=b1aa4c08fb" defer></script>
 <script src="js/features/stats.js?v=55874d7e2f" defer></script>
 <script src="js/features/solid.js?v=1cc7f3848e" defer></script>
@@ -376,7 +377,7 @@
 <script src="js/features/statalign.js?v=9e352ea252" defer></script>
 <script src="js/features/testing.js?v=a5a0581201" defer></script>
 <script src="js/features/likeness.js?v=f6c4c49d73" defer></script>
-<script src="js/features/align.js?v=f145111f2d" defer></script>
+<script src="js/features/align.js?v=c1d3dbc424" defer></script>
 <script src="js/features/grips.js?v=92a77b402f" defer></script>
 <script src="js/features/blast.js?v=1b040fe3d1" defer></script>
 <script src="js/data/tours.js?v=9713a8023d" defer></script>
@@ -396,7 +397,7 @@
 <script src="js/features/brief.js?v=3ea458ee03" defer></script>
 <script src="js/features/workspace.js?v=97659b5b4b" defer></script>
 <script src="js/features/icons.js?v=90d16b997a" defer></script>
-<script src="js/data/tips.js?v=3279dbb48f" defer></script>
+<script src="js/data/tips.js?v=6ec1d8be2e" defer></script>
 <script src="js/features/tips.js?v=1283e4f526" defer></script>
 <script src="js/nucleotune-client.js?v=151f0827bf" defer></script>
 <script src="js/features/api.js?v=6dde46759b" defer></script>

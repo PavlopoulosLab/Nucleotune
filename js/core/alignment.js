@@ -42,9 +42,11 @@
         const { text, format, note } = made,
             rows = [],
             lines = text.trim().split(/\r\n?|\n/),
+            // Empty lines at the top count too when a line is named.
+            above = /^\s*/.exec(text)[0].split(/\r\n?|\n/).length - 1,
             // A remark may stand above the first record.
             named = lines.find(l => l.trim() && !l.trim().startsWith(';'))?.trim().startsWith('>');
-        for (let line of lines) {
+        for (let [k, line] of lines.entries()) {
             line = line.trim();
             if (!line || line.startsWith(';')) continue;
             if (line.startsWith('>')) {
@@ -53,7 +55,8 @@
             }
             if (!named) rows.push({ name: 'Row ' + (rows.length + 1), seq: '' });
             const s = line.toUpperCase().replace(/\s/g, '');
-            if (!rows.length || /[^A-Z.*-]/.test(s)) throw Error('Use FASTA or one sequence per line. Only letters, gaps and stops are supported.');
+            const odd = /[^A-Z.*-]/u.exec(s)?.[0];
+            if (odd) throw Error('Use FASTA or one sequence per line. Only letters, gaps and stops are supported. Line ' + (above + k + 1) + ' has ' + (/[\p{L}\p{N}\p{P}\p{S}]/u.test(odd) ? '"' + odd + '"' : 'a sign that cannot be shown') + '.');
             rows.at(-1).seq += s
         }
         if (!rows.length || rows.some(x => !x.seq)) throw Error('Provide at least one sequence and fill every FASTA record.');

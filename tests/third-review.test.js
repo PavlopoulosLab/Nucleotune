@@ -67,7 +67,7 @@ test('parameters in use name the values of your own that shape the sound', () =>
 test('a GFF file is not placed on old rows when the sequences beside it cannot be read', async () => {
     const page = open('>myseq\nACGTACGTACGTACG', 'DNA'),
         gff = 'chr1\tme\texon\t2\t9\t.\t+\t.\tID=e';
-    for (const fasta of [file('new.fasta', '>chr1\nACGT123ACGT'), file('new.fasta', '>chr1\nACGT', 6e6)]) {
+    for (const fasta of [file('new.fasta', '>chr1\nACGT123ACGT'), file('new.fasta', '>chr1\n' + 'ACGT'.repeat(1.5e6))]) {
         await page.wait(`openFile(${fasta}, [${fasta}, ${file('new.gff3', gff)}])`);
         assert.equal(page.run('tracks.length'), 0);
         assert.doesNotMatch(page.$('toast')?.textContent ?? '', /feature/)
@@ -79,9 +79,10 @@ test('a GFF file is not placed on old rows when the sequences beside it cannot b
 
 test('sequences that come with a structure are opened before it', async () => {
     const page = open('>old\nMKTAYIAKQR'),
-        fasta = file('new.fasta', '>fresh\nMVHLTPEEKS');
+        fasta = file('new.fasta', '>fresh\nMVHLTPEEKS'),
+        pdb = file('x.pdb', 'ATOM      1  CA  MET A   1      11.104   6.134  -6.504  1.00  0.00           C\n');
     page.run('globalThis.openedNow = []; openStructures = async f => { openedNow.push(rows[0].name + " " + f.length) }; 1');
-    await page.wait(`openFile(${file('x.pdb', '')}, [${file('x.pdb', '')}, ${fasta}])`);
+    await page.wait(`openFile(${pdb}, [${pdb}, ${fasta}])`);
     assert.deepEqual(page.run('openedNow'), ['fresh 1'])
 });
 

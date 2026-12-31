@@ -196,25 +196,49 @@
             const bases = x => 'NX'.includes(x) ? ANY : x === 'U' ? 'T' : AMBIGUOUS[x] ?? x,
                 asked = set ?? not ?? letter,
                 letters = !protein ? Array.from(asked, bases).join('') : letter === 'X' ? ANY : asked;
-            steps.push({ fits: not ? x => !letters.includes(x) : x => letters.includes(x), least, most, test: '[' + (not ? '^*' : '') + letters + ']{' + least + ',' + most + '}?' });
+            steps.push({ fits: not ? x => !letters.includes(x) : x => letters.includes(x), least, most });
             size += most;
             i += all.length
         }
         if (!steps.length || size > 100) throw wrong();
         return steps
     };
+    // Reads the steps in a text: a function that gives the length of the match that begins at a letter, or 0. It takes few letters
+    // before many, as a regular expression with lazy steps does. A step that failed at a letter fails there from every beginning,
+    // so it is tried once. Without that, a motif of many lengths would hold the page up for good.
+    SS.motifReader = (steps, text) => {
+        const wide = text.length + 1,
+            dead = new Uint8Array(steps.length * wide),
+            // A stop is no letter, so not even {P} takes it.
+            fits = (step, i) => i < text.length && text[i] !== '*' && step.fits(text[i]),
+            end = (k, at) => {
+                if (k === steps.length) return at;
+                if (dead[k * wide + at]) return -1;
+                const step = steps[k];
+                for (let n = 0; ; n++) {
+                    if (n >= step.least) {
+                        const to = end(k + 1, at + n);
+                        if (to >= 0) return to
+                    }
+                    if (n === step.most || !fits(step, at + n)) break
+                }
+                dead[k * wide + at] = 1;
+                return -1
+            };
+        return s => Math.max(0, end(0, s) - s)
+    };
     // Every match in every row, gaps skipped, but none across the stop of a protein: [{ row, from, to, columns }]. Of several lengths, the shortest that fits.
     SS.findMotif = (rows, text, kind) => {
         const protein = kind === 'Protein',
-            test = new RegExp(SS.motifSteps(text, protein).map(s => s.test).join(''), 'y'),
+            steps = SS.motifSteps(text, protein),
             found = [];
         rows.forEach((r, row) => {
             const places = [];
             for (let i = 0; i < r.seq.length; i++) if (!isGap(r.seq[i]) || protein && r.seq[i] === '*') places.push(i);
             const letters = places.map(i => !protein && r.seq[i] === 'U' ? 'T' : r.seq[i]).join('');
+            const sizeAt = SS.motifReader(steps, letters);
             for (let s = 0; s < letters.length; s++) {
-                test.lastIndex = s;
-                const size = test.exec(letters)?.[0].length;
+                const size = sizeAt(s);
                 if (!size) continue;
                 const columns = places.slice(s, s + size);
                 found.push({ row, from: columns[0], to: columns.at(-1), columns })

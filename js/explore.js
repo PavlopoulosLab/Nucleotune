@@ -496,7 +496,7 @@ function open(data) {
     try {
         next = SS.readAlignment(data.text, data.type)
     } catch (e) {
-        say('Not opened. ' + e.message);
+        say('Not opened. ' + (data.file ? data.file + ': ' : '') + e.message);
         return false
     }
     if (findings.length && !confirm('Opening another alignment removes ' + (findings.length === 1 ? 'the saved finding' : 'all ' + findings.length + ' findings') + '. Continue?')) return false;
@@ -567,8 +567,12 @@ $('file').onchange = async () => {
     const mine = ++opening;
     if (file.size > 5e6) say('Not opened. The file is larger than 5 MB.');
     else {
-        const text = await file.text();
-        if (mine === opening) openAndSay({ text, title: file.name, type: val('type') })
+        const { text, kind, what, hint, group } = await SS.readFile(file);
+        if (mine === opening) {
+            // Text that is not recognized goes to the reader, which says where it stopped.
+            if (group === 'sequences' || kind === 'text') openAndSay({ text, title: file.name, file: file.name, type: val('type') });
+            else say('Not opened. ' + file.name + ' is ' + what + '. The Explorer takes an alignment in FASTA, Clustal or Stockholm format, or a matrix or profile. ' + (group ? 'Open this file in the Studio, under Import.' : hint))
+        }
     }
     $('file').value = ''
 };

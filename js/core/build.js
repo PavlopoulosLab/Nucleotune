@@ -4,7 +4,7 @@
 (() => {
     const SS = globalThis.SS ||= {};
     // Set by `npm run stamp`, which must run after every change of the app. `id` is worked out from the files.
-    SS.BUILD = { version: '1.1.0', date: '2026-12-30', id: '1cef4718' };
+    SS.BUILD = { version: '1.1.0', date: '2026-12-31', id: '84a07ae4' };
 
     // The number of an algorithm rises by one when the same data and settings give another result than before, and
     // tests/algorithms.json holds the results that belong to it.

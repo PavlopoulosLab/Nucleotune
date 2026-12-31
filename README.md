@@ -79,6 +79,7 @@ Around them:
 - **Help** and **Settings**, at the top. Settings has the colors: Light, Dark, High contrast, and Colorblind safe in light or dark
 - **From a database**, what comes back is shown in a window first: tick the records or species to import
 - **One dataset at a time**: all views show the same sequences and what belongs to them. Before a file, an example or a database record replaces your data or is added to them, a window says which of the two happens. Structures, annotations, variants, tracks and values that belong to other sequences are refused
+- **Wrong files are named**: every box looks at what is in a file, not only at its name. A window says what the file is and what the box takes, offers to open it where it belongs, and leaves your data as they were
 - **The sound changes with the workspace**: Music plays the full arrangement, while Biology and Analysis play plain notes from the data
 - **On a phone** the picture and the tools take turns, each under a heading that opens and closes it. The menu at the top holds what does not fit beside it, and More opens the rest of the play bar
 

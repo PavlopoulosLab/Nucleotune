@@ -81,6 +81,78 @@ function adding(what, where, go) {
 // What belongs to other sequences is not added.
 const refused = (what, why) => askChange({ title: what + ' not belong to your data', says: [why, 'Nothing was added, so that every view goes on showing the same data: ' + openWords() + '.'], yes: 'OK' });
 
+/* files */
+// What each group of files is called on the button that opens it.
+const OPENS_AS = { sequences: 'sequences', variants: 'variants', values: 'your own values', gff: 'tracks', structure: 'a structure', music: 'music', session: 'a session' },
+    // The groups a box takes, what it says about them, and how large a file may be in MB. `sure` is for a box that
+    // would read nearly any text, so what is not recognized is not for it.
+    FILE_BOXES = {
+        fasta: { groups: Object.keys(OPENS_AS), takes: 'Import takes an alignment, a structure (PDB or mmCIF), a matrix or profile, variants (VCF, CSV or TSV), values for each position (CSV or TSV), tracks (GFF3 or GTF), music (MIDI or MusicXML) or a saved session.', most: 60 },
+        vcf: { groups: ['variants'], takes: 'Variants are read from a VCF file, or from a table (CSV or TSV) with POS, REF and ALT.', most: 5, sure: true },
+        alignFile: { groups: ['sequences'], takes: 'Align takes sequences in FASTA format.', most: 1, sure: true },
+        ownOpen: { groups: ['gff'], takes: 'Tracks are read from GFF3 and GTF files.', most: 5 },
+        ownFile: { groups: ['values', 'sequences'], takes: 'Values are read from a table (CSV or TSV) with the position in the first column.', most: 5 },
+        shapeFiles: { groups: ['structure'], takes: 'Structures are read from PDB and mmCIF files.', most: 60 },
+        tuneFile: { groups: ['music'], takes: 'Music is read from MIDI and MusicXML files.', most: 10 },
+        restore: { groups: ['session'], takes: 'Load session takes a session file, a JSON file made with Save session.', most: 20 }
+    },
+    // The box whose size limit holds for each group, also under Import.
+    BOX_OF = { sequences: 'fasta', variants: 'vcf', values: 'ownFile', gff: 'ownOpen', structure: 'shapeFiles', music: 'tuneFile', session: 'restore' },
+    fileName = file => String(file.name || 'The file').slice(0, 60),
+    megabytes = n => (n / 1e6).toFixed(1).replace(/\.0$/, '') + ' MB';
+// The window stays until it is closed, unlike the note at the edge of the page. Nobody waits for it here.
+function warnFile(title, says) {
+    tell(title + '.');
+    askChange({ title, says: [...says, 'Nothing was changed.'], yes: 'OK' })
+}
+// The right kind of file, with something wrong in it.
+const failedFile = (name, why) => warnFile(fileName({ name }) + ' could not be opened', [/[.!?]$/.test(why) ? why : why + '.']);
+// True after a warning.
+function tooLarge(file, box) {
+    const { most } = FILE_BOXES[box];
+    if (!(file.size > most * 1e6)) return false;
+    warnFile(fileName(file) + ' is too large', ['It has ' + megabytes(file.size) + ', and files of this kind may have up to ' + most + ' MB.']);
+    return true
+}
+// Reads a file for a box: { file, name, group, kind, text }. Null after a warning, when it is not for this box, or after it was
+// opened where it belongs instead.
+async function fileFor(box, file) {
+    if (tooLarge(file, box)) return null;
+    const { groups, takes, sure } = FILE_BOXES[box],
+        read = await SS.readFile(file),
+        name = fileName(file),
+        // Text that was in UTF-16 is passed on as it was understood.
+        got = { ...read, name: file.name ?? '', file: read.text === undefined ? file : { name: file.name ?? '', size: file.size, text: async () => read.text, arrayBuffer: async () => new TextEncoder().encode(read.text).buffer } },
+        promised = SS.nameGroups(file.name),
+        // A matrix can be a table of values too, and has no sequences to align.
+        fits = groups.includes(read.group) && (box === 'ownFile' ? read.group !== 'sequences' || read.kind === 'matrix' : box !== 'alignFile' || read.kind !== 'matrix'),
+        as = 'Open as ' + (read.kind === 'matrix' ? 'a matrix' : OPENS_AS[read.group]);
+    if (fits) {
+        if (box === 'fasta' && tooLarge(file, BOX_OF[read.group])) return null;
+        if (box !== 'fasta' || !promised.length || promised.includes(read.group)) return got;
+        const end = /\.[^.]*$/.exec(file.name)[0].slice(0, 20);
+        return await askChange({
+            title: name + ' does not hold what its name says',
+            says: ['A name that ends in ' + end + ' is for ' + promised.map(g => OPENS_AS[g]).join(' or ') + ', but the file holds ' + read.what + '. Check that it is the file you meant.'],
+            yes: as,
+            no: 'Cancel'
+        }) ? got : null
+    }
+    // Not recognized, so the reader of the box says what is wrong, if anything.
+    if (!read.known && !sure) {
+        if (box !== 'fasta') return got;
+        const [group] = promised;
+        if (promised.length === 1 && group !== 'variants' && (group !== 'sequences' || read.kind === 'text')) return { ...got, group };
+        if (!promised.length && read.kind === 'text') return { ...got, group: 'sequences' }
+    }
+    const title = name + ' cannot be used here',
+        says = [(['sequences', 'gff'].includes(read.group) ? 'It holds ' : 'It is ') + read.what + '.', takes, read.group ? '' : read.hint];
+    if (!read.group) return warnFile(title, says), null;
+    tell(title + '.');
+    if (await askChange({ title, says: [...says, 'Nothing was changed. The file can be used elsewhere in the Studio.'], yes: as, no: 'Cancel' })) await openRead([got]);
+    return null
+}
+
 /* structures */
 const chainWords = c => stem(c.name) + ', chain ' + c.chain.id + ', ' + c.chain.seq.length + ' residues',
     structureNames = files => fewNames([...new Set(files.map(f => stem(f.name)))]),
@@ -131,7 +203,11 @@ async function offerFiles(files, together = false) {
             if (left) $('shapeMsg').textContent += left;
             return true
         };
-    // Files that could not be read say so themselves.
+    // No file could be read. The caller hears why.
+    if (!plan.chains.length) {
+        add();
+        return plan.problems
+    }
     const taken = plan.changed.filter(j => shapes[j]);
     if (!good.length || together && !taken.length) return add();
     if (await adding(structureNames(good), structureNames(good) + ' goes to ' + rowNames(plan.changed.length ? plan.changed : plan.chains.flatMap(c => c.fits.map(f => f.j))) + ', by its sequence.' + (taken.length ? ' The structure that ' + rowNames(taken) + ' had is replaced.' : '') + left, add) === false) $('shapeMsg').textContent = 'No structures added.'
@@ -204,13 +280,17 @@ async function offerVariants(from = '') {
 }
 
 /* sessions */
-function offerSession(text, name = 'you chose') {
+function offerSession(text, name) {
     let fine = false;
     try {
         fine = isProject(JSON.parse(text))
     } catch {}
-    // What is no session says so itself.
-    return fine ? replacing('the session ' + name.slice(0, 60), () => openSession(text)) : openSession(text)
+    const open = () => {
+        const opened = openSession(text);
+        if (!opened) failedFile(name, $('notice').textContent);
+        return opened
+    };
+    return fine ? replacing('the session ' + (name || 'you chose').slice(0, 60), open) : open()
 }
 
 function showOpenNow() {

@@ -55,8 +55,11 @@ test('a file that is not a session is refused and leaves everything as it was', 
     const before = state(studio),
         good = studio.run('projectState()');
     for (const text of ['not json', '{"version":1}', '[]', 'null', JSON.stringify({ ...good, raw: '>a\n1234' }), JSON.stringify({ ...good, raw: '>a\nAC\n>b\nAC\n>c\nAC\n>d\nAC\n>e\nAC\n>f\nAC\n>g\nAC\n>h\nAC' })]) {
-        await open(studio, text);
-        assert.match(studio.$('notice').textContent, /session/i, text.slice(0, 30));
+        // The box waits where the window has a choice, as for a text that could be a sequence.
+        void open(studio, text);
+        await new Promise(r => setTimeout(r, 4));
+        assert.match(studio.$('changeSays').textContent, /session/i, text.slice(0, 30));
+        Array.from(studio.$('changeActions').children).at(-1).onclick();
         assert.deepEqual(state(studio), before)
     }
 });

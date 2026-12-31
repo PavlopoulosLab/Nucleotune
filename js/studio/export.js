@@ -161,12 +161,13 @@ function openSession(text) {
 }
 $('restore').onchange = async function() {
     const file = this.files[0];
-    if (file?.size > SESSION_MOST) tell('That file is larger than 20 MB, so it was not opened.');
-    else if (file) {
-        const text = await file.text().catch(unread);
-        if (typeof text === 'string') await offerSession(text, file.name)
+    this.value = '';
+    try {
+        const read = file && await fileFor('restore', file);
+        if (read) await offerSession(read.text, file.name)
+    } catch {
+        unread()
     }
-    this.value = ''
 };
 
 // What a part is called in a file with separate tracks.

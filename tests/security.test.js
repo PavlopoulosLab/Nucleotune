@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import { openStudio, read } from './helpers/studio.js';
+for (const x of ['formats', 'alignment', 'motifs', 'viewer', 'motifthemes']) await import('../js/core/' + x + '.js');
+const { SS } = globalThis;
 
 const pages = ['index.html', 'studio.html', 'explore.html', 'help.html', 'about.html'],
     root = new URL('../', import.meta.url),
@@ -79,11 +81,43 @@ test('a session file cannot bring in markup or values outside the limits', () =>
 test('a very large session file is refused before it is read', async () => {
     const { run, $ } = openStudio();
     run("$('restore').onchange.call({ files: [{ size: 3e7, text() { throw Error('read') } }], value: '' })");
-    assert.match($('notice').textContent, /20 MB/)
+    await new Promise(r => setTimeout(r, 4));
+    assert.match($('changeSays').textContent, /20 MB/)
 });
 
 test('names from a file never become markup', () => {
     const { run } = openStudio();
     run("$('type').value = 'Protein'; load('>a<img src=x onerror=alert(1)>\"\\nACDEF\\n>b\\nACDEG', '<img src=x>'); for (let i = 0; i < 10; i++) tab(i); refresh(); showUsed()");
     assert.equal(run("document.querySelectorAll('img').filter(i => i.attrs.src === 'x').length"), 0)
+});
+
+test('a motif with many lengths does not hold the page up', () => {
+    // Every step may take one to five letters, and the end never comes: 5 to the power of 19 ways to try.
+    const motif = 'A(1,5)-'.repeat(19) + 'C',
+        rows = [{ seq: 'A'.repeat(2000) }],
+        from = Date.now();
+    assert.deepEqual(SS.findMotif(rows, motif, 'DNA'), []);
+    assert.deepEqual(SS.motifHits(rows, [{ name: 'm', text: motif }], 'DNA', { from: null }), []);
+    assert.ok(Date.now() - from < 3000)
+});
+
+test('the search for motifs finds what the regular expression of the motif finds', () => {
+    let seed = 7;
+    const random = n => (seed = (seed * 48271) % 2147483647) % n,
+        pick = s => s[random(s.length)];
+    for (let round = 0; round < 400; round++) {
+        const protein = round % 2 === 0,
+            letters = protein ? 'ACDX*' : 'ACGT',
+            seq = Array.from({ length: 60 }, () => pick(letters)).join(''),
+            steps = Array.from({ length: 1 + random(5) }, () => [pick(protein ? [['A', 'A'], ['x', '[A-Z]'], ['[AC]', '[AC]'], ['{D}', '[^*D]']] : [['A', 'A'], ['N', '[A-Z]'], ['[AG]', '[AG]'], ['{T}', '[^*T]'], ['R', '[AG]']]), pick([['', ''], ['(2)', '{2}'], ['(0,2)', '{0,2}?'], ['(1,3)', '{1,3}?']])]),
+            motif = steps.map(([[letter], [times]]) => letter + times).join('-'),
+            test = new RegExp(steps.map(([[, letter], [, times]]) => letter + times).join(''), 'y'),
+            found = [];
+        for (let i = 0; i < seq.length; i++) {
+            test.lastIndex = i;
+            const size = test.exec(seq)?.[0].length;
+            if (size) found.push([i, i + size - 1])
+        }
+        assert.deepEqual(SS.findMotif([{ seq }], motif, protein ? 'Protein' : 'DNA').map(x => [x.from, x.to]), found, motif + ' in ' + seq)
+    }
 });

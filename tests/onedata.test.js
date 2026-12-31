@@ -212,7 +212,7 @@ test('Escape leaves variants of another sequence out, and what was typed stays t
 test('a structure beside a file without sequences is asked about for itself', async () => {
     const page = own();
     page.run("(globalThis.together = [], openStructures = (list, with_) => { together.push(with_) }, 1)");
-    page.give('files', ['a.vcf', 'm.pdb'].map(name => ({ name, size: 9, text: async () => '#CHROM\tPOS\tID\tREF\tALT\nx\t1\t.\tA\tC' })));
+    page.give('files', [['a.vcf', '#CHROM\tPOS\tID\tREF\tALT\nx\t1\t.\tA\tC'], ['m.pdb', 'ATOM      1  CA  MET A   1      11.104   6.134  -6.504  1.00  0.00           C\n']].map(([name, text]) => ({ name, size: 9, text: async () => text })));
     page.run('(openFile(files[1], files), 1)');
     await later();
     await press(page, 0);

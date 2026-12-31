@@ -135,13 +135,13 @@
             };
         motifs.forEach((m, motif) => {
             const scores = m.positions && SS.motifScores(m, kind),
-                test = !m.positions && new RegExp(SS.motifSteps(m.text, protein).map(s => s.test).join(''), 'y');
+                steps = !m.positions && SS.motifSteps(m.text, protein);
             if (scores?.least === Infinity) throw Error(m.name + ' is too short or too vague: even its best match turns up by chance more often than once in 10,000 places.');
             rows.forEach((r, row) => {
                 if (from !== null && row !== from) return;
                 for (const strand of both && !protein ? ['+', '-'] : ['+']) {
                     const { letters, columns } = strandOf(r.seq, protein, strand === '-'),
-                        text = letters.join('');
+                        sizeAt = steps && SS.motifReader(steps, letters.join(''));
                     for (let s = 0; s < letters.length; s++) {
                         if (scores) {
                             const n = m.positions.length;
@@ -150,8 +150,7 @@
                             for (let k = 0; k < n; k++) score += scores.table[k][letters[s + k]] ?? -Infinity;
                             if (score >= scores.least) add(motif, row, columns.slice(s, s + n), strand, scores.p(score))
                         } else {
-                            test.lastIndex = s;
-                            const size = test.exec(text)?.[0].length;
+                            const size = sizeAt(s);
                             if (size) add(motif, row, columns.slice(s, s + size), strand)
                         }
                     }

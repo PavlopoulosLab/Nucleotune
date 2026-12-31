@@ -351,38 +351,33 @@ $('clear').onclick = () => $('input').value = '';
 let chosenAlphabet = 'Auto';
 $('type').onchange = () => chosenAlphabet = val('type');
 $('input').oninput = () => $('type').value = chosenAlphabet;
-// Reads a file into the text of the alignment or of the variants. True when it was used as such.
-async function readInto(dest, f) {
-    // False when nothing was opened, so that what belongs to the file is not put on other rows.
-    if (f.size > 5000000) {
-        tell('Choose a plain text file under 5 MB.');
+// Puts the text of a file into the box of the alignment or of the variants. True when it was used as such, and false when
+// nothing was opened, so that what belongs to the file is not put on other rows.
+async function readInto(dest, name, txt) {
+    const before = rows;
+    if (txt.length > 5000000) {
+        warnFile(fileName({ name }) + ' is too large', ['Text files of up to 5 MB can be opened.']);
         return false
-    }
-    const txt = await f.text(),
-        before = rows;
-    // A saved session is opened as one. It says itself how that went.
-    if (dest === 'input' && txt.trim().startsWith('{')) {
-        await offerSession(txt, f.name);
-        return
     }
     $(dest).value = txt;
     if (dest === 'input') {
         $('type').value = 'Auto';
         $('msg').textContent = '';
-        if (!await openText(f.name)) {
+        if (!await openText(name)) {
             // Kept back by the visitor, so the box shows what is open again.
             if (rows === before && !$('msg').textContent) $('input').value = raw;
-            tell($('msg').textContent || 'Nothing was opened.');
+            if ($('msg').textContent) failedFile(name, $('msg').textContent);
+            else tell('Nothing was opened.');
             return false
         }
         return true
     }
-    return offerVariants(f.name)
+    return offerVariants(name)
 }
 for (const id of ['fasta', 'vcf']) $(id).onchange = function() {
     const files = Array.from(this.files);
     this.value = '';
-    if (files.length) return (id === 'vcf' ? readInto('variants', files[0]) : openFile(files[0], files)).catch(unread)
+    if (files.length) return (id === 'vcf' ? fileFor(id, files[0]).then(read => read && readInto('variants', read.name, read.text)) : openFile(files[0], files)).catch(unread)
 };
 $('apply').onclick = () => offerVariants();
 $('remove').onclick = () => {

@@ -153,7 +153,8 @@ async function addValues(text, from = '') {
             skipped && skipped + (skipped === 1 ? ' line' : ' lines') + ' without a position left out.',
             useful.length > room && 'The others did not fit.', 'Choose below what they control.'].filter(Boolean).join(' '))
     } catch (e) {
-        say(e.message + '.')
+        $('ownNote').textContent = e.message + '.';
+        from ? failedFile(from, e.message) : tell(e.message + '.')
     }
 }
 $('ownFile').onchange = async function() {
@@ -161,9 +162,12 @@ $('ownFile').onchange = async function() {
         asked = rows;
     this.value = '';
     if (!file) return;
-    if (file.size > 5000000) return $('ownNote').textContent = 'Choose a table under 5 MB.';
-    const text = await file.text();
-    if (rows === asked) return addValues(text, file.name)
+    try {
+        const read = await fileFor('ownFile', file);
+        if (read && rows === asked) return await addValues(read.text, file.name)
+    } catch {
+        unread()
+    }
 };
 $('ownAdd').onclick = () => addValues(val('ownText'));
 $('ownTemplate').onclick = () => {

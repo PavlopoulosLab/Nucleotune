@@ -129,16 +129,27 @@ function openAlone(c) {
 
 async function openStructures(list, together) {
     const files = [];
-    if (list.some(f => f.size > MAX_STRUCTURE)) return tell('Choose structure files under 60 MB.');
+    if (list.some(f => tooLarge(f, 'shapeFiles'))) return;
     for (const f of list) files.push({ name: f.name, text: await f.text() });
     showStructure();
-    await offerFiles(files, together);
-    tell($('shapeMsg').textContent)
+    const problems = await offerFiles(files, together);
+    tell($('shapeMsg').textContent);
+    if (problems?.length) failedFile(fewNames(files.map(f => f.name)), problems.join(' '))
 }
 $('shapeFiles').onchange = async function() {
-    const list = Array.from(this.files);
-    if (list.length) await openStructures(list).catch(unread);
-    this.value = ''
+    const list = Array.from(this.files),
+        reads = [];
+    this.value = '';
+    try {
+        for (const file of list) {
+            const read = await fileFor('shapeFiles', file);
+            if (!read) return;
+            reads.push(read.file)
+        }
+        if (reads.length) await openStructures(reads)
+    } catch {
+        unread()
+    }
 };
 
 const UNIPROT = /^([OPQ]\d[A-Z0-9]{3}\d|[A-NR-Z]\d([A-Z][A-Z0-9]{2}\d){1,2})$/;
