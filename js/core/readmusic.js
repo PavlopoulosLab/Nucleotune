@@ -76,6 +76,7 @@
                     channel = running & 15,
                     first = b[i++],
                     second = what === 12 || what === 13 ? 0 : b[i++];
+                if (first > 127 || second > 127) throw bad('an event in it is damaged.');
                 if (what === 12) programs[channel] = first;
                 if (what !== 8 && what !== 9) continue;
                 const key = channel * 128 + first;
@@ -99,7 +100,8 @@
         return finish(title, tempo, tracks.map(p => ({ ...p, name: (p.name || 'Track ' + (p.track + 1)) + (tracks.filter(q => q.track === p.track).length > 1 ? ', channel ' + (p.channel + 1) : '') })))
     };
     function finish(title, tempo, tracks) {
-        tracks = tracks.filter(t => t.notes.length).map(({ name, program, drums, notes }) => ({ name, program: program ?? 0, drums: !!drums, notes: notes.sort((a, b) => a.at - b.at || a.p - b.p) }));
+        // A score may ask for a note that no keyboard has.
+        tracks = tracks.map(t => ({ ...t, notes: t.notes.filter(n => n.p >= 0 && n.p <= 127) })).filter(t => t.notes.length).map(({ name, program, drums, notes }) => ({ name, program: program ?? 0, drums: !!drums, notes: notes.sort((a, b) => a.at - b.at || a.p - b.p) }));
         if (!tracks.length) throw bad('it has no notes.');
         return { title: tidy(title), tempo: tempo || 120, tracks }
     }

@@ -16,10 +16,11 @@ function pickFrom(options) {
 function showPick({ title, effect, intro = '', note = '', columns, items, checked = [], single = false, most = Infinity, actions }) {
     $('pickTitle').textContent = title;
     $('pickIntro').textContent = intro;
-    $('pickEffect').textContent = effect === 'replace' ? replaceWords() : effect === 'add' ? addWords() : '';
+    $('pickEffect').textContent = effect === 'replace' ? (touring?.asks ?? replaceable()).says : effect === 'add' ? addWords() : '';
     $('pickNote').textContent = note;
     $('pickAllRow').hidden = single || items.length < 3;
-    const kind = single ? 'radio' : 'checkbox',
+    const asked = rows,
+        kind = single ? 'radio' : 'checkbox',
         start = new Set(checked);
     $('pickTable').innerHTML = '<thead><tr><th><span class="sr">Import</span></th>' + columns.map(c => '<th>' + esc(c) + '</th>').join('') + '</tr></thead><tbody>' +
         items.map((cells, i) => '<tr><td><input type="' + kind + '" name="pick" data-i="' + i + '"' + (start.has(i) ? ' checked' : '') + ' aria-label="Import row ' + (i + 1) + '"></td>' +
@@ -47,7 +48,14 @@ function showPick({ title, effect, intro = '', note = '', columns, items, checke
         $('pickTable').onchange = update;
         $('pickAll').onclick = () => (boxes().forEach(b => b.checked = true), update());
         $('pickNone').onclick = () => (boxes().forEach(b => b.checked = false), update());
-        $('pickBox').onclose = () => done(answer);
+        $('pickBox').onclose = () => {
+            // A file may have been dropped on the page meanwhile.
+            if (answer && effect && rows !== asked) {
+                answer = null;
+                tell('The sequences changed, so nothing was imported.')
+            }
+            done(answer)
+        };
         update();
         $('pickBox').showModal()
     })

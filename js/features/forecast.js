@@ -82,7 +82,8 @@ function comparePalettes() {
         for (const id of ['scale', 'mapBy'])
             for (const { value } of $(id).options) {
                 $(id).value = value;
-                map = letterNotes(SS.NOTE_ORDERS[kind][val('mapBy')]);
+                // What is in use may have been changed letter by letter.
+                map = value === before[id] ? before.map : letterNotes(SS.NOTE_ORDERS[kind][val('mapBy')]);
                 prepare();
                 const f = SS.forecast(forecastNotes());
                 if (f) found.push({ id, value, f });

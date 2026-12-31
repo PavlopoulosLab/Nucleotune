@@ -67,13 +67,21 @@
     SS.scorePlan = score => {
         const { beats, unit, columns, perBar, parts } = score,
             bar = DIVISIONS * 4 * beats / unit,
-            triplets = perBar % 3 === 0 && bar / perBar % 3 !== 0 ? bar / perBar : 0,
+            column = bar / perBar,
+            triplets = perBar % 3 === 0 && Number.isInteger(column) && column % 3 !== 0 ? column : 0,
             // Triplets divide a quarter note, also where three eighths make a beat.
             beat = triplets ? DIVISIONS : unit === 8 && beats % 3 === 0 ? DIVISIONS * 1.5 : unit === 8 ? DIVISIONS / 2 : DIVISIONS,
             // Uneven groups, such as 2 + 2 + 2 + 3 eighths, given in quarter notes.
             groupStarts = score.groups?.map((_, i, all) => all.slice(0, i).reduce((a, x) => a + x, 0) * DIVISIONS),
-            // Between two columns, as the steps of an arpeggio may be, times go to the nearest thirty-second.
-            at = column => Number.isInteger(column) || triplets ? Math.round(column * bar / perBar) : Math.round(column * bar / perBar / 3) * 3,
+            // Between two columns, as the steps of an arpeggio may be, times go to the nearest thirty-second, and so do
+            // columns that do not divide the bar. With triplets they go to a sixteenth or to a triplet, whichever is
+            // nearer, because a part of a triplet cannot be written.
+            to = (x, grid) => Math.round(x / grid) * grid,
+            at = place => {
+                const x = place * column,
+                    [plain, third] = [to(x, 6), to(x, triplets || 1)];
+                return !triplets ? Number.isInteger(place) && Number.isInteger(column) ? x : to(x, 3) : Math.abs(plain - x) < Math.abs(third - x) ? plain : third
+            },
             bars = Math.max(1, Math.ceil(columns / perBar)),
             end = bars * bar;
         const lay = part => {

@@ -83,10 +83,12 @@
     // The same spectrum as the periodicity plot, over periods of 2 to 30 letters that fit in at least three times.
     // Null when no period can be told: too few letters, or only one kind.
     SS.LONGEST_PERIOD = 30;
+    // A place without a letter that is known is null: it keeps its room and adds nothing.
     SS.strongestRhythm = seq => {
         const n = seq.length,
-            letters = [...new Set(seq)];
-        if (n < 12 || letters.length < 2) return null;
+            letters = [...new Set(seq)].filter(x => x !== null),
+            known = typeof seq === 'string' ? n : seq.filter(x => x !== null).length;
+        if (known < 12 || letters.length < 2) return null;
         const N = 2 ** Math.ceil(Math.log2(n)),
             power = new Float64Array(N / 2 + 1);
         // Two letters go through one transform: the powers of both are in its two halves.
@@ -101,8 +103,9 @@
                 else if (seq[i] === b) im[i] = 1, y++
             }
             for (let i = 0; i < n; i++) {
-                re[i] -= x / n;
-                im[i] -= y / n
+                if (seq[i] === null) continue;
+                re[i] -= x / known;
+                im[i] -= y / known
             }
             fft(re, im);
             for (let i = 1; i <= N / 2; i++) power[i] += (re[i] ** 2 + im[i] ** 2 + re[N - i] ** 2 + im[N - i] ** 2) / 2
@@ -111,13 +114,13 @@
             at = 0;
         for (let i = Math.ceil(N / Math.min(SS.LONGEST_PERIOD, n / 3)); i <= N / 2; i++)
             if (power[i] > best)[best, at] = [power[i], i];
-        return best > 1e-9 ? { power: best / n, get period() { return finePeriod(seq, letters, at, N) } } : null
+        return best > 1e-9 ? { power: best / known, get period() { return finePeriod(seq, letters, at, N) } } : null
     };
     // The spectrum has one value for each N / k letters, so the period is looked for between the neighbors of the
     // strongest. It is worked out only where it is read: the shuffled versions need only the power.
     const finePeriod = (seq, letters, at, N) => {
         const which = Array.from(seq, x => letters.indexOf(x)),
-            share = letters.map((_, j) => which.filter(k => k === j).length / seq.length);
+            share = letters.map((_, j) => which.filter(k => k === j).length / which.filter(k => k >= 0).length);
         let most = -1,
             best = at / N;
         for (let step = -20; step <= 20; step++) {
@@ -128,6 +131,7 @@
             let x = 0,
                 y = 0;
             which.forEach((j, i) => {
+                if (j < 0) return;
                 const c = Math.cos(2 * Math.PI * f * i),
                     s = Math.sin(2 * Math.PI * f * i);
                 re[j] += c;
@@ -220,6 +224,16 @@
         if (gap === null) return null;
         const drawn = Array.from({ length: rounds }, () => share(() => Math.floor(random() * columns.length))).filter(x => x !== null).sort((x, y) => x - y),
             at = q => drawn[Math.round(q * (drawn.length - 1))];
+        // Where all letters of a row are equal to the reference, or none, columns drawn anew say so every time. The interval then
+        // comes from those of the two shares (Newcombe, 1998), which know how few the letters may be.
+        const count = turn => [2, 1].map(want => columns.filter(c => turn(c) === want).length),
+            [[ka, xa], [kb, xb]] = [count(c => Math.floor(c / 3)), count(c => c % 3)];
+        if (gap && [ka, xa, kb, xb].includes(0)) {
+            const [p, q] = [ka / (ka + xa), kb / (kb + xb)],
+                [a0, a1] = SS.wilson(ka, ka + xa),
+                [b0, b1] = SS.wilson(kb, kb + xb);
+            return { gap, low: gap - Math.hypot(p - a0, b1 - q), high: gap + Math.hypot(a1 - p, q - b0) }
+        }
         return { gap, low: at(.025), high: at(.975) }
     };
 

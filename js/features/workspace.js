@@ -3,9 +3,10 @@
 
 /* Export: a menu over the panel. The workspace stays, and so does the sound it plays, which is the sound that is saved. */
 $('exportTop').onclick = () => {
-    const open = !exporting;
-    exporting = open;
+    const open = !exporting || folded;
+    // Opening the panel draws it again, which leaves Export.
     foldPanel(false);
+    exporting = open;
     roomForPanel();
     showParts();
     foldSections();
@@ -20,7 +21,8 @@ function showExport() {
     $('exportTop').setAttribute('aria-pressed', String(exporting));
     $('exportBack').textContent = 'Back to ' + VIEW_NAMES[view];
     if (exporting) $('exportSays').textContent = 'Sound, notes and tables are saved as you hear them in ' + VIEW_NAMES[view] + ': ' + listeningName() + ', columns ' + (A + 1) + ' to ' + (B + 1) + '.';
-    if (folded) fillRail()
+    // The rail is filled when the panel folds, too. While the page starts, its script may not be there yet.
+    if (folded) globalThis.fillRail?.()
 }
 const showPartsBeforeExport = showParts;
 showParts = function() {

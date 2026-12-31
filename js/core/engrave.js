@@ -175,8 +175,9 @@
                 const to = Math.min(bars, from + fits);
                 let y = 0;
                 const staves = parts.map((_, k) => {
-                    let top = -1,
-                        low = 5;
+                    // The treble clef reaches farther than the staff on both sides.
+                    let top = parts[k].clef === 'G' ? -2.2 : -1,
+                        low = parts[k].clef === 'G' ? 5.8 : 5;
                     for (let m = from; m < to; m++)
                         for (const p of laid[k][m].pieces) {
                             top = Math.min(top, p.top - (p.triplet ? 1.8 : 0));

@@ -15,9 +15,11 @@ function scoreData() {
         const row = /^Row (\d+)/.exec(scorePart(e))?.[1],
             // A row may play several instruments, as its reading frames and stop codons do. Each has a staff.
             other = row && e.sound !== rows[row - 1].sound,
-            id = scorePart(e) + (other ? ' ' + e.sound : e.sound === 'Drums' ? ' drums' : '');
+            // So may a recording that is played as it was recorded.
+            taken = isTake(e.src) && [...parts.values()].find(p => p.src === e.src && p.instrument !== e.sound),
+            id = scorePart(e) + (other || isTake(e.src) ? ' ' + e.sound : e.sound === 'Drums' ? ' drums' : '');
         if (!parts.has(id)) {
-            parts.set(id, { row: row ? +row : 1e3 + parts.size, name: row ? row + ' ' + rows[row - 1].name.replace(/^(?:sp|tr)\|[^|]*\|(\S+).*/, '$1') + (other ? ', ' + e.sound.toLowerCase() : '') : BAND.includes(e.src) || isTake(e.src) ? e.src : e.sound, instrument: e.sound, program: voices[e.sound], drums: e.sound === 'Drums', notes: [] })
+            parts.set(id, { row: row ? +row : 1e3 + parts.size, name: row ? row + ' ' + rows[row - 1].name.replace(/^(?:sp|tr)\|[^|]*\|(\S+).*/, '$1') + (other ? ', ' + e.sound.toLowerCase() : '') : BAND.includes(e.src) || isTake(e.src) ? e.src + (taken ? ', ' + e.sound.toLowerCase() : '') : e.sound, src: e.src, instrument: e.sound, program: voices[e.sound], drums: e.sound === 'Drums', notes: [] })
         }
         const columns = e.l / dt,
             // A key is often pressed just before the column it is meant for.

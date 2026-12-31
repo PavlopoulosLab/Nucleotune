@@ -12,6 +12,8 @@ const LANE_NAMES = ['Domains', 'Sites', 'Fold', 'Disease', 'Predicted'],
 
 /* loading */
 // Gives every row the entry that fits it. Replies: [{ entry, effects }], effects as the CSV text or null.
+// Close relatives can pass for each other, so a row that carries the accession of what it has keeps that.
+const keepsKnown = (j, accession) => !!known[j] && rows[j].name.includes(known[j].accession) && !rows[j].name.includes(accession);
 function addKnown(replies) {
     const problems = [];
     let found = 0;
@@ -28,8 +30,7 @@ function addKnown(replies) {
             const fits = rows.map(r => kind === 'Protein' ? SS.fitKnown(read, table, r.seq) : null);
             if (!fits.some(Boolean)) problems.push('No row here is the protein ' + read.accession + '. At least 95% of the letters must agree.');
             fits.forEach((fit, j) => {
-                // Close relatives can pass for each other, so the row that carries the accession keeps its own.
-                if (!fit || next[j] && next[j] !== known[j] && !rows[j].name.includes(read.accession)) return;
+                if (!fit || keepsKnown(j, read.accession) || next[j] && next[j] !== known[j] && !rows[j].name.includes(read.accession)) return;
                 next[j] = fit;
                 found++
             })

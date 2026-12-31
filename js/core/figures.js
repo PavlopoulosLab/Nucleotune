@@ -428,8 +428,10 @@
         return out.join('\n') + '\n</svg>\n'
     };
 
-    // PDF text uses the built-in Helvetica in Windows Latin 1; other characters become "?".
-    const latin = text => '<' + Array.from(text, ch => {
+    // PDF text uses the built-in Helvetica in Windows Latin 1. Greek letters, as in β-globin, are written out, and other characters become "?".
+    const GREEK = 'alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma sigma tau upsilon phi chi psi omega'.split(' '),
+        written = text => String(text).replace(/[α-ω]/g, ch => GREEK[ch.charCodeAt(0) - 945]).replace(/[Α-ΡΣ-Ω]/g, ch => (w => w[0].toUpperCase() + w.slice(1))(GREEK[ch.charCodeAt(0) - 913])),
+        latin = text => '<' + Array.from(text, ch => {
         const code = { '…': 0x85, '–': 0x96, '—': 0x97, '‘': 0x91, '’': 0x92, '“': 0x93, '”': 0x94, '•': 0x95, '−': 0x2d, '→': 0x3e }[ch] ?? ch.codePointAt(0);
         return (code < 32 || code > 255 || code > 126 && code < 160 && ch.codePointAt(0) === code ? 63 : code).toString(16).padStart(2, '0')
     }).join('') + '>';
@@ -439,8 +441,9 @@
         const images = [],
             colour = hex => [1, 3, 5].map(k => n(parseInt(hex.slice(k, k + 2), 16) / 255)).join(' '),
             out = [`.75 0 0 -.75 0 ${n(fig.height * .75)} cm`],
-            write = (text, x, y, i) => {
-                const w = SS.textWidth(text, i.size),
+            write = (given, x, y, i) => {
+                const text = written(given),
+                    w = SS.textWidth(text, i.size),
                     shift = i.anchor === 'end' ? w : i.anchor === 'middle' ? w / 2 : 0;
                 out.push(`BT /F${i.bold ? 2 : 1} ${i.size} Tf ${i.turn ? `0 -1 -1 0 ${n(x)} ${n(y + shift)}` : `1 0 0 -1 ${n(x - shift)} ${n(y)}`} Tm ${latin(text)} Tj ET`)
             };
@@ -470,7 +473,7 @@
                 return `<< /Type /XObject /Subtype /Image /Width ${x.cols} /Height ${x.rows} /BitsPerComponent 8 /ColorSpace [/Indexed /DeviceRGB 255 <${x.palette.join('').replaceAll('#', '')}>] /Filter /ASCIIHexDecode /Length ${data.length} >>\nstream\n${data}\nendstream`
             },
             font = name => `<< /Type /Font /Subtype /Type1 /BaseFont /${name} /Encoding /WinAnsiEncoding >>`,
-            objects = ['<< /Type /Catalog /Pages 2 0 R >>', `<< /Type /Pages /Kids [${pages.map((_, i) => 6 + 2 * i + ' 0 R').join(' ')}] /Count ${pages.length} >>`, font('Helvetica'), font('Helvetica-Bold'), `<< /Title ${latin(title)} /Creator (Nucleotune) >>`,
+            objects = ['<< /Type /Catalog /Pages 2 0 R >>', `<< /Type /Pages /Kids [${pages.map((_, i) => 6 + 2 * i + ' 0 R').join(' ')}] /Count ${pages.length} >>`, font('Helvetica'), font('Helvetica-Bold'), `<< /Title ${latin(written(title))} /Creator (Nucleotune) >>`,
                 ...pages.flatMap((p, i) => [`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${n(p.width)} ${n(p.height)}] /Contents ${7 + 2 * i} 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${pictures(p)} >> >>`, `<< /Length ${p.stream.length} >>\nstream\n${p.stream}\nendstream`]), ...images.map(picture)];
         let file = '%PDF-1.4\n';
         const offsets = objects.map((o, i) => {

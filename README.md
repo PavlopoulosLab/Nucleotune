@@ -48,6 +48,7 @@ On Windows, type `py` in place of `python3`. The `--bind` part keeps the folder 
 | Studio, with alpha globins loaded | <http://localhost:8000/studio.html?lib=0> |
 | Explorer, for screen reader, braille and keyboard | <http://localhost:8000/explore.html> |
 | Help | <http://localhost:8000/help.html> |
+| About | <http://localhost:8000/about.html> |
 
 **To stop,** press Ctrl+C in the terminal. **To update,** run `git pull` and reload the page.
 
@@ -223,7 +224,7 @@ It has not yet been tried by blind, low-vision or hard of hearing researchers, o
 
 ## Deploy
 
-To put it online for others, copy the four HTML pages with `assets`, `css`, `js` and `samples` to any static host that serves HTTPS. Leave out `.git`, `tests`, `tools` and any local notes. All paths are relative, so a sub-directory works too. With GitHub Pages: *Settings → Pages → Deploy from a branch → `main` / root* (a private repository needs a paid GitHub plan for Pages, and the site itself is normally public even then).
+To put it online for others, copy the five HTML pages and `LICENSE` with `assets`, `css`, `js` and `samples` to any static host that serves HTTPS. Leave out `.git`, `tests`, `tools` and any local notes. All paths are relative, so a sub-directory works too. With GitHub Pages: *Settings → Pages → Deploy from a branch → `main` / root* (a private repository needs a paid GitHub plan for Pages, and the site itself is normally public even then).
 
 ### Security headers
 
@@ -265,7 +266,7 @@ The release version comes from `package.json`. A test fails while the stamp is o
 
 | Path | Contents |
 | --- | --- |
-| `index.html`, `studio.html`, `explore.html`, `help.html` | The four pages |
+| `index.html`, `studio.html`, `explore.html`, `help.html`, `about.html` | The five pages |
 | `js/core/` | Pure logic with tests in `tests/` |
 | `js/studio/` | Alignment model, music planner, synth, drawings, exports |
 | `js/features/` | Views, keyboard, playing along, video, tours, score, MIDI, drag and drop, comparison, note mapping, sharing, sheet music, figures, autosave, undo |

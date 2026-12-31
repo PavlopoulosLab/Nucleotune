@@ -100,6 +100,8 @@ function tell(s) {
 // What a feature keeps with the work, by the name it has in a session: { label, get, set, clear }. `label` is what Undo
 // calls it, `set` takes whatever a file holds and leaves out what is damaged, `clear` runs when other sequences come.
 const KEPT = {};
+// While Undo brings back a step with the very same letters. What was found in them, and chosen among them, holds.
+let sameLetters = false;
 // The sections of the panel. Links and saved work name them by these numbers, so a number keeps its meaning for good:
 // what was one panel once and has sections of its own now still opens at its old number.
 const pages = ['Key and harmony', 'Mixer', 'Rhythm and rests', 'Effects', 'Tests', 'Note map', 'Sound and video', 'Guide', 'Sound from properties', 'Compare two sequences',

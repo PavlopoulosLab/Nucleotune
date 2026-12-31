@@ -48,7 +48,12 @@ let readState = () => ({
     rows: rows.map(({ name, sound, role, octave, level, pan, mute, solo, ...rest }) => ({ name, instrument: sound, role, octave, level, pan, mute, solo, ...Object.fromEntries(Object.keys(TONE).map(k => [k, rest[k] ?? 0])) })),
     sounding: soundsNow() ? (plan[pos - A]?.a ?? []).map(noteOut) : []
 });
-const noteOut = e => ({ column: e.i + 1, source: e.src, instrument: e.sound, midi: e.p, hz: e.sound === 'Drums' ? null : +hz(e.p).toFixed(3), start: e.at, seconds: e.l, volume: e.v, pan: e.pan }),
+const noteOut = e => ({ column: e.i + 1, source: e.src, instrument: e.sound, midi: midiNote(e), hz: e.sound === 'Drums' ? null : +hz(e.p).toFixed(3), start: e.at, seconds: e.l, volume: e.v, pan: e.pan }),
+    // A file without a note is no music, and some programs refuse it.
+    ifItSounds = make => {
+        if (!events().length) throw Error('Nothing sounds in this range.');
+        return make()
+    },
     isObject = x => !!x && typeof x === 'object' && !Array.isArray(x),
     // What may be given with a call. Anything else is a slip of the pen, and is said rather than passed over.
     given = (x, names, what) => {
@@ -219,9 +224,9 @@ const API_CHANGES = {
         agreement: fitOut,
         session: () => JSON.parse(sessionText()),
         link: () => shareLink(),
-        midi: () => midiBytes(),
+        midi: () => ifItSounds(midiBytes),
         wav: async () => new Uint8Array(wavBytes(await renderRange(soundTail()))),
-        musicxml: () => scoreText()
+        musicxml: () => ifItSounds(scoreText)
     },
     API_CALLS = { ...API_READS, ...API_CHANGES, ...API_MOVES };
 

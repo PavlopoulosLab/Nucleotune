@@ -46,7 +46,7 @@ $('bigTableSave').onclick = () => {
         format = val('bigTableFormat'),
         file = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') + '.' + format.toLowerCase();
     if (format === 'CSV') download(file, SS.csv([header, ...lines]), 'text/csv');
-    else if (format === 'TSV') download(file, [header, ...lines].map(l => l.map(x => x.replace(/\t/g, ' ')).join('\t')).join('\r\n'), 'text/tab-separated-values');
+    else if (format === 'TSV') download(file, SS.tsv([header, ...lines]), 'text/tab-separated-values');
     else if (format === 'HTML') download(file, htmlTable(bigSheet), 'text/html');
     else download(file, SS.pdfFile(title, SS.tablePages(bigSheet).map(SS.pdfPage)), 'application/pdf');
     tell('Saved ' + file)

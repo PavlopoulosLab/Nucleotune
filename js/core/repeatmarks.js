@@ -52,7 +52,7 @@
                 cover = letters => letters.forEach(([a, b]) => covered.fill(1, a, b + 1)),
                 free = (a, b) => covered.slice(a, b + 1).reduce((n, x) => n + !x, 0) > (b - a + 1) / 2;
             list.forEach(r => cover(r.letters));
-            for (const r of SS.repeats(s, protein ? 12 : 24, protein ? .6 : .8)) {
+            for (const r of SS.repeats(s, protein ? 12 : 24, protein ? .6 : .8, 30, kind)) {
                 const size = r.to - r.from + 1,
                     lag = r.again - r.from;
                 // A run of one letter with a few others in it has no copies to tell apart.

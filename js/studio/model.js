@@ -89,7 +89,9 @@ function load(src, title) {
     $('regionResults').innerHTML = '';
     if (bioID() >= 0) $('mode').value = 'Direct';
     for (const x of Object.values(KEPT)) x.clear();
-    rows = read.rows;
+    // The list itself tells the page whether other sequences came.
+    if (sameLetters) rows.splice(0, rows.length, ...read.rows);
+    else rows = read.rows;
     L = read.length;
     kind = read.kind;
     profile = read.profile ?? null;

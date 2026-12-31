@@ -110,7 +110,8 @@ function chordSteps(palette) {
     return sc.includes(3) && !sc.includes(4) || palette === 'Blues' ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11]
 }
 // What stands after the root in the name of a chord, from its third and fifth in semitones.
-const chordKind = (third, fifth) => third === 3 ? fifth === 6 ? 'dim' : 'm' : third === 4 && fifth === 8 ? 'aug' : '';
+// Bhairav has chords with a flattened fifth.
+const chordKind = (third, fifth) => third === 3 ? fifth === 6 ? 'dim' : 'm' : (third === 2 ? 'sus2' : '') + (fifth === 6 ? '(b5)' : third === 4 && fifth === 8 ? 'aug' : '');
 const OWN_CHORDS = 'Your own chords',
     // The chords written by hand. Where none can be read, the home chord.
     ownChords = () => {
@@ -311,7 +312,7 @@ function makePlan() {
         // Without a row in the role Lead, the first row leads.
         const leadRow = selected.some(([r]) => r.role === 'Lead') ? -1 : selected[0]?.[1];
         const fold = foldNote(i);
-        for (let [r, k] of selected) {
+        for (const [place, [r, k]] of selected.entries()) {
             lane = k;
             let x = r.seq[i];
             const run = gap(x) ? runs?.[k][i] : null,
@@ -333,7 +334,7 @@ function makePlan() {
                     lead = !lead;
                     role = lead ? 'Lead' : 'Answer'
                 }
-                if (!solo && form === 'Build & resolve' && b === 0 && k > 1) continue;
+                if (!solo && form === 'Build & resolve' && b === 0 && place > 1) continue;
                 if (!solo && !(role === 'Lead' || leadRow === k ? leads : others)) continue;
                 // One note for a whole gap has a single place to begin, so neither chance nor the part of the row takes it away.
                 if (whole) role = '';
@@ -440,6 +441,8 @@ function makePlan() {
         const i = Math.floor(n.at);
         if (i < A || i > B) continue;
         const { level, pan, sound } = trackOf(n);
+        // As with a row, nothing is left of it at level 0.
+        if (!level) continue;
         plan[i - A].a.push({ sound: sound ?? n.sound, p: n.p, l: Math.max(.025, n.length * dt), v: n.v * .8 * level / 100, pan: pan / 100, src: trackName(n.track), at: (n.at - A) * dt, i })
     }
     afterPlan();

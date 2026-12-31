@@ -196,3 +196,4 @@ input[type=checkbox] { accent-color: var(--accent); }
 @keyframes dance { 0%, 100% { transform: rotate(-7deg) translateY(0); } 25% { transform: rotate(0deg) translateY(-14px); } 50% { transform: rotate(7deg) translateY(0); } 75% { transform: rotate(0deg) translateY(-10px); } }
 @media (prefers-reduced-motion: reduce) { #loading .logo { animation: none; } }
 @media (scripting: none) { .starting #loading { display: none; } }
+::placeholder { color: var(--muted); opacity: 1; }

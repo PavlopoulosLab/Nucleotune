@@ -59,7 +59,7 @@
   }
  },
  "patterns": {
-  "version": 2,
+  "version": 3,
   "checks": {
    "shuffledSequences": {
     "code": "JSON.stringify(['ACGTTGCAAGCTTGACGATATACCGGTTAA', 'GASGGASGGTPTQLVWGASGGASKKKLMNP'].map(s => [SS.shuffleLetters, SS.shufflePairs].map(f => (r => [f(s, r), f(s, r), (l => [SS.reach(5, l), distanceFrom(5, l)])(Array.from({ length: 99 }, () => SS.longestRepeat(f(s, r)).length))])(SS.dice(1)))), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
@@ -80,7 +80,7 @@
   }
  },
  "borders": {
-  "version": 1,
+  "version": 2,
   "checks": {
    "sequenceBorders": {
     "code": "(async () => { const had = breathe; breathe = () => Promise.resolve(); try { $('type').value = 'DNA'; load('>r1\\nAATATAATTTAATACGCGGCCGTGCGGCACCGATTCAATTGAACTATTGCCAGTAC', 'check'); analysis(); const out = []; for (const by of ['Letters', 'G and C']) { $('changeBy').value = by; await findBorders(); out.push(parts.map(p => [p.from, p.to, p.p, p.mean, p.says])) } return JSON.stringify([out, SS.biggestChange([...'LIVLFAVILGMAVLKDERNQKSEDPKRTNE'].map(SS.hydropathy), 10)], (k, x) => typeof x === 'number' ? +x.toFixed(6) : x) } finally { breathe = had } })()",
@@ -137,11 +137,11 @@
   }
  },
  "rows": {
-  "version": 1,
+  "version": 2,
   "checks": {
    "twoRowTest": {
     "code": "JSON.stringify((() => { const had = [kind, $('duoWindow').value]; kind = 'Protein'; $('duoWindow').value = '10'; try { return [twoRows('MKVLNGTAEDGSGIAKLWCPHNRTWYVDEAMKVLNGTAED', 'MKVLNGTAEDGSGIARMYC-HKRSWFLEQSMKVLNXTAED'), [[3.84, 1], [2.5, 3], [30, 12]].map(([x, d]) => SS.chiSquareP(x, d))] } finally { kind = had[0]; $('duoWindow').value = had[1] } })(), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
-    "result": "ed9f1a873924"
+    "result": "1f10d1e79443"
    },
    "threeRowTests": {
     "code": "JSON.stringify((s => [SS.threeRows(s[0], s[1], s[3], 'Protein'), SS.threeRows(s[0], s[4], s[5], 'Protein'), SS.threeRows('A'.repeat(12) + 'C'.repeat(28), 'A'.repeat(8) + 'D'.repeat(4) + 'C'.repeat(20) + 'E'.repeat(8), 'F'.repeat(18) + 'C'.repeat(22), 'Protein')])(['MKVLNGTAEDGSGIAKLWCPHNRTWYVDEA', 'MKVLNGTAEDGSGLAKLWCPHNRTFYVDEA', 'MKILNGSAEDGSGIARLWC-HNRSWYVEEA', 'MRVIDGTPEKGSGIVKMWCAHKRTWFLDQA', 'MRVIDGTPEKGTGIVKMYCAHKRTFFLDQS', 'MRIIEGSPQKGSGLVRMYX-HKRSWFLEQS']), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
@@ -185,7 +185,7 @@
   }
  },
  "likeness": {
-  "version": 2,
+  "version": 3,
   "checks": {
    "biologicalDistances": {
     "code": "JSON.stringify([SS.bioDistances(['MKVLNGTAEDGSGIAKLWCPHNRTWYVDEA', 'MKVLNGTAEDGSGLAKLWCPHNRTFYVDEA', 'MKILNGSAEDGSGIARLWC-HNRSWYVEEA', 'MRVIDGTPEKGSGIVKMWCAHKRTWFLDQA', 'MRVIDGTPEKGTGIVKMYCAHKRTFFLDQS', 'MRIIEGSPQKGSGLVRMYX-HKRSWFLEQS'], 'Protein'), SS.bioDistances(['ACGTTGCA-GCTTGACNATATACCGGTTAA', 'ACGTTGCAAGCTTGACGATATACCGGTTAA', 'ACATTGCAAGTTTGACGATGTACCGGTTGA', 'GCGTCGCA-GCTCGACGACATACTGGTCAA', 'GCGTCGTAAGCTCGATGACATACTGGTCAG', 'GCATCGCAAGTTCGACGACGTACTGGCCAA'], 'DNA')].map(o => Object.entries(o).map(([k, d]) => [k, d.flatMap((r, i) => r.slice(i + 1))])), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",
@@ -244,7 +244,7 @@
   }
  },
  "maps": {
-  "version": 1,
+  "version": 2,
   "checks": {
    "rowIdentity": {
     "code": "JSON.stringify(SS.identities('MVLSPADKTNVKAAWGKVGA MVLTAEEKSXVTALWGKV-- MGLSDGEWQLVLNVWGKVEA M-LSEGEWQLVLHVWAKVEA'.split(' '),'Protein'),(k,v)=>typeof v=='number'?+v.toFixed(6):v)",
@@ -272,7 +272,7 @@
    },
    "localRhythm": {
     "code": "(()=>{const R=x=>JSON.parse(JSON.stringify(x,(k,v)=>typeof v==='number'?+v.toFixed(6):v));const p=SS.localPeriods('ATGGCAGCTGCAGCGGCTGCAACGTTTACGATCGGATATATATATATATACC',[2,3,5,8],12);return R({step:p.step,power:p.power,entropy:p.entropy})})()",
-    "result": "5c3a246c58ba"
+    "result": "baad2d95132e"
    },
    "rowMelodies": {
     "code": "(()=>{const R=x=>JSON.parse(JSON.stringify(x,(k,v)=>typeof v==='number'?+v.toFixed(6):v));const a=[60,62,64,65,67,65,64,62,60],b=[60,60,62,65,65,67,64,62],c=[72,59,61,66,70,58];return R({warp:[SS.warp(a,b),SS.warp(a,c),SS.warp(a,a),SS.warp([60,62,64],[60,60,61,62,62,64,65])],shuffled:shuffled(a,1),beats:Array.from({length:20},(_,k)=>SS.warp(a,shuffled(b,k+1)).distance),notes:[SS.likeness(SS.chroma(a),SS.chroma(b)),SS.likeness(SS.chroma(a),SS.chroma(c))]})})()",
@@ -428,7 +428,7 @@
   }
  },
  "repeats": {
-  "version": 1,
+  "version": 2,
   "checks": {
    "markedRepeats": {
     "code": "JSON.stringify((s => [SS.rowRepeats(s, 'Protein'), SS.rowRepeats('ACACACACACACACGT-TTGACCATTGCAGGTCAACGGATCCAGTTTTGACCATTGCAGGTCAACGGATCCAG', 'DNA'), SS.copyPairs('NGTAKLWQD-ERNGSAKLWQDE', [0, 10], [12, 21])])('RYTAVMWCGVEVFRHHCLESCLESCLESCLESWWNNPQRYTAVMWCGVEVFRHH'), (k, x) => typeof x === 'number' ? +x.toFixed(6) : x)",

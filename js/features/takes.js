@@ -40,6 +40,8 @@ document.addEventListener('change', e => {
     const place = e.target.dataset?.track;
     if (!place) return;
     const [track, key] = place.split(' ');
+    // The tracks of a tune that is turned into letters have boxes too.
+    if (!key) return;
     setTrack(+track, key, e.target.type === 'checkbox' ? e.target.checked : e.target.type === 'range' ? +e.target.value : e.target.value)
 });
 

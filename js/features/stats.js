@@ -8,18 +8,21 @@ const CHANCE_LEAST = 12,
 $('p4').insertAdjacentHTML('afterbegin', card('Could this be chance?', '<p>Looks for a rhythm, a repeat and a motif in the selected range of one sequence. Then it looks for them again in many shuffled versions of the same letters.</p><div class="fields"><label>Sequence<select id="chanceRow"></select></label>' + field('chanceKeep', 'Shuffles keep', ['The letters', 'Pairs of letters']) + '<label>Motif, if you have one<input id="chanceMotif" placeholder="N-{P}-[ST]" spellcheck="false" autocomplete="off"></label></div><div class="row"><button id="chanceGo">Compare with shuffled versions</button><button id="chanceCsv" disabled>Save results (CSV)</button></div><p id="chanceNote" role="status"></p><div id="chanceList"></div><details class="fold" id="chanceHow"><summary>How this works</summary><p>p is the share of all versions, the real one included, that are as strong as yours or stronger. It is corrected for the number of findings tested together (Benjamini and Hochberg, 1995, unless Test settings say otherwise). Below 0.05 the app says that chance is unlikely.</p><p>The rhythm is the strongest of all periods from 2 to ' + SS.LONGEST_PERIOD + ' letters that fit in at least three times, in the sequence and in every shuffled version, so trying many periods is accounted for. The repeat is the longest stretch that comes back letter for letter. The two places may overlap.</p><p>Shuffles that keep pairs of letters also keep how often each letter follows each other one (Altschul and Erickson, 1985). This is the stricter test where neighbors depend on each other, as in DNA. The shuffles are the same each time, so a result can be repeated.</p><p>A finding that is unlikely by chance is not yet a function. It only says that the order of the letters matters.</p></details>'));
 $('near').insertAdjacentHTML('afterend', '<div id="nearPair"><div class="fields"><label>Is this row closer<select id="nearA"></select></label><label>than this one?<select id="nearB"></select></label></div><p id="nearGap" role="status"></p></div><details class="fold" id="nearHow"><summary>How sure the numbers are</summary><p>An interval made in this way holds the true identity in about 95 of 100 cases (Wilson, 1927). For the difference of two rows, the columns are drawn anew as often as Test settings say, and at most 200 times in alignments of more than 5,000 columns. Both take every column as a separate observation. Neighboring columns often change together, so the real uncertainty is somewhat larger.</p></details>');
 
-// The letters of the chosen row in the range, the column of each, and how many letters stand before each stop of a protein.
+// The letters of the chosen row in the range, the column of each, and how many letters stand before each stop of a protein
+// and before each letter that was not read, such as N or X. Nothing is found across these.
 function chanceLetters() {
     const seq = rows[num('chanceRow')].seq,
         columns = [],
         stops = [];
     for (let i = A; i <= B; i++)
-        if (!gap(seq[i])) columns.push(i);
-        else if (seq[i] === '*' && kind === 'Protein') stops.push(columns.length);
+        if (SS.isKnown(seq[i], kind)) columns.push(i);
+        else if (!gap(seq[i]) || seq[i] === '*' && kind === 'Protein') stops.push(columns.length);
     return { letters: columns.map(i => seq[i]).join(''), columns, stops }
 }
 const chanceKey = () => [num('chanceRow'), val('chanceKeep'), val('chanceMotif').trim(), kind, A, B, testKey(), rows[num('chanceRow')]?.seq].join('|');
 let chanceFor = '',
+    // What was asked for when there was nothing to compare.
+    chanceStopped = '',
     chanceRuns = 0,
     findings = [];
 
@@ -30,13 +33,22 @@ function motifCount(letters, motif, stops = []) {
         own = i => i - stops.filter((at, k) => at + k < i).length;
     return SS.findMotif([{ seq }], motif, kind).map(h => ({ ...h, from: own(h.from), to: own(h.to) }))
 }
+// The letters with something else at each of these places. Letters keep their distance, and what stands there is given its number.
+function withStops(letters, stops, put) {
+    if (!stops.length) return letters;
+    const cuts = [0, ...stops, letters.length];
+    return cuts.slice(1).flatMap((end, k) => [...letters.slice(cuts[k], end), ...k < stops.length ? [put(k)] : []])
+}
 // What there is in the sequence. `value` is what the shuffled versions are measured by.
-function findPatterns(letters, motif, stops) {
-    const rhythm = SS.strongestRhythm(letters),
-        repeat = SS.longestRepeat(letters),
+function findPatterns(letters, motif, stops = []) {
+    const rhythmOf = s => SS.strongestRhythm(withStops(s, stops, () => null)),
+        repeatOf = s => SS.longestRepeat(withStops(s, stops, k => k)),
+        own = i => i - stops.filter((at, k) => at + k < i).length,
+        rhythm = rhythmOf(letters),
+        repeat = repeatOf(letters),
         found = [];
-    if (rhythm) found.push({ what: 'Rhythm', value: rhythm.power, period: rhythm.period, measure: s => SS.strongestRhythm(s)?.power ?? 0 });
-    if (repeat.length) found.push({ what: 'Repeat', value: repeat.length, places: [repeat.from, repeat.again], size: repeat.length, measure: s => SS.longestRepeat(s).length });
+    if (rhythm) found.push({ what: 'Rhythm', value: rhythm.power, period: rhythm.period, measure: s => rhythmOf(s)?.power ?? 0 });
+    if (repeat.length) found.push({ what: 'Repeat', value: repeat.length, places: [own(repeat.from), own(repeat.again)], size: repeat.length, measure: s => repeatOf(s).length });
     if (motif) {
         const hits = motifCount(letters, motif, stops);
         found.push({ what: 'Motif', motif, value: hits.length, places: hits.map(h => h.from), size: hits.length ? hits[0].to - hits[0].from + 1 : 0, measure: s => motifCount(s, motif, stops).length })
@@ -51,6 +63,8 @@ async function testChance() {
         run = ++chanceRuns,
         stop = why => {
             showFindings([]);
+            chanceFor = '';
+            chanceStopped = key;
             $('chanceNote').textContent = why
         };
     if (madeUp()) return stop(NO_SEQUENCES);
@@ -178,8 +192,9 @@ $('chanceCsv').onclick = () => csv('chance-tests', ['finding', 'sequence', 'firs
 
 // Results belong to one sequence, range and choice. Once those change, they go.
 function forgetFindings() {
-    if (!chanceFor || chanceFor === chanceKey()) return;
-    chanceFor = '';
+    const about = chanceFor || chanceStopped;
+    if (sameLetters || !about || about === chanceKey()) return;
+    chanceFor = chanceStopped = '';
     chanceRuns++;
     showFindings([]);
     $('chanceNote').textContent = 'The sequence, the range or a choice changed. Compare again.'

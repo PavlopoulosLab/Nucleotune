@@ -11,13 +11,13 @@ let exampleRows = null,
 const sizeWords = () => profile ? 'a profile of ' + L.toLocaleString('en') + ' positions' : rows.length + (rows.length === 1 ? ' row of ' : ' rows of ') + (kind === 'Protein' ? 'protein' : kind),
     openWords = () => String(label ?? 'Sequences without a name').slice(0, 80) + ', ' + sizeWords(),
     // What was added to the sequences, and goes with them.
-    addedWords = () => fewNames([shapes.some(Boolean) && 'structures', known.some(Boolean) && 'annotations', variantText && 'variants', tracks.length && 'tracks', ownTracks.length && 'your own values'].filter(Boolean)),
+    addedWords = () => fewNames([shapes.some(Boolean) && 'structures', known.some(Boolean) && 'annotations', variantText && 'variants', tracks.length && 'tracks', ownTracks.length && 'your own values', take.length && 'your recording'].filter(Boolean)),
     // The example that the Studio opens with. Nobody chose it, so other data take its place without a question.
     untouched = () => source?.t === 'demo' && source.i === 0 && !addedWords(),
     // An example can be opened again at any time, but not what the visitor added to it. Anything else is their own.
     isExample = () => {
         const ids = source?.t === 'lib' ? shelf[source.i][2] : '';
-        return (source !== null || rows === exampleRows) && !ownTracks.length && !tracks.length && !known.some(Boolean) &&
+        return (source !== null || rows === exampleRows) && !ownTracks.length && !tracks.length && !take.length && !known.some(Boolean) &&
             (!variantText || source?.t === 'demo' && source.i === 1 || variantText === exampleVariants || variantText === (shelfVariants[ids]?.text ?? '').trim()) &&
             shapes.every(s => !s || (shelfStructures[ids] ?? []).includes(stem(s.name)))
     },
@@ -132,8 +132,8 @@ async function offerFiles(files, together = false) {
             return true
         };
     // Files that could not be read say so themselves.
-    if (!good.length || together) return add();
     const taken = plan.changed.filter(j => shapes[j]);
+    if (!good.length || together && !taken.length) return add();
     if (await adding(structureNames(good), structureNames(good) + ' goes to ' + rowNames(plan.changed.length ? plan.changed : plan.chains.flatMap(c => c.fits.map(f => f.j))) + ', by its sequence.' + (taken.length ? ' The structure that ' + rowNames(taken) + ' had is replaced.' : '') + left, add) === false) $('shapeMsg').textContent = 'No structures added.'
 }
 
@@ -142,13 +142,13 @@ async function offerKnown(replies) {
     const fits = replies.map(({ entry }) => {
             try {
                 const read = SS.readUniprot(entry);
-                return { name: read.accession, at: kind === 'Protein' ? rows.flatMap((r, j) => SS.fitKnown(read, null, r.seq) ? [j] : []) : [] }
+                return { name: read.accession, at: kind === 'Protein' ? rows.flatMap((r, j) => SS.fitKnown(read, null, r.seq) && !keepsKnown(j, read.accession) ? [j] : []) : [], kept: kind === 'Protein' && rows.some((r, j) => keepsKnown(j, read.accession) && SS.fitKnown(read, null, r.seq)) }
             } catch {
                 return null
             }
         }),
         good = replies.filter((_, i) => !fits[i] || fits[i].at.length),
-        strange = fits.filter(f => f && !f.at.length).map(f => f.name),
+        strange = fits.filter(f => f && !f.at.length && !f.kept).map(f => f.name),
         found = fits.filter(f => f?.at.length),
         why = strange.length ? 'No row is the protein ' + fewNames(strange) + '. At least 95% of the letters must agree.' : '';
     if (!found.length && strange.length) {
@@ -156,7 +156,7 @@ async function offerKnown(replies) {
         return refused('Annotations of ' + fewNames(strange) + ' do', why)
     }
     if (!found.length) return addKnown(good);
-    if (await adding('annotations of ' + fewNames(found.map(f => f.name)), 'They go to ' + rowNames(found.flatMap(f => f.at)) + ', by the sequence.' + (why ? ' ' + why : ''), () => (addKnown(good), true)) === false) $('knownMsg').textContent = 'No annotations added.'
+    if (await adding('annotations of ' + fewNames(found.map(f => f.name)), 'They go to ' + rowNames(found.flatMap(f => f.at)) + ', by the sequence.' + (found.some(f => f.at.some(j => known[j])) ? ' The annotations that are there now are replaced.' : '') + (why ? ' ' + why : ''), () => (addKnown(good), true)) === false) $('knownMsg').textContent = 'No annotations added.'
 }
 
 /* variants */
@@ -168,17 +168,20 @@ function mapVariants() {
 // Variants whose reference letters are not those of the sequence belong to another one, or are counted from elsewhere.
 // `from` is the name of the file they came in. Answers false when they were not mapped.
 async function offerVariants(from = '') {
-    const text = val('variants').trim(),
+    const asked = rows,
+        text = val('variants').trim(),
         before = variantText,
         copy = cols.map(c => ({ ...c })),
         row = shortName(num('ref'));
     SS.numberColumns(copy, rows[num('ref')].seq, Math.max(1, Math.floor(num('origin') || 1)));
     const { found, issues } = SS.placeVariants(copy, kind, text, val('contig').trim()),
         wrong = (issues['REF mismatch'] ?? 0) + (issues['outside reference'] ?? 0),
-        all = found.length + Object.values(issues).reduce((n, k) => n + k, 0),
+        // Lines about another contig say nothing about this one.
+        all = found.length + Object.values(issues).reduce((n, k) => n + k, 0) - (issues['other contig'] ?? 0),
         // What was typed stays in the box, to be corrected.
         keepBefore = () => {
-            if (from) $('variants').value = before;
+            // Other sequences may have come meanwhile. These variants are none of theirs.
+            if (from) $('variants').value = rows === asked ? before : variantText;
             return false
         };
     if (wrong * 2 > all) {
@@ -189,12 +192,12 @@ async function offerVariants(from = '') {
             yes: 'Leave them out',
             no: found.length ? 'Map the ' + found.length + ' that fit' : ''
         });
-        if (leave || !found.length) return keepBefore()
+        if (leave || !found.length || rows !== asked) return keepBefore()
     } else if (from && !untouched()) {
         const yes = await askChange(before && before !== text ?
             { title: 'Replace your variants with those in ' + from + '?', says: ['The variants you mapped before go. ' + addWords()], yes: 'Replace', no: 'Keep mine' } :
             { title: 'Add the variants in ' + from + ' to your data?', says: [addWords(), 'They go to ' + row + ', the reference.'], yes: 'Add', no: 'Cancel' });
-        if (!yes) return keepBefore()
+        if (!yes || rows !== asked) return keepBefore()
     }
     mapVariants();
     return true

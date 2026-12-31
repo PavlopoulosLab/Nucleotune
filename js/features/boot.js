@@ -40,7 +40,10 @@ function openShareLink() {
     if (!location.hash.startsWith('#s=')) return true;
     let opened = false;
     try {
-        opened = applyState(SS.decodeSettings(location.hash.slice(3)))
+        const state = SS.decodeSettings(location.hash.slice(3));
+        opened = applyState(state);
+        // Made from own sequences, which never leave the browser of the person who sent it.
+        if (opened && !state.s) tell('This link brings settings only. Load the sequences they were made for to hear them as the sender did.')
     } catch (e) {
         console.error(e)
     }

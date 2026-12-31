@@ -119,6 +119,7 @@ KEPT.ownTracks = {
     },
     clear: () => {
         ownTracks = [];
+        $('ownNote').textContent = '';
         for (const use of Object.keys(OWN_USES)) $('own' + use).value = ''
     }
 };

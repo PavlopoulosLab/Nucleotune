@@ -68,7 +68,7 @@ function drawSelf(seq) {
             rect(g, teal, x * z, y * z, z + .3, z + .3)
         }
     g.globalAlpha = 1;
-    foundRepeats = SS.repeats(seq, width, kind === 'Protein' ? .6 : .8);
+    foundRepeats = SS.repeats(seq, width, kind === 'Protein' ? .6 : .8, 30, kind);
     const r = num('melodyRow'),
         place = (a, b) => a + 1 + ' to ' + (b + 1),
         hear = (a, b, name) => '<button ' + act('listen', columnOf(rows[r], a), columnOf(rows[r], b)) + ' aria-label="Hear letters ' + place(a, b) + '">' + name + '</button>';
@@ -104,7 +104,7 @@ function drawRhythm(seq) {
     }));
     if (p.power[best[0]][best[1]] < 1e-9) return $('rhythmBest').textContent = 'No rhythm: the sequence is the same letter throughout.';
     const r = rows[num('melodyRow')];
-    $('rhythmBest').innerHTML = 'Strongest: every ' + periods[best[0]] + ' letters, around letter ' + (best[1] * p.step + 1) + ' ' + jumpLink(columnOf(r, Math.min(seq.length - 1, best[1] * p.step))) + '.'
+    $('rhythmBest').innerHTML = 'Strongest: every ' + periods[best[0]] + ' letters, around letter ' + (best[1] * p.step + 1) + ' ' + jumpLink(columnOf(r, Math.min(seq.length - 1, best[1] * p.step))) + '. Some rhythm is always the strongest, also in a random sequence. Could this be chance?, under Tests, tells whether there is more to it.'
 }
 
 function drawWords(seq) {

@@ -62,7 +62,8 @@ function isLost() {
 }
 
 function noteFocus(e) {
-    if (!e?.parentElement || e === document.body || e === rest) return;
+    // Nor the loading page, which is gone when a window that opened over it closes.
+    if (!e?.parentElement || e === document.body || e === rest || e.closest('#loading')) return;
     const around = [],
         home = e.closest('dialog');
     for (let at = e; at.parentElement; at = at.parentElement) around.push([at.parentElement, Array.from(at.parentElement.children).indexOf(at)]);

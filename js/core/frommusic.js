@@ -5,15 +5,16 @@
     const SS = globalThis.SS ||= {},
         STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
-    // Note names to MIDI numbers, middle C as C4 (60). Anything that is not a note is skipped.
+    // Note names to MIDI numbers, middle C as C4 (60). Anything that is not a note of MIDI, 0 to 127, is skipped.
     SS.readNotes = text => Array.from(String(text).matchAll(/([A-Ga-g])(##|♯♯|bb|♭♭|[#b♯♭]?)(-?\d{1,2})?/g)).flatMap(m => {
         const before = String(text).slice(0, m.index),
             after = String(text).slice(m.index + m[0].length);
         // Only whole words count, so a letter inside a word is not a note.
         if (/[A-Za-z0-9#]$/.test(before) || /^[A-Za-z0-9#♯♭]/.test(after)) return [];
         const step = STEP[m[1].toUpperCase()] + ({ '#': 1, '♯': 1, b: -1, '♭': -1, '##': 2, '♯♯': 2, bb: -2, '♭♭': -2 }[m[2]] ?? 0),
-            octave = m[3] === undefined ? 4 : +m[3];
-        return [step + 12 * (octave + 1)]
+            octave = m[3] === undefined ? 4 : +m[3],
+            p = step + 12 * (octave + 1);
+        return p >= 0 && p <= 127 ? [p] : []
     });
 
     // The letter whose note is nearest, counted inside the octave, so the same tune in any octave gives
@@ -80,18 +81,26 @@
         };
 
     // Letters for the notes of one track. `grid` writes one letter for each step of that length, a gap for silence.
-    SS.lettersFromTrack = (notes, { way, letters, map, grid = 0, from = 0, steps = 0 }) => {
+    // The code stops before `room` letters, at the end of a note.
+    SS.lettersFromTrack = (notes, { way, letters, map, grid = 0, from = 0, steps = 0, room = Infinity }) => {
         const [any, octave, melody, code] = SS.TUNE_WAYS;
         if (way === code) {
             const [a, b, c] = digits(letters.length),
                 most = Math.min(1023, letters.length ** b - 1);
-            let last = 0;
-            return notes.map(n => {
-                const now = Math.round((n.at - from) * TICKS),
-                    wait = Math.min(most, Math.max(0, now - last));
-                last += wait;
-                return write(n.p, a, letters) + write(wait, b, letters) + write(Math.min(most, Math.max(1, Math.round(n.length * TICKS))), c, letters)
-            }).join('')
+            const out = [];
+            let last = 0,
+                size = 0;
+            for (const n of notes) {
+                const wait = Math.max(0, Math.round((n.at - from) * TICKS) - last),
+                    // A longer wait than one number holds is spread over rests, which have a pitch that no note has.
+                    rests = Math.max(0, Math.ceil(wait / most) - 1),
+                    text = (write(128, a, letters) + write(most, b, letters) + write(1, c, letters)).repeat(rests) + write(n.p, a, letters) + write(wait - rests * most, b, letters) + write(Math.min(most, Math.max(1, Math.round(n.length * TICKS))), c, letters);
+                size += text.length;
+                if (size > room) break;
+                out.push(text);
+                last += wait
+            }
+            return out.join('')
         }
         if (way === melody) return notes.slice(1).map((n, i) => stepLetter(n.p - notes[i].p, letters)).join('');
         const own = Object.fromEntries(Object.entries(map).filter(([x]) => letters.includes(x))),

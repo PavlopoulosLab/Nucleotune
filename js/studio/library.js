@@ -76,18 +76,19 @@ $('shelfDetails').onclick = () => {
     $('shelfDetails').setAttribute('aria-pressed', String(on));
     $('library').classList.toggle('details', on)
 };
-// A choice from the shelf, unlike a link or a test, also brings the structures, once the Scientist tab is opened.
-let laterStructures = null,
-    laterFor = null; // the rows they belong to
+// A choice from the shelf, unlike a link or a test, also brings the structures, once the Biology tab is opened. Where the
+// data came from says so, and so it holds after a refresh and after Undo.
+const laterStructures = () => source?.later && source.t === 'lib' ? shelfStructures[shelf[source.i][2]] ?? null : null;
 function fetchLater() {
-    const codes = laterStructures;
-    laterStructures = null;
-    if (codes && rows === laterFor) getStructures(codes, true, ask).catch(e => $('shapeMsg').textContent = e.message)
+    const codes = laterStructures();
+    if (!codes) return;
+    source = { t: 'lib', i: source.i };
+    // Those that the visitor has added meanwhile stay.
+    if (!shapes.some(Boolean)) getStructures(codes, true, ask).catch(e => $('shapeMsg').textContent = e.message)
 }
 ACTIONS.pick = i => replacing(shelf[i][0], () => {
     pick(i);
-    laterStructures = shelfStructures[shelf[i][2]] ?? null;
-    laterFor = rows;
+    if (source && shelfStructures[shelf[i][2]]) source = { ...source, later: true };
     if (view === 'science') fetchLater()
 }, true);
 $('lookup').innerHTML = '<h4>One record</h4><div class="row compact"><select id="db" aria-label="Database">' + opts(Object.keys(DATABASES)) + '</select><input id="accession" placeholder="P69905" aria-label="Accession or name" aria-describedby="dbAbout"><button id="fetchBtn" class="primary">Fetch record</button></div><p id="dbAbout">' + DATABASES['UniProt · protein'].about + '</p><p id="remote" role="status"></p><div><h4>Similar sequences</h4><p>Hands one of your sequences to NCBI in a new tab.</p><div class="row compact"><button id="blast">BLAST at NCBI</button></div></div>';
@@ -337,7 +338,7 @@ function openText(name = '') {
     try {
         // Text that cannot be read says so before any question.
         const read = SS.readAlignment(text, type);
-        if (text === raw && type === 'Auto') return open();
+        if (text === raw && type === 'Auto' && !addedWords()) return open();
         const answer = replacing(name || (read.profile ? 'the profile you pasted' : read.rows.length === 1 ? 'the sequence you pasted' : 'the ' + read.rows.length + ' rows you pasted'), open);
         return answer.then ? answer.catch(failed) : answer
     } catch (e) {
@@ -388,10 +389,12 @@ $('remove').onclick = () => {
     $('variants').value = '';
     $('apply').click()
 };
-for (let id of ['ref', 'origin', 'contig']) $(id).onchange = () => {
+for (let id of ['ref', 'origin']) $(id).onchange = () => {
     variants();
     refresh()
 };
+// Another contig is another set of variants.
+$('contig').onchange = () => offerVariants();
 $('demo').onclick = () => replacing(demos[$('example').selectedIndex][0], () => demo($('example').selectedIndex), true);
 $('style').onchange = () => chooseStyle($('style').selectedIndex);
 $('recommend').onclick = () => {

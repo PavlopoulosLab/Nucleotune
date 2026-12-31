@@ -36,7 +36,8 @@ function colorOf(letter, i, printed = false, j = 0) {
         own = ownPaint(j, i, paper);
     if (own !== undefined) return own;
     const shade = look('shade'),
-        key = [look('palette'), kind, shade, paper].join();
+        // The two dark themes share their paper but not their colors.
+        key = [look('palette'), kind, shade, paper, teal].join();
     if (colorsFor?.cols !== cols || colorsFor.key !== key) {
         colors = [];
         colorsFor = { cols, key }

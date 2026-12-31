@@ -204,8 +204,9 @@ const openBeforeMotifs = openProject;
 openProject = function(x) {
     openBeforeMotifs(x);
     const [from, to] = Array.isArray(x.sounds?.motifRange) ? x.sounds.motifRange : [];
-    if (!within(from, cols) || !within(to, cols) || from > A || to < B || from === A && to === B) return;
+    if (!within(from, cols) || !within(to, cols) || from > A || to < B) return;
     sounds.motifRange = [from, to];
+    if (from === A && to === B) return;
     motifFor = null;
     refresh()
 };

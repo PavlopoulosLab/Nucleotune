@@ -4,7 +4,7 @@
 $('p30').insertAdjacentHTML('afterbegin', card('', '<p>Choose two rows, and a third if you like. The tests use the columns of the selected range where the rows have letters.</p>' +
     '<div class="fields"><label>Row A<select id="duoA"></select></label><label>Row B<select id="duoB"></select></label><label>Row C<select id="duoC"></select></label><label>Window<select id="duoWindow">' + opts(PLOT_WINDOWS) + '</select></label></div>' +
     '<div id="duoOut"></div><div class="row">' + button('duoPlot', 'See it in 3D') + button('duoTriangle', 'Triangle') + button('duoCsv', 'Results CSV') + '</div>' +
-    '<details class="fold"><summary>How these are worked out</summary><p>Identity is the share of shared columns with the same letter, with the 95% interval of Wilson (1927). Whether the differences cluster is a chi-square test: the share of differing letters in each window, among the columns that both rows have there, is compared with the share over the whole range, with one less degree of freedom than there are windows. A window with fewer than half its columns shared is joined to the next. The dispersion index is the chi-square over its degrees of freedom, and is close to 1 when differences fell at random. ' +
+    '<details class="fold"><summary>How these are worked out</summary><p>Identity is the share of shared columns with the same letter, with the 95% interval of Wilson (1927). Whether the differences cluster is a chi-square test: the share of differing letters in each window, among the columns that both rows have there, is compared with the share over the whole range, with one less degree of freedom than there are windows. A window with fewer than half its columns shared is joined to the next. With fewer than 25 differences the chi-square is not reliable, so p then comes from 9,999 random placements of as many differences. The dispersion index is the chi-square over its degrees of freedom, and is close to 1 when differences fell at random. ' +
     'With three rows, the relative rate test of Tajima (1993, <a target="_blank" rel="noopener" href="https://doi.org/10.1093/genetics/135.2.599">doi:10.1093/genetics/135.2.599</a>) takes C as the outgroup and compares the columns where only A differs with those where only B differs. If A and B changed equally often since they parted, the two counts differ only by chance; the test is a chi-square with one degree of freedom. The odd-one-out test compares the three counts of a single row differing with an even split, with two degrees of freedom. With fewer than 25 changes the chi-square is not reliable, so p is then exact: the chance of counts that are no likelier than these, if every change fell on any of the rows alike. Neither test corrects for several changes in one column, so with distant rows it understates the changes.</p></details>'));
 $('duoWindow').value = '20';
 
@@ -63,12 +63,28 @@ function twoRows(a, b) {
         }
     }
     const rate = both ? 1 - same / both : 0,
-        chi2 = windows.length > 1 && rate > 0 && rate < 1 ? windows.reduce((t, [n, k]) => t + (k - n * rate) ** 2 / (n * rate * (1 - rate)), 0) : null;
+        chiOf = counts => windows.reduce((t, [n], w) => t + (counts[w] - n * rate) ** 2 / (n * rate * (1 - rate)), 0),
+        chi2 = windows.length > 1 && rate > 0 && rate < 1 ? chiOf(windows.map(w => w[1])) : null,
+        exact = chi2 !== null && both - same < 25;
+    // So few differences leave most windows nearly empty, where a chi-square is not reliable. They are placed at random instead.
+    let p = null;
+    if (exact) {
+        const windowOf = windows.flatMap(([n], w) => Array(n).fill(w)),
+            random = testDice(),
+            placed = Array.from({ length: 9999 }, () => {
+                const at = new Set,
+                    counts = windows.map(() => 0);
+                while (at.size < both - same) at.add(Math.floor(random() * both));
+                for (const i of at) counts[windowOf[i]]++;
+                return chiOf(counts)
+            });
+        p = SS.reach(chi2, placed).p
+    } else if (chi2 !== null) p = SS.chiSquareP(chi2, windows.length - 1);
     return {
         both, same, ci: SS.wilson(same, both),
         changes: [...changes].sort((p, q) => q[1] - p[1]).slice(0, 8),
         windows: windows.length, dispersion: chi2 === null ? null : chi2 / (windows.length - 1),
-        chi2, p: chi2 === null ? null : SS.chiSquareP(chi2, windows.length - 1)
+        chi2, p, exact
     }
 }
 const pText = p => p === null ? '' : p < .001 ? 'p < 0.001' : 'p = ' + p.toFixed(3),
@@ -148,7 +164,7 @@ function showMany() {
     const seqs = rangeRows(),
         n = seqs.length;
     // Coupled columns belong to these rows and this range.
-    if (coupledFor && coupledFor !== coupledKey()) {
+    if (!sameLetters && coupledFor && coupledFor !== coupledKey()) {
         coupledFor = '';
         coupledFound = null;
         $('coupledNote').textContent = $('coupledOut').innerHTML = ''

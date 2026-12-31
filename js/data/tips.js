@@ -533,7 +533,7 @@ SS.TIPS = {
     fftCsv: 'The numbers behind the periodicity plot of the reference.',
     fastasave: 'The aligned sequences as a FASTA file.',
     keepWork: 'Leaves a copy of your sequences and settings on this computer. Leave it unticked on a shared one.',
-    figKind: 'What to draw: the alignment, a profile of the columns, the periodicity or the notes over time.',
+    figKind: 'What to draw: the alignment, a logo, a profile of the columns, the periodicity or the notes in time.',
     figFormat: 'SVG and PDF stay sharp at any size and can be edited. PNG and TIFF are exact images. JPG is smaller.',
     figDpi: 'Dots per inch. Journals commonly ask for 300 for color images, and 600 or more for figures with text.',
     figSave: 'Saves the figure for the selected range, 180 mm wide on white.',
@@ -759,7 +759,7 @@ SS.TIPS = {
     'do zoom usual': 'Brings the letters back to their usual size.',
     /* align */
     'do tab 38': 'Line up related sequences here, or find relatives of a protein in UniProt.',
-    alignText: 'Paste two or more related sequences here, in FASTA format or one on each line.',
+    alignText: 'Paste two or more related sequences here, in FASTA format, each after a line with > and its name.',
     alignGo: 'Lines the sequences up in this browser and opens the result. Nothing is sent.',
     alignLoaded: 'Copies the sequences that are open into the box, without their gaps.',
     alignFile: 'Reads the sequences from a file on this device.',

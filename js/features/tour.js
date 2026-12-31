@@ -93,7 +93,7 @@ function startTour(i) {
     keepTake();
     remember();
     // The work is copied, because parts of it, such as the note map, are changed in place.
-    touring = { asks: replaceable(), steps: TOURS[i][2], at: 0, before: present, past: [...past], future: [...future], work: JSON.parse(JSON.stringify(workNow())), view, page, pos, look: { ...kept }, shut: $('p' + page).hidden, typed: { input: val('input') === raw ? null : val('input'), variants: val('variants') === variantText ? null : val('variants') } };
+    touring = { asks: replaceable(), folded, steps: TOURS[i][2], at: 0, before: present, past: [...past], future: [...future], work: JSON.parse(JSON.stringify(workNow())), view, page, pos, look: { ...kept }, shut: $('p' + page).hidden, typed: { input: val('input') === raw ? null : val('input'), variants: val('variants') === variantText ? null : val('variants') } };
     $('tourTitle').textContent = TOURS[i][0];
     $('tour').hidden = false;
     document.body.classList.add('touring');
@@ -197,7 +197,7 @@ function leaveHere(parts) {
 }
 function endTour() {
     if (!touring) return;
-    const { view: seen, page: open, pos: at, typed, look, shut } = touring;
+    const { view: seen, page: open, pos: at, typed, look, shut, folded: closed } = touring;
     leaveTour();
     // What was typed but not yet loaded.
     for (const id in typed)
@@ -207,6 +207,7 @@ function endTour() {
     setView(seen);
     tab(open);
     if (shut) foldSections();
+    foldPanel(closed);
     if (at >= A && at <= B) seek(at);
     remember();
     if (fromKeyboard()) $('tourOpen').focus();

@@ -37,8 +37,9 @@
     };
 
     // Stretches that come back later: { from, to, again, same }, the longest first.
-    // A stretch that lies inside a better one is left out.
-    SS.repeats = (seq, width, least, most = 30) => {
+    // A stretch that lies inside a better one is left out. With the kind of molecule, letters that were not read match nothing.
+    SS.repeats = (seq, width, least, most = 30, kind) => {
+        if (kind) seq = Array.from(seq, (x, i) => SS.isKnown(x, kind) ? x : i);
         const runs = [];
         let run = null;
         const close = () => {
@@ -132,9 +133,11 @@
                 return places.map(at => {
                     const sums = new Map(kinds.map(x => [x, [0, 0, 0]])),
                         all = [0, 0, 0];
+                    let squares = 0;
                     for (let k = Math.max(0, reach - at); k <= 2 * reach && at + k - reach < n; k++) {
                         const s = sums.get(seq[at + k - reach]),
                             w = shape[k];
+                        squares += w[0] ** 2;
                         for (let q = 0; q < 3; q++) {
                             s[q] += w[q];
                             all[q] += w[q]
@@ -146,7 +149,8 @@
                         const mean = g / all[0];
                         total += (c - mean * all[1]) ** 2 + (d - mean * all[2]) ** 2
                     }
-                    return total / all[0] ** 2
+                    // Letters in a random order give every period the same strength on average, also at the ends of the sequence.
+                    return total / squares
                 })
             }),
             entropy = places.map((_, i) => {

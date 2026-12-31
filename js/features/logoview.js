@@ -51,6 +51,8 @@ function drawLogoView() {
         tall = H + 44,
         count = Math.ceil(L / per);
     logoLines = { per, tall, left: LEFT, z };
+    $('logoSmaller').disabled = !logoCell;
+    $('logoBigger').disabled = logoCell === LOGO_CELLS.length - 1;
     $('logoTall').style.height = Math.max(0, count * tall + 8 - high) + 'px';
     // The line that plays is brought into sight when the music moves on to it.
     const here = Math.floor(pos / per);
@@ -131,8 +133,6 @@ $('logoScroll').onkeydown = e => {
 };
 const logoZoom = by => {
     logoCell = clamp((logoCell ?? 3) + by, 0, LOGO_CELLS.length - 1);
-    $('logoSmaller').disabled = !logoCell;
-    $('logoBigger').disabled = logoCell === LOGO_CELLS.length - 1;
     logoLineSeen = -1;
     drawLogoView()
 };
@@ -170,6 +170,13 @@ function logoOff() {
     putSound({ mode: 'Direct', ...PLAIN });
     refresh()
 }
+// The mode begins with the correction as it is for the picture, also from the menu and from an address.
+const modeBeforeLogo = $('mode').onchange;
+let logoWas = false;
+$('mode').onchange = () => {
+    if (inLogo() && !logoWas) $('logoFew').checked = $('logoFix').checked;
+    modeBeforeLogo()
+};
 // The mode goes on when another view is opened: the listening menu below shows it everywhere, and ends it.
 const showStageBeforeLogo = showStage;
 showStage = function(what) {
@@ -184,6 +191,7 @@ draw = function() {
 const refreshBeforeLogo = refresh;
 refresh = function() {
     refreshBeforeLogo();
+    logoWas = inLogo();
     $('logoSound').hidden = !inLogo();
     $('logoWay').value = val('logoPlay');
     // The logo in sight is the one that sounds.

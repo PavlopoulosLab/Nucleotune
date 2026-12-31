@@ -14,6 +14,8 @@ $('chanceHow').closest('section').insertAdjacentHTML('afterend',
 /* where the sequence changes */
 let parts = [],
     partsFor = '',
+    // What was asked for when there was nothing to search.
+    partsStopped = '',
     // The search that has ended, so that one still running is not taken for a result.
     bordersFor = '',
     changeRuns = 0;
@@ -24,7 +26,7 @@ const changeKey = () => [num('changeRow'), val('changeBy'), kind, A, B, testKey(
 function changeValues() {
     const seq = rows[num('changeRow')].seq,
         by = val('changeBy'),
-        measure = by === CHANGE_BY.water ? SS.hydropathy : by === CHANGE_BY.gc ? x => 'GC'.includes(x) ? 1 : 'ATU'.includes(x) ? 0 : undefined : by === CHANGE_BY.share ? (x, i) => SS.agreeing(cols[i], rows.length, kind) : x => x,
+        measure = by === CHANGE_BY.water ? SS.hydropathy : by === CHANGE_BY.gc ? x => 'GC'.includes(x) ? 1 : 'ATU'.includes(x) ? 0 : undefined : by === CHANGE_BY.share ? (x, i) => SS.agreeing(cols[i], rows.length, kind) : x => SS.isKnown(x, kind) ? x : undefined,
         columns = [],
         values = [];
     for (let i = A; i <= B; i++) {
@@ -59,6 +61,8 @@ async function findBorders() {
         todo = [[0, values.length]],
         stop = why => {
             showTracts([]);
+            partsFor = bordersFor = '';
+            partsStopped = key;
             $('changeNote').textContent = why
         };
     if (madeUp()) return stop(NO_SEQUENCES);
@@ -131,8 +135,9 @@ ACTIONS.hearBorder = k => {
     if (parts[k + 1]) playAside(borderNotes(k)).catch(e => tell(e.message))
 };
 function forgetParts() {
-    if (!partsFor || partsFor === changeKey()) return;
-    partsFor = bordersFor = '';
+    const about = partsFor || partsStopped;
+    if (sameLetters || !about || about === changeKey()) return;
+    partsFor = bordersFor = partsStopped = '';
     changeRuns++;
     showTracts([]);
     $('changeNote').textContent = 'The sequence, the range or a choice changed. Search again.'
@@ -158,11 +163,16 @@ draw = function() {
 
 /* two groups of rows */
 let firstGroup = new Set,
+    // The groups offered at first, until others are chosen.
+    offeredGroup = '',
     split = null,
-    splitRuns = 0;
+    splitRuns = 0,
+    // What the comparison that runs is about.
+    splitFor = '';
 const LEAST_ROWS = 4,
     SPLIT_SHOWN = 60,
     SPLIT_HEARD = 24,
+    groupList = () => [...firstGroup].sort((a, b) => a - b).join(),
     splitKey = () => [kind, A, B, testKey(), rows.length, [...firstGroup].sort((a, b) => a - b), rows.map(r => r.seq).join()].join('|'),
     // Whether one of the two groups is a branch, so that a single change can set them apart.
     isOneBranch = () => {
@@ -186,6 +196,7 @@ function fillSplit() {
     $('splitFrom').replaceChildren(...branches.map((b, k) => new Option('Branch of ' + b.list.length + ' rows: ' + shortNames(b.list), k)), new Option('My own choice', 'own'));
     $('splitFrom').value = branches.length ? String(half) : 'own';
     firstGroup = new Set(branches[half]?.list ?? []);
+    offeredGroup = groupList();
     $('splitRows').replaceChildren(...rows.map((r, j) => {
         const label = document.createElement('label'),
             box = document.createElement('input');
@@ -202,6 +213,23 @@ function fillSplit() {
     }));
     showSplitGroups()
 }
+// Chosen groups are the visitor's work, so they are saved and undone with the rest.
+KEPT.twoGroups = {
+    label: 'Two groups of rows',
+    get: () => contrastRows !== rows || groupList() === offeredGroup ? null : groupList().split(',').filter(Boolean).map(Number),
+    set: list => {
+        const own = Array.isArray(list) && list.every(j => within(j, rows)) ? list : null;
+        // The menus of new rows are filled when Tests is opened, or now if there is something to choose in them.
+        if (own) fillContrast();
+        if (contrastRows !== rows || $('splitWorks').hidden) return;
+        if (!own && groupList() === offeredGroup) return;
+        firstGroup = new Set(own ?? offeredGroup.split(',').filter(Boolean).map(Number));
+        const branch = branches.findIndex(b => b.list.join() === groupList());
+        $('splitFrom').value = branch < 0 ? 'own' : String(branch);
+        showSplitGroups()
+    },
+    clear: () => {}
+};
 function showSplitGroups() {
     document.querySelectorAll('[data-split]').forEach((box, j) => box.checked = firstGroup.has(j));
     const a = firstGroup.size,
@@ -217,7 +245,7 @@ function showSplitGroups() {
 async function compareGroups() {
     if (!groupsReady()) return;
     const run = ++splitRuns,
-        key = splitKey(),
+        key = splitFor = splitKey(),
         seqs = rows.map(r => r.seq),
         inFirst = rows.map((_, j) => firstGroup.has(j)),
         from = A,
@@ -286,9 +314,10 @@ ACTIONS.hearSplit = () => {
     if (split && heardSplit(split).length) playAside(splitNotes()).catch(e => tell(e.message))
 };
 function forgetSplit() {
-    if (!split && !$('splitNote').textContent) return;
-    if (split?.key === splitKey()) return;
+    if (sameLetters || !split && !$('splitNote').textContent) return;
+    if ((split?.key ?? splitFor) === splitKey()) return;
     splitRuns++;
+    splitFor = '';
     showSplit(null);
     $('splitNote').textContent = 'The rows, the groups or the range changed. Compare again.'
 }
@@ -309,20 +338,22 @@ $('splitCsv').onclick = () => csv('two-groups', ['column', 'first_group', 'secon
 
 let contrastRows = null,
     contrastKind = '';
+function fillContrast() {
+    if (contrastRows === rows && contrastKind === kind) return;
+    contrastRows = rows;
+    contrastKind = kind;
+    $('changeRow').replaceChildren(...rows.map((r, j) => new Option(j + 1 + ' ' + r.name, j)));
+    $('changeRow').value = String(num('ref'));
+    const had = val('changeBy'),
+        list = [CHANGE_BY.Letters, kind === 'Protein' ? CHANGE_BY.water : CHANGE_BY.gc, ...rows.length > 1 ? [CHANGE_BY.share] : []];
+    $('changeBy').replaceChildren(...list.map(x => new Option(x, x)));
+    $('changeBy').value = list.includes(had) ? had : list[0];
+    fillSplit()
+}
 const analysisBeforeContrast = analysis;
 analysis = function() {
     analysisBeforeContrast();
-    if (contrastRows !== rows || contrastKind !== kind) {
-        contrastRows = rows;
-        contrastKind = kind;
-        $('changeRow').replaceChildren(...rows.map((r, j) => new Option(j + 1 + ' ' + r.name, j)));
-        $('changeRow').value = String(num('ref'));
-        const had = val('changeBy'),
-            list = [CHANGE_BY.Letters, kind === 'Protein' ? CHANGE_BY.water : CHANGE_BY.gc, ...rows.length > 1 ? [CHANGE_BY.share] : []];
-        $('changeBy').replaceChildren(...list.map(x => new Option(x, x)));
-        $('changeBy').value = list.includes(had) ? had : list[0];
-        fillSplit()
-    }
+    fillContrast();
     forgetParts();
     forgetSplit()
 };

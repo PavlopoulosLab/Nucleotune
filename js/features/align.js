@@ -23,7 +23,7 @@ function alignInput() {
     }
     return list.filter(x => x.seq)
 }
-// `ask` is false where the visitor has agreed already.
+// `ask` is false where the visitor has agreed already. Answers true once the alignment is open.
 async function alignNow(ask = true) {
     const list = alignInput(),
         say = s => $('alignNote').textContent = s,
@@ -33,7 +33,8 @@ async function alignNow(ask = true) {
     if (list.length > ALIGN_MOST) return say('There are ' + list.length + ' sequences. Choose ' + ALIGN_MOST + ' or fewer.');
     const long = Math.max(...list.map(x => x.seq.length));
     if (long > ALIGN_LONG || 3 * list.length * long * long > ALIGN_WORK) return say('These are too many letters to align here. Use fewer or shorter sequences, or align them with MAFFT and open the result.');
-    const type = SS.readAlignment(list.map(x => '>x\n' + x.seq).join('\n'), val('type')).kind,
+    // An example sets the alphabet menu too, and says nothing about these sequences.
+    const type = SS.readAlignment(list.map(x => '>x\n' + x.seq).join('\n'), ask ? chosenAlphabet : val('type')).kind,
         work = SS.alignSequences(list.map(x => x.seq), type);
     let step = work.next();
     $('alignGo').disabled = true;
@@ -47,10 +48,12 @@ async function alignNow(ask = true) {
     while (!step.done) step = work.next();
     if (ask && await replacing('the ' + list.length + ' aligned sequences', () => true) === false) return say('The alignment was not loaded.');
     remember();
+    $('type').value = type;
     load(step.value.map((seq, k) => '>' + list[k].name + '\n' + seq).join('\n'), 'Aligned here');
     remember();
     say('Aligned ' + list.length + ' sequences in ' + L.toLocaleString('en') + ' columns. Undo brings back what was open before.');
-    tell($('alignNote').textContent)
+    tell($('alignNote').textContent);
+    return true
 }
 $('alignGo').onclick = () => alignNow().catch(e => $('alignNote').textContent = e.message);
 $('alignLoaded').onclick = () => {

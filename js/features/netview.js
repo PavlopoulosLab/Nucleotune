@@ -216,6 +216,8 @@ $('netStop').onclick = () => stop();
 
 // The frame has the shape of the picture on the page. `first` keeps the letters large enough to read, if not all fits.
 function fitNet(first) {
+    // Nothing to fit while no motif is drawn.
+    if (!(netShown?.width > 0)) return;
     const [w, h] = netSpace(),
         all = Math.max(netShown.width / w, netShown.height / h),
         k = first === true && !netShown.free ? Math.min(all, 1.2) : all;
@@ -227,6 +229,7 @@ function fitNet(first) {
 function fitAgain() {
     if (netFitted) return fitNet(netFitted === 'first');
     const [w, h] = netSpace();
+    if (!(w > 0)) return;
     netFrame.h = netFrame.w * h / w;
     frameNet()
 }
@@ -250,17 +253,39 @@ const svgNet = $('netView'),
         setTimeout(() => netMoved = false)
     };
 let netMoved = false;
+// How far two fingers are apart, and their middle.
+const netSpread = () => {
+    const [a, b] = [netPull.now, netPull.second.now];
+    return { far: Math.hypot(a[0] - b[0], a[1] - b[1]), x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }
+};
 svgNet.onpointerdown = e => {
-    if (e.button || netPull) return;
+    if (e.button) return;
+    if (netPull) {
+        // A second finger: from now on the two zoom and move the picture, and leave the nodes where they are.
+        if (e.pointerId === netPull.pointer || netPull.second) return;
+        netPull.second = { pointer: e.pointerId, now: [e.clientX, e.clientY] };
+        netPull.moved = netMoved = true;
+        return
+    }
     netMoved = false;
     const id = e.target.closest?.('[data-net]')?.dataset.net,
         n = id && netNode(id);
-    netPull = { pointer: e.pointerId, node: n, from: [e.clientX, e.clientY], at: netAt(e), start: n ? [n.x, n.y] : [netFrame.x, netFrame.y], moved: false }
+    netPull = { pointer: e.pointerId, node: n, from: [e.clientX, e.clientY], now: [e.clientX, e.clientY], at: netAt(e), start: n ? [n.x, n.y] : [netFrame.x, netFrame.y], moved: false }
 };
 // Heard on the whole page, so a drag goes on when the pointer leaves the picture.
 window.addEventListener('pointermove', e => {
-    if (!netPull || e.pointerId !== netPull.pointer) return;
+    const finger = netPull && [netPull, netPull.second].find(f => f?.pointer === e.pointerId);
+    if (!finger) return;
     if (buttonUp(e)) return netEnd();
+    const before = netPull.second && netSpread();
+    finger.now = [e.clientX, e.clientY];
+    if (before) {
+        const after = netSpread(),
+            k = netFrame.w / netSpace()[0];
+        netFrame.x -= (after.x - before.x) * k;
+        netFrame.y -= (after.y - before.y) * k;
+        return zoomNet(before.far / Math.max(1, after.far), netAt({ clientX: after.x, clientY: after.y }))
+    }
     if (!netPull.moved && Math.hypot(e.clientX - netPull.from[0], e.clientY - netPull.from[1]) < 4) return;
     if (!netPull.moved) {
         netPull.moved = netMoved = true;
@@ -281,7 +306,7 @@ window.addEventListener('pointermove', e => {
         frameNet()
     }
 });
-for (const end of ['pointerup', 'pointercancel']) window.addEventListener(end, e => { if (e.pointerId === netPull?.pointer) netEnd() });
+for (const end of ['pointerup', 'pointercancel']) window.addEventListener(end, e => { if (netPull && [netPull.pointer, netPull.second?.pointer].includes(e.pointerId)) netEnd() });
 window.addEventListener('blur', netEnd);
 svgNet.onclick = e => {
     if (netMoved) return;

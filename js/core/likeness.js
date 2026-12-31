@@ -70,7 +70,8 @@ globalThis.SS ??= {};
                 },
                 'Dynamic time warping': (a, b) => SS.warp(tunes[a], tunes[b]).distance ?? 24,
                 'Note names (chroma)': (a, b) => turned(once('chroma', SS.chroma)[a], once('chroma', SS.chroma)[b]),
-                'Period spectrum': (a, b) => turned(once('periods', periods)[a], once('periods', periods)[b]),
+                // Two melodies that stay on one note have no period at all, and in that they are the same.
+                'Period spectrum': (a, b) => [a, b].some(j => once('periods', periods)[j].some(x => x > 1e-9)) ? turned(once('periods', periods)[a], once('periods', periods)[b]) : 0,
                 // The share of steps that go another way: up, down or the same note.
                 'Melodic contour': (a, b) => {
                     const pairs = both(a, b);

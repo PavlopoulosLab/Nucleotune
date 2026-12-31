@@ -24,13 +24,17 @@ let tuneMusic = null,
     tuneRows = [],
     tuneLetters = '',
     // Whether it was written with the note map of a tour.
-    tuneToured = false;
+    tuneToured = false,
+    tuneCut = 0; // notes that found no room
 const tuneName = 'My melody',
     tuneKind = () => ['DNA', 'RNA', 'Protein'].includes(val('tuneAlphabet')) ? val('tuneAlphabet') : kind,
     // The notes of the letters: those in use where the alphabet is the same, and those of the home note and the palette elsewhere.
     tuneMap = () => tuneKind() === kind ? map : notesFor(Array.from(SS.TUNE_LETTERS[tuneKind()])),
     tuneCoded = () => val('tuneWay') === SS.TUNE_WAYS[3],
     tuneGrid = () => $('tuneRhythm').disabled ? 0 : TUNE_GRIDS[val('tuneRhythm')],
+    // A file can have more notes than a function takes arguments.
+    tuneLeast = (notes, f) => notes.reduce((x, n) => Math.min(x, f(n)), Infinity),
+    tuneMost = (notes, f) => notes.reduce((x, n) => Math.max(x, f(n)), -Infinity),
     asTrack = (name, notes, program = 0) => ({ name, program, drums: false, notes }),
     inOrder = numbers => numbers.map((p, i) => ({ at: i / 2, length: .5, p, v: .8 })),
     // The instrument of the Studio for a General MIDI program: the same one, or one of its family.
@@ -56,8 +60,8 @@ function showTuneTracks() {
     if (!tuneMusic) return;
     $('tuneTitle').textContent = (tuneMusic.title || 'Music') + ', ' + tuneMusic.tempo + ' BPM';
     $('tuneList').innerHTML = tuneMusic.tracks.map((t, i) => {
-        const low = Math.min(...t.notes.map(n => n.p)),
-            high = Math.max(...t.notes.map(n => n.p));
+        const low = tuneLeast(t.notes, n => n.p),
+            high = tuneMost(t.notes, n => n.p);
         return '<label class="check"><input type="checkbox" data-tip="tuneTrack" data-track="' + i + '"' + (tuneOn.has(i) ? ' checked' : '') + '> <span><b>' + esc(t.name) + '</b><br>' + (t.drums ? 'Drums' : programSound(t.program)) + ', ' + t.notes.length + (t.notes.length === 1 ? ' note' : ' notes') + (t.drums ? '' : ', ' + pitch(low) + ' to ' + pitch(high)) + '</span></label>'
     }).join('');
     for (const box of $('tuneList').querySelectorAll('input')) box.onchange = () => {
@@ -74,18 +78,20 @@ function writeTune() {
         notesOf = t => tuneCoded() ? SS.oneVoice(t.notes, SS.TUNE_VOICES[2]) : SS.oneVoice(t.notes, val('tuneVoice')),
         parts = tracks.map(t => ({ t, notes: notesOf(t) })),
         from = Math.floor(Math.min(...parts.map(x => x.notes[0].at))),
-        end = Math.max(...parts.flatMap(x => x.notes.map(n => n.at + n.length))),
+        end = tuneMost(parts.flatMap(x => x.notes), n => n.at + n.length),
         grid = tuneGrid(),
         plan = { way, letters, map: tuneMap(), grid, from, steps: grid ? Math.min(20000, Math.max(1, Math.round((end - from) / grid))) : 0 };
     tuneRows = parts.map(({ t, notes }, i) => {
         // As many notes as fit, so that the code is not cut within a note.
-        const most = Math.floor(20000 / (tuneCoded() ? letters.length === 4 ? 14 : 8 : 1)),
-            used = notes.slice(0, most),
-            text = SS.lettersFromTrack(used, plan),
-            back = SS.trackFromLetters(text, { ...plan, start: used[0].p, each: used.reduce((s, n) => s + n.length, 0) / used.length }),
+        const fit = grid ? notes.filter(n => n.at < from + plan.steps * grid) : notes.slice(0, 20000),
+            text = SS.lettersFromTrack(fit, { ...plan, room: 20000 }),
+            back = SS.trackFromLetters(text, { ...plan, start: fit[0]?.p, each: fit.reduce((s, n) => s + n.length, 0) / fit.length }),
+            used = tuneCoded() ? fit.slice(0, back.length) : fit,
             name = (tracks.length === 1 && tuneMusic.title ? tuneMusic.title : t.name).replace(/[\r\n>]/g, ' ').trim() || tuneName;
         return { name: name + (tracks.slice(0, i).some(x => x.name === t.name) ? ' ' + (i + 1) : '') + (tuneCoded() ? TUNE_CODED : ''), letters: text, notes: used, cut: notes.length - used.length, back, sound: programSound(t.program), score: SS.compareTunes(used, back) }
-    }).filter(r => /[A-Z]/.test(r.letters));
+    });
+    tuneCut = tuneRows.reduce((s, r) => s + r.cut, 0);
+    tuneRows = tuneRows.filter(r => /[A-Z]/.test(r.letters));
     tuneLetters = tuneRows[0]?.letters ?? '';
     $('tuneOut').textContent = tuneLetters ? tuneFasta() : !tuneMusic || tuneOn.size ? 'No notes were found. Write note names, for example C4 E4 G4, open a file, or record something and press Use what I played.' : 'Choose a track.';
     showTune();
@@ -93,10 +99,10 @@ function writeTune() {
 }
 const tuneRoll = (list, name) => {
     const all = tuneRows.flatMap(r => [...r.notes, ...r.back]),
-        start = Math.min(...all.map(n => n.at)),
-        end = Math.max(...all.map(n => n.at + n.length)),
-        low = Math.min(...all.map(n => n.p)) - 1,
-        high = Math.max(...all.map(n => n.p)) + 1,
+        start = tuneLeast(all, n => n.at),
+        end = tuneMost(all, n => n.at + n.length),
+        low = tuneLeast(all, n => n.p) - 1,
+        high = tuneMost(all, n => n.p) + 1,
         x = t => 300 * (t - start) / (end - start || 1);
     return '<figure><figcaption>' + name + '</figcaption><svg viewBox="0 0 300 90" preserveAspectRatio="none" role="img" aria-label="Notes of ' + name + '">' + list.map((notes, i) => notes.slice(0, 2000).map(n => '<rect class="t' + i % 5 + '" x="' + x(n.at).toFixed(2) + '" y="' + (90 * (high - n.p) / (high - low + 1)).toFixed(2) + '" width="' + Math.max(.6, .92 * (x(n.at + n.length) - x(n.at))).toFixed(2) + '" height="' + Math.max(1.5, 90 / (high - low + 1)).toFixed(2) + '"/>').join('')).join('') + '</svg></figure>'
 };
@@ -105,8 +111,7 @@ function showTuneCompare() {
     if (!tuneRows.length) return;
     $('tuneRolls').innerHTML = tuneRoll(tuneRows.map(r => r.notes), 'Original') + tuneRoll(tuneRows.map(r => r.back), 'From the sequence');
     $('tuneScores').innerHTML = table(['Track', 'Notes', 'Same note', 'Same note name', 'Same direction', 'Same rhythm'], tuneRows.map(r => [esc(r.name.replace(TUNE_CODED, '')), r.score.notes + (r.score.back === r.score.notes ? '' : ' → ' + r.score.back), share(r.score.pitch), share(r.score.name), share(r.score.contour), share(r.score.rhythm)]));
-    const cut = tuneRows.reduce((s, r) => s + r.cut, 0);
-    $('tuneCut').textContent = cut ? cut.toLocaleString('en') + ' notes were left out, because a sequence holds 20,000 letters here.' : ''
+    $('tuneCut').textContent = tuneCut ? tuneCut.toLocaleString('en') + (tuneCut === 1 ? ' note was' : ' notes were') + ' left out, because a sequence holds 20,000 letters here.' : ''
 }
 // Takes the music that everything below works on.
 function takeMusic(music, voice) {
@@ -171,7 +176,7 @@ for (const id of ['tuneAlphabet', 'tuneWay', 'tuneRhythm', 'tuneVoice']) $(id).o
 // Both are played by the instruments of the tracks, up to one minute.
 const hearTune = which => {
     const beat = 60 / clamp(tuneMusic.tempo, 20, 400),
-        start = Math.min(...tuneRows.flatMap(r => r[which].map(n => n.at)));
+        start = tuneLeast(tuneRows.flatMap(r => r[which]), n => n.at);
     return playAside(tuneRows.flatMap(r => r[which].filter(n => (n.at - start) * beat < 60).map(n => ({ at: (n.at - start) * beat, sound: r.sound, p: n.p, l: Math.max(.08, n.length * beat * .95), v: .7 / Math.sqrt(tuneRows.length), pan: 0 }))))
 };
 $('tuneHearOld').onclick = () => hearTune('notes').catch(e => tell(e.message));
@@ -196,15 +201,19 @@ async function openTune(target) {
             title = made.length === 1 ? made[0].name : tuneMusic.title || tuneName,
             long = Math.max(...made.map(r => r.letters.length)),
             grid = tuneGrid(),
-            tempo = clamp(tuneMusic.tempo, 30, 320);
+            tempo = clamp(tuneMusic.tempo, 30, 320),
+            alphabet = val('type');
         $('type').value = tuneKind();
         if (tuneCoded() || made.every(r => r.letters.length === long)) load(made.map(r => '>' + r.name + '\n' + r.letters.padEnd(long, '-')).join('\n'), title);
         else {
             // Tracks with different numbers of notes are lined up as sequences are.
             $('alignText').value = tuneFasta();
             const before = rows;
-            await alignNow(false);
-            if (rows === before) return tell($('alignNote').textContent)
+            if (await alignNow(false) !== true) {
+                // Other data may have come meanwhile, with an alphabet of its own.
+                if (rows === before) $('type').value = alphabet;
+                return tell($('alignNote').textContent)
+            }
         }
         // The tune is read from these notes, so they stay.
         map = { ...map, ...Object.fromEntries(Object.entries(notes).filter(([x]) => x in map)) };

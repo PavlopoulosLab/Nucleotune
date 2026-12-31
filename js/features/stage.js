@@ -107,6 +107,8 @@ $('panelEdge').onkeydown = e => {
         to = { ArrowRight: now + 40, ArrowLeft: now - 40, Home: 0 }[e.key];
     if (to === undefined) return;
     e.preventDefault();
+    // The arrow keys of the page move the place in the music.
+    e.stopPropagation();
     panelWidth(to);
     keepFrame();
     redraw()

@@ -115,10 +115,18 @@ function bringBack(state) {
         table = val('variants') === variantText ? null : val('variants'),
         motifs = val('themeText').trim() === themeAsked ? null : val('themeText'),
         project = JSON.parse(state.text),
-        found = state.raw === raw && project.settings.type === kind && motifAsked ? [motifAsked, motifHits, $('motifInfo').textContent] : null,
+        still = state.raw === raw && project.settings.type === kind,
+        found = still && motifAsked ? [motifAsked, motifHits, $('motifInfo').textContent] : null,
         listed = state.raw === raw && $('regionResults').innerHTML,
-        menu = draft !== null || state.raw === raw && project.settings.type === kind ? val('type') : state.menu;
-    openProject({ ...project, raw: state.raw, variantText: state.variantText, shapes: state.shapes, known: state.known });
+        menu = draft !== null || still ? val('type') : state.menu;
+    sameLetters = still;
+    try {
+        openProject({ ...project, raw: state.raw, variantText: state.variantText, shapes: state.shapes, known: state.known })
+    } finally {
+        sameLetters = false
+    }
+    // Tests that were about another range or other settings go now. On the way here the range was the whole alignment.
+    if (still) analysis();
     if (shut) foldSections();
     if (view === front) {
         shownGroup[view] = group;

@@ -135,9 +135,9 @@ test('the lists of a database say whether their choice replaces or adds', async 
 test('nothing of the data before stays in any view: structures, annotations, variants, tracks, values, logo and tree', async () => {
     const page = own(),
         { run } = page;
-    run("shapes = [{ name: 'x', exposure: [] }, null]; known = [{ variants: [] }, null]; tracks = [{ row: 0 }]; ownTracks = [{ name: 'v', row: 0, values: [1] }]; variantText = 'x'; laterStructures = ['1A3N']; laterFor = rows; 1");
+    run("shapes = [{ name: 'x', exposure: [] }, null]; known = [{ variants: [] }, null]; tracks = [{ row: 0 }]; ownTracks = [{ name: 'v', row: 0, values: [1] }]; variantText = 'x'; source = { t: 'lib', i: 0, later: true }; 1");
     run("(load('>other\\nMKTAYIAKQR\\n>more\\nMKTAYIAKQK', 'Other'), 1)");
-    assert.deepEqual(run("[shapes.filter(Boolean).length, known.filter(Boolean).length, tracks.length, ownTracks.length, variantText, hits.length, profile, laterFor === rows]"), [0, 0, 0, 0, '', 0, null, false]);
+    assert.deepEqual(run("[shapes.filter(Boolean).length, known.filter(Boolean).length, tracks.length, ownTracks.length, variantText, hits.length, profile, laterStructures()]"), [0, 0, 0, 0, '', 0, null, null]);
     assert.deepEqual(run('viewOrder().length'), 2)
 });
 

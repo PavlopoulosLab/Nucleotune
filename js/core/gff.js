@@ -93,7 +93,7 @@
                 }
             }
         }
-        return { tracks: tracks.slice(0, MOST), missing, outside, unfit: [...unfit] }
+        return { tracks: tracks.slice(0, MOST), other: alone && !fitting(ids[0]).length ? clean(ids[0], 60) : '', missing, outside, unfit: [...unfit] }
     };
 
     // `letters` holds how many letters each row has.

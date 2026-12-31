@@ -1,6 +1,8 @@
 'use strict';
 // Share links carry settings and the id of a bundled example, never sequences, names or variants.
 const SHARED = ['mode', 'tempo', 'key', 'scale', 'oct', 'prog', 'form', 'sustain', 'density', 'seed', 'beat', 'meter', 'step', 'swing', 'human', 'phrase', 'breath', 'drop', 'random', 'mask', 'custom', 'stops', 'back0', 'sound0', 'back1', 'sound1', 'back2', 'sound2', 'accent', 'bypass', 'lo', 'hi', 'rare', 'common', 'site', 'lcMode', 'win', 'threshold', 'ref', 'origin', 'zoom', 'loop', 'polarity', 'gapRule', 'bioTone', 'groups', 'stretch', 'bioSpeed', 'mapBy', 'refTone', 'codonUse', 'bright', 'charge', 'rough', 'shapeLoud', 'shapeRough', 'shapeFar', 'shapeFit', 'markAt', 'domainLoud', 'effectRough', 'foldRhythm', 'consLoud', 'fxBass', 'fxTreble', 'fxDrive', 'fxChorus', 'fxEcho', 'fxEchoTime', 'fxRepeats', 'fxReverb', 'fxRoom', 'fadeIn', 'fadeOut', 'frame', 'frameStop', 'frameVoices', 'shapePitch', 'palette', 'shade', 'letters', 'rowOrder', 'logo', 'logoFix', 'logoPlay', 'logoClear', 'logoFew', 'logoHeight', 'summary', 'overviewAs', 'motifChords', 'gapNote', 'gapLong', 'gapSound', 'gapEnds', 'unsureNote', 'unsureLong', 'unsureSound', 'gapLoud', 'unsureLoud', ...Object.keys(BAND_REST), ...Object.keys(SONG_REST)];
+// A link carries these too, because they decide what a test or a search finds. No style changes them. With each, what the page starts with, which a link leaves out.
+const SHARED_TESTS = { testShuffles: '999', testDraws: '1000', testSeed: '1', testCorrect: 'Benjamini and Hochberg', regionType: 'Exact tandem repeats', minSpan: '5', fraction: '90', copies: '3' };
 const PATTERNS = {
     stops: /^[0-9, -]{0,1000}$/,
     custom: /^[x!.]{0,64}$/i,
@@ -53,11 +55,11 @@ const TRAVEL = {
 function collectState() {
     return {
         v: 1,
-        s: source,
+        s: source && { ...source, later: undefined },
         view,
         tab: page,
         style: val('style'),
-        c: Object.fromEntries(SHARED.filter(id => $(id)).map(id => [id, $(id).type === 'checkbox' ? $(id).checked : TRAVEL[id]?.(val(id)) ?? val(id)])),
+        c: Object.fromEntries([...SHARED, ...Object.keys(SHARED_TESTS)].filter(id => $(id)).map(id => [id, $(id).type === 'checkbox' ? $(id).checked : TRAVEL[id]?.(val(id)) ?? val(id)])),
         map,
         ...Object.keys(lengths).length ? { long: lengths, of: kind } : {},
         mix: rows.map(rowMix),
@@ -102,7 +104,7 @@ const read = id => $(id).type === 'checkbox' ? $(id).checked : val(id);
 // What the page starts with, before any style or visitor has changed it.
 // The box for motifs is made in a later file.
 const FRESH = { motifChords: false, ...SONG_REST, ...Object.fromEntries(SHARED.filter(id => $(id)).map(id => [id, read(id)])) };
-const styleSettings = i => Object.fromEntries(Object.entries({ ...FRESH, ...presetValues(i) }).filter(([id]) => SHARED.includes(id)));
+const styleSettings = i => ({ ...Object.fromEntries(Object.entries({ ...FRESH, ...presetValues(i) }).filter(([id]) => SHARED.includes(id))), ...SHARED_TESTS });
 
 // Short links say only what differs from the style they name, so their QR codes stay easy to scan.
 function shrink(state) {
@@ -153,7 +155,7 @@ function applyState(state) {
     plainMapping();
     for (const id of ['key', 'scale', 'mapBy']) setControl(id, state.c[id]);
     remap();
-    for (const id of SHARED) setControl(id, state.c[id]);
+    for (const id of [...SHARED, ...Object.keys(SHARED_TESTS)]) setControl(id, state.c[id]);
     const refused = Object.entries({ custom: 'Custom pattern', stops: 'Manual stops' }).filter(([id]) => state.c[id] !== undefined && !(typeof state.c[id] === 'string' && PATTERNS[id].test(state.c[id]))).map(x => x[1]);
     // Before the notes, since a variant may bring a letter.
     variants();
@@ -205,7 +207,7 @@ $('share').onclick = () => {
         readable = code && code.length <= 101;
     $('shareLink').value = url;
     $('shareCarries').textContent = source ? 'Anyone who opens this link gets this example with your settings.' : 'This link carries your settings only. Your sequences stay here, so the other person needs to load them. To pass on everything, use Save session.';
-    if (themesPlay()) $('shareCarries').textContent += ' The motif melodies are not in the link. Save session keeps them.';;
+    if (themesPlay()) $('shareCarries').textContent += ' The motif melodies are not in the link. Save session keeps them.';
     $('shareLocal').hidden = /^https:/.test(location.origin) && !/\/\/(localhost|127\.)/.test(location.origin);
     $('qrBox').hidden = !readable;
     $('qrLong').hidden = !!readable;

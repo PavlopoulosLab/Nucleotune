@@ -80,7 +80,7 @@ test('the first example brings an alignment of more than five rows, structures a
         assert.equal(run('shelf[' + first + '][0]'), 'Beta globin with disease variants', id);
         run('ACTIONS.pick(' + first + ')');
         assert.ok(run('rows.length') > 5);
-        assert.ok(run('laterStructures.length') >= 1);
+        assert.ok(run('laterStructures().length') >= 1);
         assert.ok(run('hits.length') > 150, 'variants mapped: ' + run("$('report').textContent"));
         assert.ok(run("hits.some(h => h.p === 7 && h.r === 'E' && h.a === 'V')"), 'the sickle cell change')
     }

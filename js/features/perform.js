@@ -58,6 +58,9 @@ for (const [id, fit] of [['playAll', false], ['playInKey', true]]) $(id).onclick
 const refreshBeforePianoFit = refresh;
 refresh = function() {
     refreshBeforePianoFit();
+    // The columns that passed under a key count at the tempo they passed in.
+    const { dt } = timing();
+    for (const entry of held.values()) if (ctx && entry.dt !== dt) Object.assign(entry, { columns: heldColumns(entry), since: ctx.currentTime, dt });
     showPlayable()
 };
 
@@ -68,13 +71,14 @@ function columnNow() {
     return (heard - (passes.findLast(t => t <= heard) ?? passes[0])) / timing().dt
 }
 
+const heldColumns = entry => entry.columns + (ctx.currentTime - entry.since) / entry.dt;
 // `fromMidi` tells that it was played on a MIDI keyboard.
 async function holdKey(p, v = .8, fromMidi = false) {
     // The piano belongs to the musician view, and so does a MIDI keyboard.
     if (view !== 'music') return;
     if (held.has(p)) letKey(p);
     const note = $('takeFit').checked ? fitKey(p) : p,
-        entry = { note, v, from: playing && ctx ? columnNow() : null, since: ctx?.currentTime, keep: recording && playing };
+        entry = { note, v, from: playing && ctx ? columnNow() : null, since: ctx?.currentTime, dt: timing().dt, columns: 0, keep: recording && playing };
     held.set(p, entry);
     showHeld();
     await audio([{ sound: liveSound() }]);
@@ -111,7 +115,7 @@ function letKey(p) {
     quiet(entry);
     renewLive();
     // A key that was down before the recording began belongs to what played then.
-    if (entry.keep && recording && playing && entry.from !== null) keepNote(entry.note, entry.v, entry.from, (ctx.currentTime - entry.since) / timing().dt)
+    if (entry.keep && recording && playing && entry.from !== null) keepNote(entry.note, entry.v, entry.from, heldColumns(entry))
 }
 
 /* the part */

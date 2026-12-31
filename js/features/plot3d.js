@@ -73,7 +73,7 @@ function makePlot(name) {
             axes: ['Column', 'Pair of rows', 'Share that differs'],
             ends: [[A + 1, B + 1], [1, w.pairs.length], [0, 1]],
             fixedZ: [0, 1],
-            note: 'Each line across is one pair of rows, and its height is the share of differing letters in windows of ' + width + ' columns. Ridges are stretches where rows part; valleys are kept stretches. The pair of A and B is drawn in the accent color.' + (w.pairs.length > MOST_LINES ? ' With so many pairs, only some are drawn; Data CSV has all of them.' : '') + ' Click to go to that column.',
+            note: 'Each line across is one pair of rows, and its height is the share of differing letters in windows of ' + width + ' columns. Ridges are stretches where rows part; valleys are kept stretches. The pair of A and B is drawn in the accent color.' + (Math.max(w.pairs.length, w.starts.length / 2) > MOST_LINES ? ' There are more than a picture can show, so only some are drawn; Data CSV has all of them.' : '') + ' Click to go to that column.',
             pointName: (p, k) => rows[w.pairs[p][0]].name + ' and ' + rows[w.pairs[p][1]].name + ', columns ' + (A + w.starts[k] + 1) + ' to ' + Math.min(B + 1, A + w.starts[k] + width) + ': ' + (w.d[k][p] === null ? 'too few letters' : pct(w.d[k][p]) + ' differ'),
             csv: [['window_start', ...w.pairs.map(([i, j]) => rows[i].name + ' / ' + rows[j].name)], w.starts.map((s, k) => [A + s + 1, ...w.d[k].map(x => x === null ? '' : x.toFixed(4))])]
         }
@@ -294,15 +294,18 @@ function paintSurface(g, cx, cy, s, made, { lines, zr, ranges, X, Y }) {
     const grid = made.grid,
         m = grid.length,
         n = grid[0].length,
+        // Twice as many windows as lines: a square is then a few pixels wide.
+        step = Math.ceil(n / MOST_LINES / 2),
         [low, high] = shapeRamp(),
         quads = [];
     drawBox(g, cx, cy, s, made, ranges);
     lines.slice(0, -1).forEach((r, i) => {
         const r2 = lines[i + 1];
-        for (let k = 0; k < n - 1; k++) {
-            const vs = [grid[r][k], grid[r][k + 1], grid[r2][k + 1], grid[r2][k]];
+        for (let k = 0; k < n - 1; k = Math.min(n - 1, k + step)) {
+            const k2 = Math.min(n - 1, k + step),
+                vs = [grid[r][k], grid[r][k2], grid[r2][k2], grid[r2][k]];
             if (vs.some(v => v === null)) continue;
-            const pts = [[k, r], [k + 1, r], [k + 1, r2], [k, r2]].map(([a, b], q) => project([X(a), Y(b), zr.at(vs[q])], cx, cy, s));
+            const pts = [[k, r], [k2, r], [k2, r2], [k, r2]].map(([a, b], q) => project([X(a), Y(b), zr.at(vs[q])], cx, cy, s));
             quads.push({ pts, depth: pts.reduce((t, p) => t + p[2], 0) / 4, v: vs.reduce((a, b) => a + b, 0) / 4, r, r2 })
         }
     });
@@ -396,11 +399,15 @@ const plotSpotAt = e => {
     return best
 };
 let dragFrom = null;
+// One finger or the left button turns it. A second finger is left out, or the picture would jump to it.
+const plotAside = e => e.button > 0 || e.isPrimary === false;
 $('plotCanvas').onpointerdown = e => {
+    if (plotAside(e)) return;
     dragFrom = { x: e.clientX, y: e.clientY, yaw: plotTurn.yaw, pitch: plotTurn.pitch, moved: false };
     $('plotCanvas').setPointerCapture?.(e.pointerId)
 };
 $('plotCanvas').onpointermove = e => {
+    if (plotAside(e)) return;
     if (buttonUp(e)) dragFrom = null;
     if (dragFrom && !plotMade?.triangle) {
         const dx = e.clientX - dragFrom.x, dy = e.clientY - dragFrom.y;
@@ -413,6 +420,7 @@ $('plotCanvas').onpointermove = e => {
     $('plotNow').textContent = s ? s.label : ''
 };
 $('plotCanvas').onpointerup = e => {
+    if (plotAside(e)) return;
     const moved = dragFrom?.moved;
     dragFrom = null;
     if (moved) return;
@@ -421,7 +429,7 @@ $('plotCanvas').onpointerup = e => {
     if (s.row !== undefined) return hearPoint(s.row);
     seek(s.column ?? s.start)
 };
-$('plotCanvas').onpointercancel = () => dragFrom = null;
+$('plotCanvas').onpointercancel = e => plotAside(e) || (dragFrom = null);
 // A finger leaves as soon as it is lifted, and what it chose stays named.
 $('plotCanvas').onpointerleave = e => {
     if (e.pointerType === 'mouse') $('plotNow').textContent = ''

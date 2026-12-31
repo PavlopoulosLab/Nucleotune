@@ -269,7 +269,8 @@
         if (!s || typeof s !== 'object' || typeof s.name !== 'string' || typeof s.chain !== 'string' || !(s.identity >= 0 && s.identity <= 1)) return null;
         if (!list(s.exposure, x => typeof x === 'number' && x >= 0 && x <= 1) || !list(s.ca, x => Array.isArray(x) && x.length === 3 && x.every(v => Number.isFinite(v) && Math.abs(v) < 1e5))) return null;
         const trust = s.trust === undefined ? Array(letters).fill(null) : s.trust;
-        if (!list(trust, x => typeof x === 'number' && x >= 0 && x <= 1e4)) return null;
+        // The B column may hold a score of any sign, such as a charge or a change of energy.
+        if (!list(trust, x => typeof x === 'number' && Math.abs(x) <= 1e4)) return null;
         return { name: s.name.slice(0, 200), chain: s.chain.slice(0, 40), identity: s.identity, exposure: s.exposure, ca: s.ca, trust: telling(trust), plddt: !!s.plddt, atoms: typeof s.atoms === 'string' && s.atoms.length < 4e6 && /^[A-Za-z0-9+/]*=*$/.test(s.atoms) ? s.atoms : '' }
     };
 

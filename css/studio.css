@@ -331,7 +331,10 @@ body[data-view=data] #stageButtons { display: none; }
 .pianoKeys > .lit { background: var(--orange-fill); color: #04224a; }
 #keys > .lit { background: var(--accent); color: var(--accent-ink); }
 
-#bar { flex: none; position: relative; z-index: 7; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: var(--surface); border-top: 1px solid var(--line); }
+#bar { flex: none; display: flex; flex-direction: column; max-height: calc(100dvh - 150px); position: relative; z-index: 7; padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); background: var(--surface); border-top: 1px solid var(--line); }
+/* Whatever is open above the buttons gives way, so that Play and Stop stay in reach. */
+#bar > * { flex: none; }
+#bar > :is(#piano, #listenBox) { flex: 0 1 auto; min-height: 48px; }
 .dock { padding: 9px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .dock input[type=range] { width: 100px; }
 #track { flex: 1; min-width: 120px; display: grid; gap: 3px; }
@@ -444,7 +447,8 @@ body:has(#manual[open]) { overflow: hidden; }
 @media (max-width: 860px) {
     .topbar { flex-wrap: wrap; gap: 6px 8px; padding: 6px 10px; }
     .brand .logo { width: 70px; }
-    .brand h1, #explorerLink { display: none; }
+    #explorerLink { display: none; }
+    .brand h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     #tabs { order: 5; width: 100%; }
     #tabs > * { flex: 1 1 auto; justify-content: center; padding-inline: 2px; font-size: 13px; }
     #menu .narrow { display: block; }
@@ -759,8 +763,8 @@ body:has(#manual[open]) { overflow: hidden; }
 .track i { position: absolute; top: 5px; height: 2px; background: var(--accent); }
 .track b { position: absolute; top: 1px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--accent); }
 /* Lower or narrower still, two bars would leave no room to read between them, so they scroll away as well. */
-@media (max-height: 500px) and (max-width: 500px), (max-height: 330px) {
-    #bar { position: static; }
+@media (max-height: 500px) and (max-width: 500px), (max-height: 330px), (max-height: 500px) and (min-width: 861px) and (pointer: coarse) {
+    #bar { position: static; max-height: none; }
     .part { scroll-margin-top: 0; }
     #notice, #engraving, #tour, #videoBar { bottom: 10px; }
 }
@@ -1006,7 +1010,7 @@ body[data-view=stats] #showNetwork, #netStage #netClose { display: none; }
 #compareRolls rect { fill: var(--cv-a); }
 #compareRolls .band { fill: var(--cv-g); }
 #compareTable { max-height: 40vh; margin: 12px 0; }
-@media (max-width: 1340px) { .three button { padding: 6px 9px; font-size: 14px; } .brand h1 { display: none; } }
+@media (max-width: 1340px) { .three button { padding: 6px 9px; font-size: 14px; } .brand h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (max-width: 1240px) { .three { margin-left: auto; } .three + .tools { margin-left: 0; } }
 @media (min-width: 986px) and (max-width: 1080px) { .topbar { column-gap: 10px; padding-inline: 10px; } .topbar .views button { padding-inline: 8px; font-size: 14px; } .three { margin-right: 0; } .three button { padding-inline: 7px; } }
 @media (max-width: 985px) { .topbar { flex-wrap: wrap; } .three + .tools { margin-left: auto; } .three { order: 9; width: 100%; margin: 0; } .three button { flex: 1; } }
@@ -1105,7 +1109,9 @@ label.line input { width: 100%; box-sizing: border-box; }
 .tools > button { white-space: nowrap; }
 #groupTabs button { flex: 1 1 auto; }
 @media (max-width: 1560px) { .brand h1 { font-size: 23px; } #tabs .ico { display: none; } }
-@media (max-width: 1420px) { .brand h1 { display: none; } }
+/* Not seen, but still the heading of the page and the name of the link. */
+.brand { position: relative; }
+@media (max-width: 1420px) { .brand h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
 @media (max-width: 1320px) { #tabs .ico { display: inline; } }
 @media (max-width: 1320px) {
     .topbar { column-gap: 10px; padding-inline: 10px; }
@@ -1199,7 +1205,7 @@ body[data-view=stats] #groupTabs button { flex-basis: 40%; }
 #listenBox .fields > label { flex: none; }
 #paneSays { margin: 1px 0 0; color: var(--muted); font-size: 14px; }
 /* On a phone the views have a row of their own, and names of two words take two lines, so that nothing touches. */
-@media (max-width: 560px) { #screenTop > .push { flex-wrap: wrap; } #screenTop > .push > #stageButtons { flex: 1 0 100%; } }
+@media (max-width: 680px) { #screenTop > .push { flex-wrap: wrap; } #screenTop > .push > #stageButtons { flex: 1 0 100%; } }
 @media (max-width: 860px) { #screenTop #stageButtons button { flex: 1 1 auto; min-width: min-content; padding-inline: 4px; white-space: normal; line-height: 1.1; } }
 
 /* A page that opened this Studio through the API is named above everything else. */

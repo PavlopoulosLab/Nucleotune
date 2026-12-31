@@ -42,6 +42,7 @@
         const outside = n => !MAJOR.includes((n.p - key + 120) % 12),
             total = sum(own, weight),
             causes = new Map();
+        if (!total) return null;
         for (const n of own.filter(outside)) {
             const id = (n.letter ?? '') + ' ' + n.p % 12;
             causes.set(id, (causes.get(id) ?? 0) + weight(n))
