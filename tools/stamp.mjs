@@ -16,7 +16,7 @@ const root = new URL('../', import.meta.url),
 
 // Browsers and the servers in between keep scripts and styles for hours, but ask for the pages each time. So a page names
 // each by what is in it. After an update a visitor gets the new ones at once, and never new pages with old scripts.
-export const stampOf = bytes => createHash('sha256').update(bytes).digest('hex').slice(0, 8);
+export const stampOf = bytes => createHash('sha256').update(bytes).digest('hex').slice(0, 10);
 const marked = html => html.replace(ADDRESS, (_, start, path) => start + '?v=' + stampOf(read(path)) + '"'),
     unmarked = html => html.replace(ADDRESS, '$1"');
 
